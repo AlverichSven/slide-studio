@@ -1,0 +1,236 @@
+/* Öffentliche Fassung: Hausschrift Carnac nicht enthalten, Ersatz siehe DESIGN.md / design-uebersetzung.md */
+/* =============================================================================
+   m3 Design System · colors_and_type.css
+   -----------------------------------------------------------------------------
+   Foundational tokens for building m3 HTML slides (and other artifacts).
+
+   · Typeface:  Carnac (corporate face) — full weight range, upright + italic
+   · Colors:    m3 brand palette (colorpalet.png) + neutral grey/white/black
+   · Themes:    works in BOTH light mode (white bg) and dark mode
+                Toggle with  data-theme="light"  /  data-theme="dark"  on <html>
+
+   USAGE
+   -----
+       <link rel="stylesheet" href="colors_and_type.css">
+       <html data-theme="light">  (or "dark")
+
+   Every token is exposed as a CSS custom property. Use the SEMANTIC tokens
+   (--fg, --bg, --accent, --h1-size …) in components; the raw brand colors
+   (--m3-petrol …) stay constant across themes.
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   1 · Carnac webfont  (files live in ./fonts/)
+   -------------------------------------------------------------------------- */
+/* -----------------------------------------------------------------------------
+   2 · Brand palette — constant across themes  (source: colorpalet.png)
+   -------------------------------------------------------------------------- */
+:root {
+  /* — six core brand colors — */
+  --m3-petrol:      #68a2b9;   /* signature petrol — matches the logo sphere */
+  --m3-blue-dark:   #356191;   /* dark corporate blue                        */
+  --m3-blue-mid:    #5b8cc3;   /* mid blue                                   */
+  --m3-yellow:      #ffb81c;   /* signal yellow / gold                       */
+  --m3-green:       #54a61c;   /* signal green                               */
+  --m3-magenta:     #c23685;   /* magenta / accent pink                      */
+
+  /* — PRIMARY petrol scale (exact corporate codes — use these on slides) — */
+  --m3-petrol-900:  #2e5463;   /* darkest petrol                              */
+  --m3-petrol-700:  #457e94;   /* deep petrol — legible accent text           */
+  --m3-petrol-500:  #68a2b9;   /* signature brand petrol                      */
+  --m3-petrol-300:  #a4c7d5;   /* light petrol                                */
+  --m3-petrol-200:  #c3dae3;   /* lighter petrol                              */
+  --m3-petrol-100:  #e1ecf1;   /* lightest petrol tint                        */
+  --m3-petrol-050:  #f0f6f9;   /* near-white petrol wash (derived)            */
+
+  /* — dark-blue tints & shades — */
+  --m3-blue-900:    #1c344a;
+  --m3-blue-700:    #2b4f70;
+  --m3-blue-500:    #356191;
+  --m3-blue-300:    #7fa3c4;
+  --m3-blue-100:    #d3e0ec;
+
+  /* — neutral ramp (cool grey, no colour cast) — */
+  --m3-white:       #ffffff;
+  --m3-grey-050:    #f4f5f6;
+  --m3-grey-100:    #e9ebed;
+  --m3-grey-200:    #d6dadd;
+  --m3-grey-300:    #c0c5ca;
+  --m3-grey-400:    #acacac;
+  --m3-grey-500:    #8a9098;
+  --m3-grey-600:    #6f6f6f;
+  --m3-grey-700:    #51565c;
+  --m3-grey-800:    #353a40;
+  --m3-grey-900:    #20252b;
+  --m3-anthracite:  #2b2b2b;   /* corporate body-text anthracite             */
+  --m3-black:       #14181d;
+
+  /* — logo assets (paths resolve relative to THIS file at project root) — */
+  --logo-color-url: url('assets/m3-lab-logo-color.svg'); /* @kind other */
+  --logo-white-url: url('assets/m3-lab-logo-white.svg'); /* @kind other */
+
+  /* — type family stacks — */
+  --font-sans: 'Carnac', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Source Sans 3', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', 'Cascadia Code', Menlo, monospace;
+
+  /* — weight scale — */
+  --w-thin: 100;    /* @kind font */
+  --w-xlight: 200;  /* @kind font */
+  --w-light: 300;   /* @kind font */
+  --w-regular: 400; /* @kind font */
+  --w-medium: 500;  /* @kind font */
+  --w-bold: 700;    /* @kind font */
+  --w-xbold: 800;   /* @kind font */
+  --w-black: 900;   /* @kind font */
+
+  /* — fluid type scale (built for a 1280-wide / 1920-wide slide canvas) — */
+  --display-size: clamp(3.5rem, 6.2vw, 6rem);
+  --h1-size:      clamp(2.6rem, 4.6vw, 4rem);
+  --h2-size:      clamp(1.9rem, 3.1vw, 2.9rem);
+  --h3-size:      clamp(1.3rem, 1.9vw, 1.7rem);
+  --kicker-size:  clamp(0.8rem, 1.0vw, 0.95rem);
+  --body-size:    clamp(1.05rem, 1.35vw, 1.35rem);
+  --small-size:   clamp(0.85rem, 1.0vw, 1rem);
+  --caption-size: clamp(0.72rem, 0.85vw, 0.82rem);
+
+  /* — line heights & tracking — */
+  --lh-tight: 1.04; /* @kind font */
+  --lh-snug:  1.18; /* @kind font */
+  --lh-body:  1.5;  /* @kind font */
+  --track-display: -0.02em; /* @kind font */
+  --track-head:    -0.01em; /* @kind font */
+  --track-kicker:  0.18em;  /* @kind font */
+
+  /* — spacing scale (8-pt based) — */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
+  --space-9: 96px;
+
+  /* — radii — */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* — motion — */
+  --ease-out:   cubic-bezier(0.16, 1, 0.3, 1);  /* @kind other */
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1); /* @kind other */
+  --dur-fast:   180ms; /* @kind other */
+  --dur-base:   340ms; /* @kind other */
+  --dur-slow:   620ms; /* @kind other */
+}
+
+/* -----------------------------------------------------------------------------
+   3 · Semantic tokens — LIGHT MODE (white background, corporate default)
+   -------------------------------------------------------------------------- */
+:root,
+[data-theme="light"] {
+  --bg:            var(--m3-white);
+  --bg-2:          var(--m3-grey-050);
+  --surface:       var(--m3-white);
+  --surface-2:     var(--m3-grey-050);
+  --border:        var(--m3-grey-200);
+  --border-strong: var(--m3-grey-300);
+
+  --fg:            var(--m3-anthracite);   /* primary text  */
+  --fg-2:          var(--m3-grey-600);      /* secondary     */
+  --fg-3:          var(--m3-grey-400);      /* faint / meta  */
+  --fg-on-accent:  var(--m3-white);
+
+  --accent:        var(--m3-petrol);       /* brand petrol #68A2B9 — the default accent */
+  --accent-bright: var(--m3-petrol-700);
+  --title:         var(--fg);               /* headings = neutral text (apply color manually) */
+  --kicker:        var(--m3-petrol);
+
+  --shadow-sm: 0 1px 2px rgba(28,52,74,0.06), 0 1px 3px rgba(28,52,74,0.05);
+  --shadow-md: 0 4px 14px rgba(28,52,74,0.08);
+  --shadow-lg: 0 18px 48px rgba(28,52,74,0.12);
+
+  --logo-url: var(--logo-color-url); /* @kind other */
+
+  /* surface gradient for the title / cover slide — drawn from the petrol scale */
+  --cover-grad: linear-gradient(135deg, #457e94 0%, #2e5463 62%, #234150 100%); /* @kind color */
+  --on-cover:   #ffffff;
+  --on-cover-dim: rgba(255,255,255,0.78);
+}
+
+/* -----------------------------------------------------------------------------
+   4 · Semantic tokens — DARK MODE (deep blue-slate, corporate)
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] {
+  --bg:            #0e151d;
+  --bg-2:          #131c26;
+  --surface:       #18222e;
+  --surface-2:     #1e2a38;
+  --border:        #283545;
+  --border-strong: #38485b;
+
+  --fg:            #eaeef2;
+  --fg-2:          #9fadbb;
+  --fg-3:          #677686;
+  --fg-on-accent:  #0e151d;
+
+  --accent:        var(--m3-petrol);        /* brand petrol #68A2B9 — default accent */
+  --accent-bright: #9cc8d9;
+  --title:         var(--fg);               /* headings = neutral text (apply color manually) */
+  --kicker:        var(--m3-petrol);
+
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow-md: 0 6px 20px rgba(0,0,0,0.45);
+  --shadow-lg: 0 22px 60px rgba(0,0,0,0.55);
+
+  --logo-url: var(--logo-white-url); /* @kind other */
+
+  --cover-grad: linear-gradient(135deg, #2e5463 0%, #1d3a45 68%, #122731 100%); /* @kind color */
+  --on-cover:   #ffffff;
+  --on-cover-dim: rgba(255,255,255,0.74);
+}
+
+/* brand colours: petrol stays the true brand #68A2B9 in both modes;
+   the others lift slightly for dark-mode legibility */
+[data-theme="dark"] {
+  --m3-blue-mid:  #76a4d6;
+  --m3-yellow:    #ffc746;
+  --m3-green:     #74c43f;
+  --m3-magenta:   #db5ca3;
+}
+
+/* -----------------------------------------------------------------------------
+   5 · Base element styling (opt-in — scope under .m3 if you don't want globals)
+   -------------------------------------------------------------------------- */
+.m3, .m3-root {
+  font-family: var(--font-sans);
+  color: var(--fg);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.m3-display {
+  font-size: var(--display-size);
+  font-weight: var(--w-black);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--track-display);
+  color: var(--fg);
+}
+.m3-h1 { font-size: var(--h1-size); font-weight: var(--w-xbold); line-height: var(--lh-tight); letter-spacing: var(--track-head); color: var(--fg); }
+.m3-h2 { font-size: var(--h2-size); font-weight: var(--w-bold);  line-height: var(--lh-snug);  letter-spacing: var(--track-head); color: var(--title); }
+.m3-h3 { font-size: var(--h3-size); font-weight: var(--w-medium); line-height: var(--lh-snug); color: var(--fg); }
+
+.m3-kicker {
+  font-size: var(--kicker-size);
+  font-weight: var(--w-bold);
+  letter-spacing: var(--track-kicker);
+  text-transform: uppercase;
+  color: var(--kicker);
+}
+
+.m3-body   { font-size: var(--body-size);   font-weight: var(--w-regular); line-height: var(--lh-body); color: var(--fg); }
+.m3-lead   { font-size: var(--h3-size);     font-weight: var(--w-light);   line-height: 1.4; color: var(--fg-2); }
+.m3-small  { font-size: var(--small-size);  color: var(--fg-2); }
+.m3-caption{ font-size: var(--caption-size); letter-spacing: 0.04em; color: var(--fg-3); }
+
+.m3-accent  { color: var(--accent); }
+.m3-mute    { color: var(--fg-2); }
+.m3-faint   { color: var(--fg-3); }
+.m3-mono    { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }

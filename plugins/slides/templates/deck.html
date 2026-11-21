@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[TITEL] — msg nexinsure</title>
+<!--
+  ====================================================================
+  SLIDE STUDIO · Vorlage Deck (mehrere 16:9-Folien) · Design: nexinsure Premium Dark (Standard)
+  - Jede Folie ist ein <section class="slide">. Reihenfolge = Präsentationsreihenfolge.
+  - Sprechernotizen: data-notes="…" an der <section>, eingeblendet mit Taste N.
+  - Werte für alle Folien (z. B. Kundenname): data-var="Kunde" – im Bearbeiten-Modus an einer Stelle änderbar.
+  - Bedienung: ← → / Leertaste / Bild↑↓ blättern · Pos1/Ende · O = Übersicht · F = Vollbild · N = Sprechernotizen
+    · Klick linke/rechte Hälfte · Wischen auf Touch · #3 in der URL springt zu Folie 3
+  - Morph: dasselbe data-morph="name" auf zwei aufeinanderfolgenden Folien (z. B. Kachel → große Zahl) gleitet beim Blättern an den
+    neuen Platz (View Transitions, ältere Browser blenden normal über). Morph-Elemente ohne .rv-Klasse.
+  - Präsentieren (Standard bei Decks): templates/praesentation-modul.html – P Referentenansicht, L Laser, S Spotlight, Z Zeichnen, B Schwarzbild, ? Hilfe.
+  - Diagramme: templates/diagramm-modul.html (references/diagramme.md).
+  - Workshop-Modus (optional): templates/workshop-modul.html, Folien mit data-termin="<id>" einem Termin zuordnen (references/bausteine.md).
+  - Drucken/PDF: jede Folie eine Seite (Querformat 16:9).
+  - Regeln: references/regeln.md · Bausteine: references/bausteine.md
+  - Logos: offizielle Blöcke aus designs/slide-studio/noir/logos.html – NIE nachbauen oder umfärben.
+  - Anderes Design: :root-Tokens, Schriften, .slide-Atmosphäre und Logo-Variante tauschen, Rest bleibt.
+  ====================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0C0C0D; --bg-2:#121213; --stage:#070707;
+    --panel:rgba(255,255,255,.045); --panel-line:rgba(255,255,255,.10);
+    --accent:#48536C; --purple:#414550; --blue:#C8CBD0; --highlight:#DFE0E2; --grey-light:#C7C7C7;
+    --text:#FFFFFF; --text-muted:#BEBFC3; --text-subtle:#8B8D91; --ok:#6DA000;
+    --grad-signatur:linear-gradient(135deg,#414550,#48536C);
+    --kunde:#323847; --kunde-light:#4B556D;
+    --font-display:'Inter',Arial,sans-serif; --font-body:'Inter',Arial,sans-serif; --font-label:'Inter',Arial,sans-serif;
+    --r-card:1.6cqw; --r-panel:2.6cqw;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--stage);font-family:var(--font-body);color:var(--text);overflow:hidden}
+
+  /* ---------- Deck-Mechanik ---------- */
+  .deck{position:fixed;inset:0;display:grid;place-items:center;padding:14px}
+  .slide{
+    position:absolute;width:min(calc(100% - 28px), calc((100vh - 28px) * 16 / 9));aspect-ratio:16/9;
+    container-type:size;border-radius:18px;overflow:hidden;
+    opacity:0;visibility:hidden;transform:scale(.985);transition:opacity .45s ease,transform .45s ease,visibility 0s .45s;
+    background:
+      radial-gradient(110% 85% at 92% -12%, rgba(72,83,108,.48) 0%, rgba(72,83,108,0) 46%),
+      radial-gradient(80% 70% at -6% 112%, rgba(200,203,208,.13) 0%, rgba(200,203,208,0) 52%),
+      radial-gradient(140% 120% at 55% 45%, rgba(65,69,80,.62) 0%, var(--bg) 52%, #080809 100%);
+    box-shadow:0 40px 120px -30px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .slide.is-active{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .45s ease}
+  .slide::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .slide::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:5.5cqw 5.5cqw;
+    -webkit-mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%);mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%)}
+
+  /* Fortschritt + Zähler */
+  .progress{position:fixed;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--purple),var(--accent),var(--blue));width:0;transition:width .45s ease;z-index:20}
+  .notes{position:fixed;left:50%;bottom:22px;transform:translate(-50%,calc(100% + 30px));width:min(900px,calc(100vw - 40px));max-height:32vh;overflow:auto;z-index:30;
+    background:rgba(12,12,13,.94);border:1px solid var(--panel-line);border-radius:14px;padding:16px 20px;font:400 15px/1.5 var(--font-body);color:var(--text);
+    box-shadow:0 20px 60px -20px rgba(0,0,0,.8);transition:transform .35s ease;backdrop-filter:blur(10px)}
+  .notes b{display:block;font:700 11px/1 var(--font-label);letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-bottom:8px}
+  body.show-notes .notes{transform:translate(-50%,0)}
+  .counter{position:fixed;right:18px;bottom:12px;font:600 12px/1 var(--font-label);letter-spacing:.12em;color:var(--text-subtle);z-index:20}
+
+  /* Übersicht (Taste O) */
+  body.overview{overflow:auto}
+  body.overview .deck{position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;padding:28px;place-items:stretch}
+  body.overview .slide{position:relative;width:100%;opacity:1;visibility:visible;transform:none;cursor:pointer;transition:outline-color .2s}
+  body.overview .slide .rv{animation:none;opacity:1;transform:none}
+  body.overview .slide.is-active{outline:3px solid var(--blue);outline-offset:3px}
+  body.overview .progress, body.overview .counter{display:none}
+
+  /* ---------- Folien-Raster (identisch zur Einzelfolie) ---------- */
+  .frame{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:2.7cqw 3.6cqw 2.6cqw}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+  .logo{display:block;flex:0 0 auto;height:auto}
+  .logo--nexinsure{width:9.5cqw}
+  .logo--msg{width:7cqw}
+  .slide--title .logo--nexinsure{width:13cqw}
+  .pill{display:flex;align-items:center;gap:.7cqw;font-family:var(--font-label);font-weight:700;font-size:.85cqw;letter-spacing:.1em;color:var(--text);background:var(--panel);border:1px solid var(--panel-line);padding:.7cqw 1.1cqw;border-radius:999px;text-transform:uppercase;white-space:nowrap}
+  .pill.alt{color:var(--highlight);border-color:rgba(223,224,226,.35);background:rgba(223,224,226,.08)}
+  .eyebrow{font-family:var(--font-label);font-weight:700;font-size:.95cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1.1cqw;display:flex;align-items:center;gap:.8cqw}
+  .eyebrow::before{content:"";width:.75cqw;height:.75cqw;border-radius:50%;background:var(--accent)}
+  h1,h2{font-family:var(--font-display);font-weight:800;letter-spacing:-.015em;line-height:1.06}
+  h1{font-size:5.2cqw;max-width:70cqw}
+  h2{font-size:3.6cqw}
+  .accent{color:transparent;background:linear-gradient(95deg,var(--text) 15%,var(--blue));-webkit-background-clip:text;background-clip:text}
+  h1 .accent,h2 .accent{display:inline-block} /* Umbruch nur zwischen Grund- und Akzentteil (regeln.md, Regel 3) */
+  .lead{margin-top:1.25cqw;font-size:1.42cqw;line-height:1.45;color:var(--text-muted);max-width:56cqw}
+  .lead b{color:var(--text);font-weight:600}
+  .body-zone{margin-top:2cqw;flex:1;display:flex;flex-direction:column;min-height:0}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6cqw;align-items:stretch;margin-top:auto}
+  .card{height:100%;background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--r-card);padding:1.5cqw 1.7cqw;backdrop-filter:blur(6px)}
+  .card .k{font-family:var(--font-label);font-weight:700;font-size:.78cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:.8cqw}
+  .card .t{font-family:var(--font-display);font-weight:700;font-size:1.6cqw;line-height:1.15;margin-bottom:.6cqw}
+  .card p{font-size:1.15cqw;line-height:1.45;color:var(--text-muted)}
+  .big{font-family:var(--font-display);font-weight:800;font-size:4.2cqw;letter-spacing:-.03em;line-height:1}
+  .big small{font-family:var(--font-label);font-size:.9cqw;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-left:.4cqw}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:2cqw;margin-top:1.4cqw;padding-top:1cqw;border-top:1px solid var(--panel-line);font-family:var(--font-label);font-size:.86cqw;letter-spacing:.04em;color:var(--text-subtle)}
+  .closing{font-family:var(--font-display);font-weight:700;font-size:1.18cqw;letter-spacing:-.01em;color:var(--text)}
+  .closing span{color:var(--blue)}
+
+  /* Titel- und Kapitelfolien */
+  .slide--title .frame, .slide--section .frame{justify-content:space-between}
+  .slide--section h1{font-size:6.4cqw}
+  .chapter-no{font-family:var(--font-label);font-weight:800;font-size:1.1cqw;letter-spacing:.3em;color:var(--blue)}
+  .keyvisual{position:absolute;right:-4cqw;bottom:-6cqw;width:34cqw;height:auto;opacity:.95;z-index:1;pointer-events:none}
+  .quarter{position:absolute;right:-6cqw;bottom:-9cqw;width:30cqw;height:30cqw;background:var(--grad-signatur);border-top-left-radius:100%;opacity:.25;pointer-events:none;z-index:1}
+
+  /* Entrance: spielt bei jedem Folienwechsel neu */
+  .slide.is-active .rv{opacity:0;transform:translateY(14px);animation:rv .8s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rv{to{opacity:1;transform:none}}
+  .d1{animation-delay:.05s!important}.d2{animation-delay:.18s!important}.d3{animation-delay:.32s!important}.d4{animation-delay:.46s!important}.d5{animation-delay:.6s!important}.d6{animation-delay:.74s!important}.d7{animation-delay:.88s!important}
+  @media (prefers-reduced-motion:reduce){.slide,.slide.is-active .rv{transition:none;animation:none;opacity:1;transform:none}}
+
+  /* Morph-Übergänge (data-morph="name" auf alter und neuer Folie): Browser blendet und verschiebt selbst */
+  html.morph .slide{transition:none}
+  ::view-transition-group(*){animation-duration:.7s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
+
+  @media print{
+    @page{size:297mm 167mm;margin:0}
+    body{overflow:visible;background:none}
+    .deck{position:static;display:block;padding:0}
+    .slide{position:relative;width:297mm;height:167mm;aspect-ratio:auto;opacity:1;visibility:visible;transform:none;border-radius:0;box-shadow:none;break-after:page}
+    .slide .rv{animation:none!important;opacity:1!important;transform:none!important}
+    .progress,.counter,.notes{display:none}
+  }
+
+/* Slide Studio Noir: Apple-nahe Typografie und ruhige Flächen */
+h1,h2,h3,.h1,.h2{letter-spacing:-.022em !important;font-weight:700 !important}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"cv11","ss01"}
+/* Akzentwörter in Überschriften: metallischer Silberverlauf */
+:is(h1,h2,h3) :is(.accent,.grad-text){background:linear-gradient(100deg,#FFFFFF 0%,#C4C9D1 26%,#F2F3F5 48%,#8F96A1 74%,#DADDE2 100%) !important;
+  -webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;-webkit-text-fill-color:transparent !important;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+  <!-- 1 · TITEL -->
+  <section class="slide slide--title" data-title="Titel" data-notes="[Sprechernotiz zur Titelfolie]">
+    <!-- BEGIN:KEYVISUAL-NEUTRAL (Platzhalter, frei verwendbar) --><svg class="keyvisual" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 137.3 137.4" aria-hidden="true"><circle cx="68.65" cy="68.7" r="60" fill="none" stroke="#C7C7C7" stroke-width="6" stroke-dasharray="6 10"/><circle cx="68.65" cy="68.7" r="34" fill="var(--accent, #828CA3)"/></svg><!-- END:KEYVISUAL-NEUTRAL -->
+    <div class="frame">
+      <div class="head rv d1">
+        <div class="pill alt">Für <span data-var="Kunde">[KUNDE]</span></div>
+        <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+      </div>
+      <div class="rv d2">
+        <div class="eyebrow">[ANLASS · DATUM]</div>
+        <h1>[Kernbotschaft des Decks] — <span class="accent">[Akzent].</span></h1>
+        <p class="lead">[Ein Satz, der das Versprechen des Decks auf den Punkt bringt.]</p>
+      </div>
+      <div class="foot rv d3"><span>[Name · Rolle]</span><span class="closing">[Claim] <span>[Pointe].</span></span></div>
+    </div>
+  </section>
+
+  <!-- 2 · KAPITEL -->
+  <section class="slide slide--section" data-title="Kapitel 1">
+    <div class="quarter" aria-hidden="true"></div>
+    <div class="frame">
+      <div class="head rv d1"><span></span><!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER --></div>
+      <div class="rv d2">
+        <div class="chapter-no">01</div>
+        <h1>[Kapitel-Titel]</h1>
+      </div>
+      <div></div>
+    </div>
+  </section>
+
+  <!-- 3 · INHALT: Kernbotschaft + 3 Beweis-Blöcke -->
+  <section class="slide" data-title="[Kurztitel]">
+    <div class="frame">
+      <div class="head rv d1">
+        <div class="pill">[Status-Pill]</div>
+        <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+      </div>
+      <div class="rv d2" style="margin-top:1.3cqw">
+        <div class="eyebrow">[EYEBROW]</div>
+        <h2>[Kernbotschaft dieser Folie] — <span class="accent">[Akzent].</span></h2>
+        <p class="lead"><b data-var="Kunde">[KUNDE]</b> [Aussage], danach mit „Sie/Ihr“ weiter.</p>
+      </div>
+      <div class="body-zone">
+        <div class="cards">
+          <div class="card rv d3"><div class="k">[Beweis 1]</div><div class="big">[ZAHL]<small>[EINHEIT]</small></div><p>[Erläuterung]</p></div>
+          <div class="card rv d4"><div class="k">[Beweis 2]</div><div class="t">[Aussage]</div><p>[Erläuterung]</p></div>
+          <div class="card rv d5"><div class="k">[Beweis 3]</div><div class="t">[Aussage]</div><p>[Erläuterung]</p></div>
+        </div>
+      </div>
+      <div class="foot rv d6"><span>[Quelle / Fußnote]</span><span class="closing">[Schluss-Claim] <span>[Pointe].</span></span></div>
+    </div>
+  </section>
+
+</main>
+<div class="progress" id="progress"></div>
+<div class="counter" id="counter"></div>
+<aside class="notes" id="notes" aria-live="polite"></aside>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const progress = document.getElementById('progress');
+  const counter = document.getElementById('counter');
+  let i = 0;
+
+  function setze(n, push) {
+    i = n;
+    slides.forEach((s, k) => s.classList.toggle('is-active', k === i));
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+    counter.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    if (push) try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) { /* z. B. eingebettete Vorschau */ }
+    const notiz = slides[i].dataset.notes;
+    document.getElementById('notes').innerHTML = '<b>Notizen · Folie ' + (i + 1) + '</b>' + (notiz ? notiz.replace(/</g, '&lt;') : '<i>Keine Notizen.</i>');
+    dispatchEvent(new CustomEvent('slidestudio:folie', { detail: { index: i, anzahl: slides.length } }));   // für Präsentations- und Workshop-Modus
+  }
+  // Morph: Elemente mit gleichem data-morph auf alter und neuer Folie gleiten an ihren neuen Platz (View Transitions)
+  const morphName = e => 'm-' + String(e.dataset.morph).replace(/[^A-Za-z0-9_-]/g, '-');
+  function show(n, push = true) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    const alt = slides[i], neu = slides[n];
+    const paare = alt && n !== i && document.startViewTransition && !document.body.classList.contains('overview')
+      && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? [...neu.querySelectorAll('[data-morph]')].map(e => [alt.querySelector(`[data-morph="${CSS.escape(e.dataset.morph)}"]`), e]).filter(p => p[0]) : [];
+    if (!paare.length) { setze(n, push); return; }
+    paare.forEach(([a]) => { a.style.viewTransitionName = morphName(a); });
+    document.documentElement.classList.add('morph');
+    const t = document.startViewTransition(() => {
+      paare.forEach(([a, b]) => { a.style.viewTransitionName = ''; b.style.viewTransitionName = morphName(b); });
+      setze(n, push);
+    });
+    t.ready.catch(() => {});   // schnelles Weiterblättern bricht den Übergang ab, das ist kein Fehler
+    t.finished.finally(() => { paare.forEach(([, b]) => { b.style.viewTransitionName = ''; }); document.documentElement.classList.remove('morph'); }).catch(() => {});
+  }
+  const overview = on => {
+    document.body.classList.toggle('overview', on);
+    if (!on) show(i); else slides[i].scrollIntoView({ block: 'center' });
+  };
+
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const ov = document.body.classList.contains('overview');
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'o' || e.key === 'O' || (e.key === 'Escape' && ov)) overview(!ov);
+    else if (e.key === 'n' || e.key === 'N') document.body.classList.toggle('show-notes');
+    else if (e.key === 'f' || e.key === 'F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+    }
+  });
+
+  // Klick: Übersicht → Folie öffnen; sonst linke/rechte Hälfte blättert (interaktive Elemente ausgenommen)
+  document.getElementById('deck').addEventListener('click', e => {
+    const s = e.target.closest('.slide');
+    if (document.body.classList.contains('overview')) { if (s) { i = slides.indexOf(s); overview(false); } return; }
+    if (!s || e.target.closest('a,button,input,textarea,label,select,[data-interactive]')) return;
+    const r = s.getBoundingClientRect();
+    show(e.clientX - r.left > r.width * 0.35 ? i + 1 : i - 1);
+  });
+
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.target.closest && e.target.closest('input,textarea,select,[data-interactive]') ? null : e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) show(dx < 0 ? i + 1 : i - 1);
+    x0 = null;
+  });
+
+  const fromHash = () => parseInt(location.hash.slice(1), 10) - 1;
+  addEventListener('hashchange', () => { if (!isNaN(fromHash())) show(fromHash(), false); });
+  show(isNaN(fromHash()) ? 0 : fromHash(), false);
+  // Schnittstelle für Bearbeiten- und Workshop-Modus (Folie anspringen, aktuelle Folie)
+  window.SlideStudioDeck = { go: n => show(n), current: () => i, count: () => slides.length };
+})();
+</script>
+</body>
+</html>

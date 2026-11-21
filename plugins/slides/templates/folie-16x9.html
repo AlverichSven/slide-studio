@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[TITEL] — msg nexinsure</title>
+<!--
+  ====================================================================
+  SLIDE STUDIO · Vorlage Einzelfolie 16:9 · Design: nexinsure Premium Dark (Standard)
+  - Ersetze alle [PLATZHALTER]. Regeln: references/regeln.md
+  - Logo: offizieller Block aus designs/slide-studio/noir/logos.html – NIE nachbauen oder umfärben.
+  - Anderes Design? :root-Tokens, Schriften, Atmosphäre (.slide-Hintergrund, ::before/::after)
+    und Logo-Variante tauschen. Das Raster (cqw, Header/Hero/Body/Footer) bleibt.
+  ====================================================================
+-->
+<!-- DESIGN: slide-studio/noir (Standard) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0C0C0D; --bg-2:#121213; --stage:#070707;
+    --panel:rgba(255,255,255,.045); --panel-line:rgba(255,255,255,.10);
+    --accent:#48536C; --purple:#414550; --blue:#C8CBD0; --highlight:#DFE0E2; --grey-light:#C7C7C7;
+    --text:#FFFFFF; --text-muted:#BEBFC3; --text-subtle:#8B8D91; --ok:#6DA000;
+    --grad-signatur:linear-gradient(135deg,#414550,#48536C);
+    --kunde:#323847; --kunde-light:#4B556D;   /* aus designs/kunden/<kunde>/ übernehmen */
+    --font-display:'Inter',Arial,sans-serif; --font-body:'Inter',Arial,sans-serif; --font-label:'Inter',Arial,sans-serif;
+    --r-card:1.6cqw; --r-panel:2.6cqw;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--stage);font-family:var(--font-body);color:var(--text);display:grid;place-items:center;overflow:hidden}
+  .stage{width:100%;height:100vh;display:grid;place-items:center;padding:14px}
+
+  .slide{
+    position:relative;width:min(100%, calc(100vh * 16 / 9 - 28px));aspect-ratio:16/9;
+    container-type:size;border-radius:18px;overflow:hidden;
+    background:
+      radial-gradient(110% 85% at 92% -12%, rgba(72,83,108,.48) 0%, rgba(72,83,108,0) 46%),
+      radial-gradient(80% 70% at -6% 112%, rgba(200,203,208,.13) 0%, rgba(200,203,208,0) 52%),
+      radial-gradient(140% 120% at 55% 45%, rgba(65,69,80,.62) 0%, var(--bg) 52%, #080809 100%);
+    box-shadow:0 40px 120px -30px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .slide::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .slide::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:5.5cqw 5.5cqw;
+    -webkit-mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%);mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%)}
+
+  .frame{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:2.7cqw 3.6cqw 2.6cqw}
+
+  /* HEADER: links Pills, rechts offizielles Logo */
+  .head{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+  .pills{display:flex;gap:1cqw;align-items:center;flex-wrap:wrap;min-width:0}
+  .pill{display:flex;align-items:center;gap:.7cqw;font-family:var(--font-label);font-weight:700;font-size:.85cqw;letter-spacing:.1em;color:var(--text);background:var(--panel);border:1px solid var(--panel-line);padding:.65cqw 1.1cqw;border-radius:999px;text-transform:uppercase;white-space:nowrap}
+  .pill.alt{color:var(--highlight);border-color:rgba(223,224,226,.35);background:rgba(223,224,226,.08)}
+  .pill .dot{width:.6cqw;height:.6cqw;border-radius:50%;background:var(--ok);box-shadow:0 0 .9cqw rgba(109,160,0,.9)}
+  .logo{display:block;flex:0 0 auto;height:auto}
+  .logo--nexinsure{width:9.5cqw}
+  .logo--msg{width:7cqw}
+
+  /* HERO */
+  .hero{margin-top:1.6cqw;display:flex;justify-content:space-between;align-items:flex-end;gap:2cqw}
+  .eyebrow{font-family:var(--font-label);font-weight:700;font-size:.95cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1.1cqw;display:flex;align-items:center;gap:.8cqw}
+  .eyebrow::before{content:"";width:.75cqw;height:.75cqw;border-radius:50%;background:var(--accent)}
+  h1{font-family:var(--font-display);font-weight:800;font-size:3.7cqw;line-height:1.06;letter-spacing:-.015em;max-width:62cqw}
+  h1 .accent{color:transparent;background:linear-gradient(95deg,var(--text) 15%,var(--blue));-webkit-background-clip:text;background-clip:text}
+  .lead{margin-top:1.25cqw;font-size:1.38cqw;line-height:1.48;color:var(--text-muted);max-width:54cqw;font-weight:400}
+  .lead b{color:var(--text);font-weight:600}
+
+  /* CONTENT-ZONE (frei füllbar) */
+  .body-zone{margin-top:1.4cqw;flex:1;display:flex;flex-direction:column;min-height:0}
+
+  /* Karten */
+  .cards{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6cqw;align-items:stretch}
+  .card{height:100%;background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--r-card);padding:1.45cqw 1.7cqw 1.55cqw;backdrop-filter:blur(6px);position:relative;overflow:hidden}
+  .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:1cqw;margin-bottom:.9cqw}
+  .card-h .t{font-family:var(--font-display);font-weight:700;font-size:1.4cqw;line-height:1.18;flex:1 1 auto;min-width:0}
+  .card-h .k{font-family:var(--font-label);font-weight:700;font-size:.75cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);flex:0 0 auto;white-space:nowrap}
+  .card p{font-size:1.1cqw;line-height:1.45;color:var(--text-muted)}
+  .big{font-family:var(--font-display);font-weight:800;font-size:3.6cqw;letter-spacing:-.02em;line-height:1}
+  .big small{font-family:var(--font-label);font-size:.9cqw;font-weight:700;letter-spacing:.1em;color:var(--text-muted);margin-left:.4cqw;text-transform:uppercase}
+
+  /* Signatur: Viertelkreis-Form (dekorativ, optional) */
+  .quarter{position:absolute;right:-6cqw;bottom:-9cqw;width:30cqw;height:30cqw;background:var(--grad-signatur);border-top-left-radius:100%;opacity:.22;pointer-events:none;z-index:1}
+
+  /* FOOTER */
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:2cqw;margin-top:1.3cqw;padding-top:1cqw;border-top:1px solid var(--panel-line)}
+  .foot-pills{display:flex;gap:1.6cqw;flex-wrap:wrap;min-width:0}
+  .fp{font-size:.88cqw;color:var(--text-muted);display:flex;align-items:center;gap:.55cqw;white-space:nowrap}
+  .fp::before{content:"";width:.5cqw;height:.5cqw;border-radius:50%;background:var(--accent);box-shadow:0 .75cqw 0 -.08cqw transparent}
+  .closing{font-family:var(--font-display);font-weight:700;font-size:1.15cqw;color:var(--text);flex:0 0 auto;white-space:nowrap}
+  .closing span{color:var(--blue)}
+
+  /* Entrance (Endzustand ohne Animation lesbar: reduced motion + Druck) */
+  .rv{opacity:0;transform:translateY(14px);animation:rv .8s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rv{to{opacity:1;transform:none}}
+  .d1{animation-delay:.05s}.d2{animation-delay:.18s}.d3{animation-delay:.32s}.d4{animation-delay:.46s}.d5{animation-delay:.6s}.d6{animation-delay:.74s}.d7{animation-delay:.88s}
+  @media (prefers-reduced-motion:reduce){.rv{animation:none;opacity:1;transform:none}}
+  @media print{.rv{animation:none!important;opacity:1!important;transform:none!important}}
+
+/* Slide Studio Noir: Apple-nahe Typografie und ruhige Flächen */
+h1,h2,h3,.h1,.h2{letter-spacing:-.022em !important;font-weight:700 !important}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"cv11","ss01"}
+/* Akzentwörter in Überschriften: metallischer Silberverlauf */
+:is(h1,h2,h3) :is(.accent,.grad-text){background:linear-gradient(100deg,#FFFFFF 0%,#C4C9D1 26%,#F2F3F5 48%,#8F96A1 74%,#DADDE2 100%) !important;
+  -webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;-webkit-text-fill-color:transparent !important;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="slide">
+    <div class="quarter" aria-hidden="true"></div>
+    <div class="frame">
+
+      <!-- HEADER -->
+      <div class="head rv d1">
+        <div class="pills">
+          <div class="pill alt">Für <span data-var="Kunde">[KUNDE]</span></div>
+          <div class="pill"><span class="dot"></span>BaFin-konform · Audit-fest</div>
+        </div>
+        <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+      </div>
+
+      <!-- HERO -->
+      <div class="hero rv d2">
+        <div>
+          <div class="eyebrow">[EYEBROW / OBERZEILE]</div>
+          <h1>[Headline Teil 1] – <span class="accent">[Akzent-Teil].</span></h1>
+          <p class="lead"><b data-var="Kunde">[KUNDE]</b> [Aussage], danach direkt mit „Sie/Ihr“ weiterschreiben.</p>
+        </div>
+        <!-- optional: Key Visual (KEYVISUAL-DIVIDED-CIRCLE aus logos.html) oder Glyph-SVG -->
+      </div>
+
+      <!-- BODY: 2–3 Beweis-Blöcke / Pipeline / Karten -->
+      <div class="body-zone">
+        <div class="cards">
+          <div class="card rv d3"><div class="card-h"><div class="t">[Beweis 1]</div><div class="k">[Key]</div></div><div class="big">[ZAHL]<small>[Einheit]</small></div><p>[Erläuterung]</p></div>
+          <div class="card rv d4"><div class="card-h"><div class="t">[Beweis 2]</div><div class="k">[Key]</div></div><p>[Erläuterung]</p></div>
+          <div class="card rv d5"><div class="card-h"><div class="t">[Beweis 3]</div><div class="k">[Key]</div></div><p>[Erläuterung]</p></div>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="foot rv d6">
+        <div class="foot-pills">
+          <span class="fp">[Trust-Punkt 1]</span>
+          <span class="fp">[Trust-Punkt 2]</span>
+          <span class="fp">Ihre Daten bleiben bei Ihnen</span>
+        </div>
+        <div class="closing">[Schluss-Claim] <span>[Pointe].</span></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<!-- Interaktivität (z. B. stufenloser Regler) bei Bedarf als <script> ergänzen.
+     Muster siehe examples/beispiel-pitch-regler.html -->
+</body>
+</html>

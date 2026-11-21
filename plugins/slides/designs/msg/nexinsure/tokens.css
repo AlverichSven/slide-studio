@@ -1,0 +1,21 @@
+/* nexinsure Premium Dark — Design-Tokens (offizielle CD-Werte msg.Insurance Suite, dunkle Bühne aus CD-Lila) */
+:root{
+  --bg:#140C20; --bg-2:#1E1330; --stage:#0B0712;
+  --panel:rgba(255,255,255,.045); --panel-line:rgba(255,255,255,.10);
+  --accent:#A01441;          /* msg-Rot, nur 100 % */
+  --msg-grey:#6F6F6F;
+  --purple:#412C65;          /* meistgenutzte Gestaltungsfarbe */
+  --blue:#769CFF;            /* Akzent auf Dunkel */
+  --highlight:#FFBE0F;       /* Gelb, sparsam */
+  --grey-light:#C7C7C7;
+  --text:#FFFFFF; --text-muted:#BDB6CB; --text-subtle:#8A8399;
+  --ok:#6DA000;
+  --grad-signatur:linear-gradient(135deg,#412C65,#A01441);
+  /* Kundenfarbe: aus designs/kunden/<kunde>/ übernehmen */
+  --kunde:#1B2F5E; --kunde-light:#2E4C8A;
+  --font-display:'Open Sans',Arial,sans-serif;
+  --font-body:'Open Sans',Arial,sans-serif;
+  --font-label:'Open Sans',Arial,sans-serif;
+  --r-card:1.6cqw; --r-panel:2.6cqw;
+}
+/* <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"> */

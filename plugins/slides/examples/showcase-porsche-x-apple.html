@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- SLIDE-STUDIO-BEISPIEL
+     Format: Einzelfolie 16:9
+     Design: marken/apple (inspiriert) × marken-ergaenzt/porsche (inspiriert)
+     Zeigt: Design-Mischung: Apple liefert Ruhe, Weißraum und Bento-Kacheln im Dunkel-Modus, Porsche liefert das tiefe Fast-Schwarz, Porsche-Rot als einziges Signal, Headlines in Normalgewicht und technische Spec-Werte (große Zahl, kleine Einheit). Ein Messinstrument mit roter Nadel trägt die Kernbotschaft „Entwurf → Premium“.
+     Techniken: Inline-SVG-Rundinstrument (Teilstriche, Nadel-Sweep per CSS-Transform, Fortschrittsbogen per stroke-dashoffset), Spec-Kacheln repeat(3,1fr) mit Haarlinien, Mono-Labels, Container-Query-Skalierung (cqw), Entrance .rv/.d1–.d6, prefers-reduced-motion (Endzustand ohne Animation lesbar)
+-->
+<!-- DESIGN: marken/apple × marken-ergaenzt/porsche (inspiriert) · Schrift-Ersatz: Porsche Next → Manrope, SF Mono → JetBrains Mono · Absender: offizielles LOGO-MSG-NEGATIV oben rechts -->
+<!-- DESIGN-MIX: Struktur & Weißraum: Apple (Bento-Raster, großzügige Ränder, Dunkel-Kachel-Logik, zweistufige Headline Hell/Grau, keine Schatten) · Farbe & Akzent: Porsche (Grund #010205, Flächen #19191A, Text #FAFBFF, Porsche-Rot #D5001C nur als Signal: Eyebrow-Strich + Nadel) · Typografie: Porsche-Charakter (Manrope 400 ohne enges Tracking, Spec-Werte groß mit kleiner Einheit, Mono-Labels in Versalien) -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Von der PowerPoint zur Premium-Folie — ohne Design-Know-how · Showcase Porsche × Apple · Slide Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#010205; --stage:#000000; --panel:#19191A; --panel-line:rgba(250,251,255,.10); --line-soft:rgba(250,251,255,.16);
+    --text:#FAFBFF; --text-muted:rgba(250,251,255,.62); --text-subtle:rgba(250,251,255,.42);
+    --accent:#D5001C;
+    --font-display:'Manrope',system-ui,sans-serif;
+    --font-body:'Manrope',system-ui,sans-serif;
+    --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--stage);font-family:var(--font-body);color:var(--text);display:grid;place-items:center;overflow:hidden;-webkit-font-smoothing:antialiased}
+  .stage{width:100%;height:100vh;display:grid;place-items:center;padding:14px}
+
+  .slide{
+    position:relative;width:min(100%, calc(100vh * 16 / 9 - 28px));aspect-ratio:16/9;
+    container-type:size;border-radius:18px;overflow:hidden;background:var(--bg);
+    box-shadow:inset 0 0 0 1px rgba(250,251,255,.07);
+  }
+  .frame{position:absolute;inset:0;display:flex;flex-direction:column;padding:2.5cqw 3.6cqw 2.2cqw}
+
+  /* HEADER */
+  .head{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+  .logo{display:block;flex:0 0 auto;height:auto}
+  .logo--msg{width:6.5cqw}
+  .pill{flex:0 0 auto;white-space:nowrap;font-family:var(--font-mono);font-size:.82cqw;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);
+    border:1px solid var(--line-soft);padding:.5cqw 1.05cqw;border-radius:999px}
+
+  /* HERO: Text links, Instrument rechts */
+  .hero{margin-top:3cqw;display:grid;grid-template-columns:minmax(0,1fr) 27cqw;gap:3cqw;align-items:center}
+  .eyebrow{display:flex;align-items:center;gap:.9cqw;font-weight:600;font-size:.92cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1.4cqw;white-space:nowrap}
+  .eyebrow::before{content:"";flex:0 0 auto;width:2.2cqw;height:2px;background:var(--accent)}
+  h1{font-family:var(--font-display);font-weight:400;font-size:4.05cqw;line-height:1.12;letter-spacing:-.008em;color:var(--text-muted)}
+  h1 .accent{color:var(--text)}
+  .lead{margin-top:1.5cqw;font-size:1.38cqw;line-height:1.5;color:var(--text-muted);max-width:60cqw;font-weight:400}
+
+  /* Rundinstrument */
+  .gauge{position:relative;display:flex;flex-direction:column;align-items:center}
+  .gauge svg{width:100%;height:auto;display:block;overflow:visible}
+  .gauge .tk{stroke:rgba(250,251,255,.34);stroke-width:1.2}
+  .gauge .tk.M{stroke:rgba(250,251,255,.8);stroke-width:1.6}
+  .gauge .track{fill:none;stroke:rgba(250,251,255,.10);stroke-width:2}
+  .gauge .prog{fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0;animation:prog 2.2s cubic-bezier(.3,.6,.15,1) .7s both}
+  .gauge .needle{transform-box:view-box;transform-origin:150px 150px;transform:rotate(78deg);animation:sweep 2.2s cubic-bezier(.3,.6,.15,1) .7s both}
+  .gauge .needle line{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+  .gauge .hub{fill:var(--bg);stroke:var(--text);stroke-width:2}
+  .gauge .lbl{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:1.4px;fill:rgba(250,251,255,.45)}
+  .gauge .lbl.on{fill:var(--text)}
+  .gauge .gv{font-family:'Manrope',sans-serif;font-weight:300;font-size:26px;fill:var(--text);letter-spacing:-.2px}
+  .gauge .cap{margin-top:.9cqw;font-family:var(--font-mono);font-size:.78cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--text-subtle);white-space:nowrap}
+  @keyframes sweep{from{transform:rotate(-90deg)}}
+  @keyframes prog{from{stroke-dashoffset:100}}
+
+  /* SPEC-KACHELN */
+  .body-zone{flex:1;display:flex;flex-direction:column;min-height:0}
+  .specs{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:1.1cqw;align-items:stretch}
+  .card{height:100%;background:var(--panel);border:1px solid var(--panel-line);border-radius:1.1cqw;padding:1.45cqw 1.7cqw 1.6cqw;display:flex;flex-direction:column}
+  .lab{display:flex;justify-content:space-between;align-items:center;gap:1cqw;font-family:var(--font-mono);font-size:.8cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--text-subtle)}
+  .lab b{font-weight:500;color:var(--text-muted);flex:0 0 auto;white-space:nowrap}
+  .lab span{flex:0 0 auto;white-space:nowrap}
+  .val{margin-top:.8cqw;display:flex;align-items:baseline;gap:.7cqw;padding-bottom:1cqw;border-bottom:1px solid var(--panel-line)}
+  .val .n{font-weight:300;font-size:3.7cqw;line-height:1.12;letter-spacing:-.02em;white-space:nowrap}
+  .val .u{font-weight:400;font-size:1.15cqw;color:var(--text-muted);white-space:nowrap}
+  .t{margin-top:1cqw;font-weight:600;font-size:1.3cqw;line-height:1.22}
+  .x{margin-top:.45cqw;font-size:1.02cqw;line-height:1.5;color:var(--text-muted)}
+
+  /* FOOTER */
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:2cqw;margin-top:1.5cqw;padding-top:1.05cqw;border-top:1px solid var(--panel-line)}
+  .trust{display:flex;flex-wrap:wrap;gap:0;min-width:0}
+  .trust span{font-family:var(--font-mono);font-size:.82cqw;letter-spacing:.1em;text-transform:uppercase;color:var(--text-subtle);white-space:nowrap;padding:0 1.1cqw;border-left:1px solid var(--panel-line)}
+  .trust span:first-child{padding-left:0;border-left:0}
+  .closing{flex:0 0 auto;white-space:nowrap;font-weight:400;font-size:1.2cqw}
+  .closing span{color:var(--text-subtle)}
+
+  /* Entrance */
+  .rv{opacity:0;transform:translateY(12px);animation:rv .9s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rv{to{opacity:1;transform:none}}
+  .d1{animation-delay:.05s}.d2{animation-delay:.2s}.d3{animation-delay:.36s}.d4{animation-delay:.5s}.d5{animation-delay:.64s}.d6{animation-delay:.8s}
+  @media (prefers-reduced-motion:reduce){.rv,.gauge .needle,.gauge .prog{animation:none;opacity:1}.rv{transform:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="slide">
+    <div class="frame">
+
+      <div class="head rv d1">
+        <div class="pill">Einzelfolie · 16:9</div>
+        <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--msg logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+      </div>
+
+      <div class="hero">
+        <div class="rv d2">
+          <div class="eyebrow">Slide Studio · Claude Code</div>
+          <h1>Von der PowerPoint zur <span style="white-space:nowrap">Premium-Folie</span> — <span class="accent">ohne&nbsp;<span style="white-space:nowrap">Design-Know-how.</span></span></h1>
+          <p class="lead">Sie legen Ihr Material ab und nennen das gewünschte Design. Claude baut daraus eine eigenständige HTML-Folie, die auf jedem Bildschirm gestochen scharf skaliert.</p>
+        </div>
+        <div class="gauge rv d3" aria-label="Messinstrument: Design-Treue der fertigen Folie, Nadel steht auf Premium">
+          <svg viewBox="0 10 300 166" aria-hidden="true">
+            <path class="track" d="M22 150 A128 128 0 0 1 278 150"/>
+            <path class="prog" pathLength="100" d="M22 150 A128 128 0 0 1 275.2 123.4"/>
+            <line x1="30.0" y1="150.0" x2="42.0" y2="150.0" class="tk M"/><line x1="31.0" y1="134.3" x2="37.0" y2="135.1" class="tk"/><line x1="34.1" y1="118.9" x2="39.9" y2="120.5" class="tk"/><line x1="39.1" y1="104.1" x2="44.7" y2="106.4" class="tk"/><line x1="46.1" y1="90.0" x2="56.5" y2="96.0" class="tk M"/><line x1="54.8" y1="76.9" x2="59.6" y2="80.6" class="tk"/><line x1="65.1" y1="65.1" x2="69.4" y2="69.4" class="tk"/><line x1="76.9" y1="54.8" x2="80.6" y2="59.6" class="tk"/><line x1="90.0" y1="46.1" x2="96.0" y2="56.5" class="tk M"/><line x1="104.1" y1="39.1" x2="106.4" y2="44.7" class="tk"/><line x1="118.9" y1="34.1" x2="120.5" y2="39.9" class="tk"/><line x1="134.3" y1="31.0" x2="135.1" y2="37.0" class="tk"/><line x1="150.0" y1="30.0" x2="150.0" y2="42.0" class="tk M"/><line x1="165.7" y1="31.0" x2="164.9" y2="37.0" class="tk"/><line x1="181.1" y1="34.1" x2="179.5" y2="39.9" class="tk"/><line x1="195.9" y1="39.1" x2="193.6" y2="44.7" class="tk"/><line x1="210.0" y1="46.1" x2="204.0" y2="56.5" class="tk M"/><line x1="223.1" y1="54.8" x2="219.4" y2="59.6" class="tk"/><line x1="234.9" y1="65.1" x2="230.6" y2="69.4" class="tk"/><line x1="245.2" y1="76.9" x2="240.4" y2="80.6" class="tk"/><line x1="253.9" y1="90.0" x2="243.5" y2="96.0" class="tk M"/><line x1="260.9" y1="104.1" x2="255.3" y2="106.4" class="tk"/><line x1="265.9" y1="118.9" x2="260.1" y2="120.5" class="tk"/><line x1="269.0" y1="134.3" x2="263.0" y2="135.1" class="tk"/><line x1="270.0" y1="150.0" x2="258.0" y2="150.0" class="tk M"/>
+            <text class="gv" x="150" y="112" text-anchor="middle">Premium</text>
+            <g class="needle"><line x1="150" y1="150" x2="150" y2="50"/></g>
+            <circle class="hub" cx="150" cy="150" r="6"/>
+            <text class="lbl" x="22" y="171">ENTWURF</text>
+            <text class="lbl on" x="278" y="171" text-anchor="end">PREMIUM</text>
+          </svg>
+          <div class="cap">Design-Treue der fertigen Folie</div>
+        </div>
+      </div>
+
+      <div class="body-zone">
+        <div class="specs">
+          <div class="card rv d3">
+            <div class="lab"><b>01 · Input</b><span>Material</span></div>
+            <div class="val"><span class="n">1</span><span class="u">Ordner</span></div>
+            <div class="t">PowerPoint, PDF oder Notizen</div>
+            <p class="x">Bestehende Folien werden nicht abgepaust, sondern auf eine Kernbotschaft verdichtet und neu gebaut.</p>
+          </div>
+          <div class="card rv d4">
+            <div class="lab"><b>02 · Design</b><span>Bibliothek</span></div>
+            <div class="val"><span class="n">88</span><span class="u">Designs + Ihre eigenen</span></div>
+            <div class="t">Jedes Design, auch gemischt</div>
+            <p class="x">Hausdesign, Kundenfarben, Marken als Inspiration und Mischungen wie „Porsche&nbsp;×&nbsp;Apple“.</p>
+          </div>
+          <div class="card rv d5">
+            <div class="lab"><b>03 · Qualität</b><span>Pre-Flight</span></div>
+            <div class="val"><span class="n">0</span><span class="u">px abgeschnitten</span></div>
+            <div class="t">Geprüft vor Abgabe</div>
+            <p class="x">Nichts abgeschnitten, Karten gleich groß, eine Botschaft pro Folie. Jede Version wird datiert abgelegt.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot rv d6">
+        <div class="trust">
+          <span>Eine Datei · Doppelklick genügt</span>
+          <span>Skaliert vom Laptop bis zum Beamer</span>
+          <span>Nur Claude Code</span>
+        </div>
+        <div class="closing">Gute Folien sind kein Zufall. <span>Sondern ein System.</span></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

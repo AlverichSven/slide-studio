@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="de">
+<head>
+<!-- SLIDE-STUDIO-BEISPIEL
+     Format: Onepager (2 Seiten 16:9, druckbar als A4 quer)
+     Design: slide-studio/noir (hell) – helle nexinsure-Variante: weißes Blatt, Headlines msg-Rot, Text #333333, Lila-Akzente und Lila-Panels, Open Sans, offizielles POSITIV-Logo oben rechts (Block aus designs/slide-studio/noir/logos.html; Tokens inline)
+     Zeigt: Dichter, druckfertiger Produkt-Onepager mit Übersichtsseite (Ausgangslage, Lösung mit Pipeline, Pilot-Fälle, Nutzen, Beweis-Band) und Vertiefungsseite (Stufenmodell, Leitplanken, offen benannter Reifegrad, Facts-Chips). Inhalt frei erfunden: „Der Termin-Assistent“ der fiktiven Muster Stadtwerke (Bürger buchen und ändern Termine im Chat, die Sachbearbeitung bestätigt). Wiederverwenden für Lösungsblätter, die vorab verschickt oder ausgedruckt auf den Tisch gelegt werden.
+     Techniken: Container-Query-Skalierung (cqw, auf 1440 px gedacht), Print-CSS mit @page A4 quer und Seitenumbruch je Blatt, Grid-Spalten mit gleich hohen Karten (stretch), Chips/Labels, ohne JavaScript
+-->
+<!-- DESIGN: slide-studio/noir (hell) -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Termin-Assistent im Bürgerservice — Beispiel · Slide Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Maße im Quelltext auf 1440 px Seitenbreite gedacht, umgerechnet in cqw: skaliert verlustfrei auf Bildschirm und A4-Druck */
+  :root{
+    /* nexinsure, helle Variante (offizielle CD-Werte) */
+    --ink:#333333;           /* Fließtext */
+    --ink-soft:#6F6F6F;      /* msg-Grau: Sekundärtext, Eyebrows */
+    --head:#48536C;          /* Headlines: msg-Rot, fett */
+    --accent:#48536C;        /* msg-Rot, nur 100 %: Flächen, Nummern-Kreise, Pfeile */
+    --purple:#414550;        /* Lila: Panels, Labels, Akzente */
+    --highlight:#DFE0E2;     /* Gelb, sparsam */
+    --paper:#FFFFFF;
+    --bg:#F3F3F3;
+    --line:#C7C7C7;
+    --chip:rgba(65,69,80,.07);
+    --chip-line:rgba(65,69,80,.28);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:#E6E6E6}
+  body{
+    font-family:'Inter',Arial,sans-serif;
+    color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;gap:36px;
+    padding:36px 0;
+  }
+  .page{
+    width:min(1440px,calc(100vw - 28px));aspect-ratio:16/9;
+    container-type:inline-size;
+    background:var(--paper);
+    box-shadow:0 8px 40px rgba(0,0,0,.16);
+    position:relative;overflow:hidden;
+  }
+  .in{position:absolute;inset:0;display:flex;flex-direction:column;padding:2.361cqw 3.194cqw 1.806cqw}
+  /* ---------- Kopfzeile / Marke ---------- */
+  .topbar{display:flex;justify-content:flex-start;align-items:center;margin-bottom:0.6944cqw;padding-right:11cqw}
+  .logo{display:block;flex:0 0 auto;height:auto}
+  .logo--nexinsure{width:8.5cqw}
+  .in>.logo{position:absolute;top:1.65cqw;right:3.194cqw}   /* offizielles Logo oben rechts */
+  .tag{font-size:0.7986cqw;font-weight:700;letter-spacing:0.1111cqw;color:var(--ink-soft);text-transform:uppercase;white-space:nowrap;display:flex;align-items:center;gap:0.5cqw}
+  .tag::before{content:"";width:0.55cqw;height:0.55cqw;border-radius:50%;background:var(--accent)}
+  /* ---------- Titel ---------- */
+  h1{font-size:2.431cqw;font-weight:800;letter-spacing:-0.03cqw;color:var(--head);line-height:1.15}
+  .oneliner{font-size:1.181cqw;font-weight:400;color:var(--ink-soft);margin-top:0.4167cqw;max-width:81.94cqw;line-height:1.4}
+  .oneliner b{color:var(--ink);font-weight:600}
+  .titleblock{border-left:0.3472cqw solid var(--accent);padding-left:1.25cqw;margin-bottom:0.6944cqw}
+  /* ---------- Spalten Übersicht ---------- */
+  .cols{display:grid;grid-template-columns:20.83cqw 1fr 20.83cqw;gap:1.944cqw;flex:1;min-height:0}
+  h2{font-size:0.8681cqw;font-weight:700;letter-spacing:0.125cqw;text-transform:uppercase;color:var(--purple);margin-bottom:0.6944cqw;white-space:nowrap}
+  .pain li,.value li{list-style:none;margin-bottom:0.9028cqw;font-size:0.9722cqw;line-height:1.42}
+  .pain li b,.value li b{display:block;font-size:0.9722cqw}
+  .pain li{padding-left:0.9722cqw;border-left:0.2083cqw solid var(--line)}
+  .colmid{display:flex;flex-direction:column;min-width:0}
+  .colmid>p{font-size:0.9722cqw;line-height:1.45;margin-bottom:0.5556cqw}
+  /* Pipeline */
+  .pipe{display:grid;grid-template-columns:1fr auto 1.15fr auto 1fr;align-items:stretch;margin-bottom:0.3472cqw}
+  .pipe .node{border:0.1042cqw solid var(--line);border-radius:0.6944cqw;padding:0.625cqw 0.8333cqw;background:var(--paper);height:100%}
+  .pipe .node.ai{background:var(--purple);color:#FFFFFF;border-color:var(--purple)}
+  .pipe .node h3{font-size:0.7986cqw;letter-spacing:0.05556cqw;text-transform:uppercase;margin-bottom:0.2778cqw;color:var(--purple);white-space:nowrap}
+  .pipe .node.ai h3{color:#FFFFFF}
+  .pipe .node p{font-size:0.8333cqw;line-height:1.42;color:var(--ink-soft)}
+  .pipe .node.ai p{color:rgba(255,255,255,.86)}
+  .pipe .arrow{align-self:center;padding:0 0.4861cqw;color:var(--accent);font-size:1.319cqw;font-weight:700}
+  .hitl{font-size:0.7986cqw;color:var(--ink-soft);margin:0 0 0.5556cqw;text-align:center}
+  .hitl b{color:var(--purple)}
+  /* Pilot-Fälle */
+  .cases-h{display:flex;align-items:baseline;gap:0.6944cqw;margin-bottom:0.3472cqw}
+  .cases-h h2{margin-bottom:0}
+  .cases-h span{font-size:0.7986cqw;color:var(--ink-soft)}
+  .cases{display:grid;grid-template-columns:repeat(2,1fr);gap:0.8333cqw;align-items:stretch;flex:1 1 auto;min-height:0}
+  .case{background:var(--bg);border-radius:0.6944cqw;padding:0.625cqw 0.9722cqw;height:100%;display:flex;flex-direction:column}
+  .case h3{font-size:0.9722cqw;font-weight:700;margin-bottom:0.2778cqw;display:flex;align-items:center;gap:0.4861cqw}
+  .case h3 .n{flex:0 0 auto;width:1.389cqw;height:1.389cqw;border-radius:50%;background:var(--accent);color:#FFFFFF;font-size:0.7639cqw;display:flex;align-items:center;justify-content:center}
+  .case ol{list-style:none;counter-reset:s}
+  .case li{font-size:0.8333cqw;line-height:1.4;margin-bottom:0.1389cqw;padding-left:1.15cqw;position:relative}
+  .case li::before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+  .case li b{font-weight:700}
+  /* Nutzen-Spalte */
+  .value li{padding:0}
+  .value .lead{font-size:1.319cqw;font-weight:700;color:var(--accent);line-height:1.15;display:block}
+  .label{display:inline-block;background:var(--chip);color:var(--purple);border:0.06944cqw solid var(--chip-line);border-radius:6.875cqw;padding:0.1042cqw 0.625cqw;font-size:0.7292cqw;font-weight:600;margin-top:0.2083cqw;letter-spacing:0.02083cqw;white-space:nowrap}
+  /* Beweis-Band */
+  .proofband{border-top:0.1389cqw solid var(--purple);margin-top:0.8333cqw;padding-top:0.6944cqw;display:grid;grid-template-columns:1.25fr 1.35fr .9fr;gap:1.944cqw;align-items:stretch}
+  .proofband h4,.factsband h4{font-size:0.7639cqw;letter-spacing:0.09722cqw;text-transform:uppercase;color:var(--ink-soft);margin-bottom:0.3472cqw;white-space:nowrap}
+  .proofband p{font-size:0.8681cqw;line-height:1.45}
+  .proofband p b{font-weight:700}
+  .cta{background:var(--purple);color:#FFFFFF;border-radius:0.6944cqw;padding:0.6944cqw 0.9722cqw;font-size:0.8681cqw;line-height:1.45}
+  .cta b{color:#FFFFFF;font-weight:700}
+  .cta .mail{color:#BEBFC3;font-size:0.7986cqw}
+  .pageno{position:absolute;bottom:0.625cqw;right:1.25cqw;font-size:0.7292cqw;color:var(--ink-soft);letter-spacing:0.03472cqw;white-space:nowrap}
+  /* ---------- Vertiefungsseite ---------- */
+  .deepgrid{display:grid;grid-template-columns:1.32fr 1fr;gap:2.361cqw;flex:1;min-height:0}
+  .claim{font-size:1.319cqw;font-weight:700;margin-bottom:0.5556cqw}
+  .claim span{color:var(--accent)}
+  .deepgrid p.body{font-size:0.9375cqw;line-height:1.45;margin-bottom:0.8333cqw;color:var(--ink)}
+  /* Schwebe-Modell */
+  .tier{display:grid;grid-template-columns:3.75cqw 1fr 12.36cqw;border-radius:0.6944cqw;overflow:hidden;margin-bottom:0.5556cqw;border:0.1042cqw solid var(--line)}
+  .tier .t{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.25cqw;color:#FFFFFF;background:var(--accent)}
+  .b2 .t{background:#40485C} .b3 .t{background:#3A3F4B} .b4 .t{background:var(--purple)}   /* Stufen des Signatur-Verlaufs Rot → Lila */
+  .tier .desc{padding:0.625cqw 0.9722cqw;font-size:0.8681cqw;line-height:1.4}
+  .tier .desc b{display:block;font-size:0.8681cqw}
+  .tier .who{padding:0.625cqw 0.9722cqw;font-size:0.7986cqw;font-weight:600;display:flex;align-items:center;color:var(--ink-soft);border-left:0.06944cqw dashed var(--line);line-height:1.35}
+  .tier.b4 .who{color:var(--purple);font-weight:700}
+  .tiernote{font-size:0.7986cqw;color:var(--ink-soft);margin-top:0.625cqw;line-height:1.45}
+  .tiernote b{color:var(--ink)}
+  .arch{font-size:0.7639cqw;font-weight:600;color:var(--ink);background:var(--bg);border-radius:0.5556cqw;padding:0.4861cqw 0.7639cqw;margin-top:0.4167cqw;line-height:1.5}
+  .arch i{font-style:normal;color:var(--accent);font-weight:700}
+  /* Leitplanken-Liste */
+  .check{list-style:none}
+  .check li{display:flex;gap:0.6944cqw;margin-bottom:0.5556cqw;font-size:0.8681cqw;line-height:1.42}
+  .check .ic{flex:0 0 1.25cqw;height:1.25cqw;border-radius:50%;background:var(--purple);color:#FFFFFF;font-size:0.7639cqw;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:0.06944cqw}
+  .check b{font-weight:700}
+  .why{background:var(--bg);border-radius:0.8333cqw;padding:0.9028cqw 1.111cqw;margin-top:0.8333cqw}
+  .why .check li{font-size:0.8333cqw;margin-bottom:0.4167cqw}
+  .why .check .ic{background:var(--highlight);color:var(--ink)}
+  /* Facts + Next */
+  .factsband{border-top:0.1389cqw solid var(--purple);margin-top:0.9722cqw;padding-top:0.7639cqw;display:grid;grid-template-columns:1.6fr 1fr;gap:1.944cqw}
+  .chips{display:flex;flex-wrap:wrap;gap:0.4167cqw;margin-top:0.2778cqw}
+  .chips span{border:0.06944cqw solid var(--line);border-radius:6.875cqw;padding:0.2083cqw 0.7639cqw;font-size:0.7986cqw;color:var(--ink-soft);background:var(--paper);white-space:nowrap}
+  .chips span b{color:var(--ink);font-weight:700}
+  /* ---------- Einordnung ---------- */
+  .einordnung{margin-top:0.4167cqw;display:flex;gap:0.5556cqw;align-items:center;flex-wrap:wrap;font-size:0.7986cqw}
+  .einordnung .k{color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.05556cqw;font-weight:700;white-space:nowrap}
+  .einordnung .v{background:var(--chip);color:var(--purple);border:0.06944cqw solid var(--chip-line);border-radius:6.875cqw;padding:0.1389cqw 0.7639cqw;font-weight:600;white-space:nowrap}
+  .einordnung .gap{width:0.6944cqw}
+  /* ---------- Arbeitsstand-Markierungen (vor Nutzung auflösen) ---------- */
+  .draft{display:inline-block;background:var(--highlight);color:var(--ink);border-radius:0.2778cqw;padding:0.06944cqw 0.4861cqw;margin-left:0.5556cqw;letter-spacing:0.08333cqw}
+  .int{display:block;font-size:0.7292cqw;line-height:1.35;font-style:italic;color:var(--ink);background:rgba(223,224,226,.16);border-left:0.2083cqw solid var(--highlight);padding:0.1389cqw 0.4861cqw;margin-top:0.2778cqw}
+  /* ---------- Druck: A4 quer, eine Seite je Blatt ---------- */
+  @media print{
+    @page{size:A4 landscape;margin:0}
+    html,body{background:#FFFFFF;padding:0;gap:0}
+    .page{width:297mm;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-after:page;margin:21mm 0 0}
+  }
+
+/* Slide Studio Noir: Apple-nahe Typografie und ruhige Flächen */
+h1,h2,h3,.h1,.h2{letter-spacing:-.022em !important;font-weight:700 !important}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"cv11","ss01"}
+/* Akzentwörter in Überschriften: metallischer Silberverlauf */
+:is(h1,h2,h3) :is(.accent,.grad-text){background:linear-gradient(100deg,#FFFFFF 0%,#C4C9D1 26%,#F2F3F5 48%,#8F96A1 74%,#DADDE2 100%) !important;
+  -webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;-webkit-text-fill-color:transparent !important;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+</style>
+</head>
+<body>
+
+<!-- ================= SEITE 1 · ÜBERSICHT ================= -->
+<div class="page"><div class="in">
+  <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#1A1A1A;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+  <div class="topbar">
+    <div class="tag">KI-Assistent im Bürgerservice</div>
+  </div>
+
+  <div class="titleblock">
+    <h1>Der Termin-Assistent</h1>
+    <p class="oneliner">Der Chat ist nicht die Auskunft, der Chat ist der Termin. Der Assistent bucht und verschiebt Termine direkt im Kalender der Fachstellen, prüft Unterlagen und bereitet die Bestätigung vor, <b>über dieselben Abläufe wie das Servicebüro und ohne eigenen KI-Schreibzugriff ins Fachsystem.</b></p>
+    <div class="einordnung"><span class="k">System</span><span class="v">Terminkalender der Fachstellen</span><span class="gap"></span><span class="k">Rollen</span><span class="v">Bürger · Servicebüro · Fachstelle</span><span class="gap"></span><span class="k">Status</span><span class="v">Pilot mit den Muster Stadtwerken in Vorbereitung</span></div>
+  </div>
+
+  <div class="cols">
+    <section class="pain">
+      <h2>Ausgangslage</h2>
+      <ul>
+        <li><b>Chatbots antworten, aber erledigen nichts.</b> Übliche Service-Chatbots verweisen auf Öffnungszeiten und Formulare. Den eigentlichen Termin trägt danach jemand von Hand in den Kalender ein.</li>
+        <li><b>Die Terminsuche dauert.</b> Wer umzieht oder einen Ausweis braucht, telefoniert, hängt in der Warteschleife und erfährt erst vor Ort, welche Unterlagen fehlen. Am Schalter kostet das doppelt Zeit.</li>
+        <li><b>Regeln im Prompt veralten.</b> Chat-Lösungen mit hinterlegten Regeln müssen bei jeder neuen Leistung und jeder geänderten Öffnungszeit nachgepflegt werden.</li>
+      </ul>
+    </section>
+
+    <section class="colmid">
+      <h2>Die Lösung</h2>
+      <p>Ein KI-Assistent arbeitet über 25 Fachfunktionen direkt mit dem Terminkalender. Was buchbar ist, liest er zur Laufzeit aus dem Leistungskatalog, nicht aus einem Regelwerk. Termine legt er als Vormerkung an und prüft sie. Bestätigt wird nur durch die Sachbearbeitung.</p>
+
+      <div class="pipe">
+        <div class="node">
+          <h3>Chat</h3>
+          <p>Text, Sprache, Foto-Upload. Buttons, Kalender und Auswahlfelder statt Freitext</p>
+        </div>
+        <div class="arrow">→</div>
+        <div class="node ai">
+          <h3>KI-Assistent</h3>
+          <p>Anliegen verstehen · Katalog lesen · Vormerkung anlegen · Unterlagen prüfen · Ergebnis nachlesen</p>
+        </div>
+        <div class="arrow">→</div>
+        <div class="node">
+          <h3>Fachsystem</h3>
+          <p>Fachfunktionen per Schnittstelle. Regeln und Prüfungen bleiben im System</p>
+        </div>
+      </div>
+      <p class="hitl">Komplexer Fall → <b>Direktlink mit vorbereitetem Fall zur Fachstelle</b>, nicht in eine Warteschlange</p>
+
+      <div class="cases-h"><h2>Im Pilot</h2><span>die beiden Anwendungsfälle mit den Muster Stadtwerken</span></div>
+      <div class="cases">
+        <div class="case">
+          <h3><span class="n">1</span>Umzug in einem Termin</h3>
+          <ol>
+            <li>Neue Adresse und Einzugsdatum im Chat nennen</li>
+            <li>Wohnungsgeberbestätigung wird per Foto hochgeladen und strukturiert erkannt</li>
+            <li>Fehlende Unterlagen gegen den Katalog geprüft</li>
+            <li><b>Ummeldung, Strom und Wasser in einer Vormerkung gebündelt</b></li>
+            <li>Terminvorschlag mit Dauer und Checkliste, auf Wunsch Erinnerung per SMS am Vortag</li>
+          </ol>
+        </div>
+        <div class="case">
+          <h3><span class="n">2</span>Termin buchen &amp; ändern</h3>
+          <ol>
+            <li>Freie Termine über vier Fachstellen mit Dauer, Ort und Raum</li>
+            <li>Buchung starten, Doppelbuchungen werden erkannt</li>
+            <li>Leistungen hinzufügen oder streichen, Angaben ändern, Rückfragen beantworten</li>
+            <li><b>Prüfen und vormerken, Vorher und Nachher im Vergleich</b></li>
+            <li>Bestätigung durch die Fachstelle, sonst Rücknahme</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="value">
+      <h2>Der Nutzen</h2>
+      <ul>
+        <li><span class="lead">Termin statt Auskunft</span>Die Terminbuchung entsteht im Chat, wird geprüft und bestätigungsfertig vorbereitet.</li>
+        <li><span class="lead">Umzug in einem Durchgang</span>Aus der Umzugsmeldung wird ein vollständiger, bestätigungsfähiger Fall für alle Fachstellen.<br><span class="label">Entlastung im Pilot</span></li>
+        <li><b>Katalog statt Regelpflege:</b> Neue Leistungen und Fachstellen wirken sofort, ohne Prompt-Pflege und ohne Neutraining.</li>
+        <li><b>Ein Assistent für alle Kanäle:</b> Bürger, Servicebüro und Fachstellen aus einer Codebasis, gesteuert über Rolle und Theme.</li>
+      </ul>
+    </section>
+  </div>
+
+  <footer class="proofband">
+    <div>
+      <h4>Stand der Lösung</h4>
+      <p>Lauffähig im Testbetrieb: <b>25 Fachfunktionen</b> für Termine, Unterlagen und Erinnerungen über eine offene Fachschnittstelle. Ausgebaut für das Bürgerbüro, leistungsoffen über vier generische Buchungsfunktionen.</p>
+    </div>
+    <div>
+      <h4>Pilot</h4>
+      <p><b>Piloteinsatz mit den Muster Stadtwerken und zwei ausgewählten Bürgerbüros in Vorbereitung.</b> Im Fokus stehen die beiden Anwendungsfälle Umzug sowie Terminbuchung und -änderung.</p>
+    </div>
+    <div class="cta"><b>Ansprechpartner</b><br>[Name]<br>Muster Stadtwerke · Digitalteam<br><span class="mail">[E-Mail-Adresse]</span></div>
+  </footer>
+  <div class="pageno">Termin-Assistent · Übersicht · 1/2</div>
+</div></div>
+
+<!-- ================= SEITE 2 · VERTIEFUNG ================= -->
+<div class="page"><div class="in">
+  <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#1A1A1A;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+  <div class="topbar">
+    <div class="tag">Termin-Assistent · Vertiefung</div>
+  </div>
+
+  <div class="deepgrid">
+    <section>
+      <h2>Funktionsweise &amp; Kontrollarchitektur</h2>
+      <p class="claim">Fachlogik bleibt im Fachsystem, <span>die KI orchestriert.</span></p>
+      <p class="body">Der Assistent nutzt dieselben Abläufe wie das Servicebüro. Es gibt keinen zweiten, KI-eigenen Schreibzugriff auf den Kalender. Regeln stehen weder im Prompt noch im Assistenten: Zu jeder Leistung liefert der Leistungskatalog Dauer, Pflichtunterlagen und freie Kontingente, und genau das ist bindend. Jede Buchung folgt dem Vormerk-Modell des Fachsystems.</p>
+
+      <div class="tier">
+        <div class="t">1</div>
+        <div class="desc"><b>Anliegen aufnehmen</b>Startet den Fall und liefert die Vorgangsnummer. Bereits bestehende Termine werden erkannt und gemeldet.</div>
+        <div class="who">Assistent, selbstständig</div>
+      </div>
+      <div class="tier b2">
+        <div class="t">2</div>
+        <div class="desc"><b>Vormerken</b>Beliebig viele Änderungen unter der Vorgangsnummer: Leistungen, Fachstellen, Zeitfenster, Unterlagen, Begleitpersonen und Erinnerungen hinzufügen oder streichen.</div>
+        <div class="who">Assistent, im Rahmen des Katalogs</div>
+      </div>
+      <div class="tier b3">
+        <div class="t">3</div>
+        <div class="desc"><b>Prüfen und abgleichen</b>Prüft die Vormerkung auf Vollständigkeit und gleicht die Kontingente der Fachstelle ab. Fehler und fehlende Angaben kommen als Meldungsliste zurück.</div>
+        <div class="who">Assistent, Endzustand wird nachgelesen</div>
+      </div>
+      <div class="tier b4">
+        <div class="t">4</div>
+        <div class="desc"><b>Bestätigen oder verwerfen</b>Bestätigung nur durch die Sachbearbeitung, sonst vollständige Rücknahme. Nach Übergabe an die Fachstelle geht beides nur noch dort.</div>
+        <div class="who">Mensch entscheidet</div>
+      </div>
+      <p class="tiernote"><b>Erweiterbar ohne Assistent-Änderung:</b> Eine neue Leistung ist ein Eintrag im Katalog plus eine Prüfregel. Abfrage, Formular und Statusanzeige im Chat entstehen automatisch.</p>
+      <div class="arch">Chat im Bürgerportal <i>→</i> Assistent mit Sprachmodell <i>→</i> Fachschnittstelle <i>→</i> Fachsystem (Terminkalender)</div>
+    </section>
+
+    <section>
+      <h2>Eingebaute Leitplanken</h2>
+      <ul class="check">
+        <li><span class="ic">✓</span><span><b>Bestätigung nur durch die Fachstelle.</b> Vormerken und prüfen darf der Assistent selbst, endgültig buchen nie.</span></li>
+        <li><span class="ic">✓</span><span><b>Keine erfundenen Termine.</b> Fehlt ein Zeitfenster oder eine Angabe, benennt der Assistent die Lücke statt zu raten.</span></li>
+        <li><span class="ic">✓</span><span><b>Katalog schlägt Annahme.</b> Dauer und Pflichtunterlagen je Leistung sind bindend, nicht die Einschätzung des Modells.</span></li>
+        <li><span class="ic">✓</span><span><b>Rückfrage bei Mehrdeutigkeit</b> statt stillschweigender Annahme.</span></li>
+        <li><span class="ic">✓</span><span><b>Endzustand wird nachgelesen,</b> bevor zusammengefasst wird. Nie aus dem Gesprächsgedächtnis.</span></li>
+      </ul>
+
+      <div class="why">
+        <h2>Reifegrad, offen benannt</h2>
+        <ul class="check">
+          <li><span class="ic">!</span><span>Spezialfunktionen (Umzug, Parkausweis, Zählerstand) sind auf das Bürgerbüro zugeschnitten. Leistungsoffen sind die vier generischen Buchungsfunktionen.</span></li>
+          <li><span class="ic">!</span><span>Rolle wird an die Fachfunktionen durchgereicht. Rollenbasierte Berechtigungen sind vorbereitet, aber noch nicht ausgewertet.</span></li>
+          <li><span class="ic">!</span><span>Gesprächskontext liegt im Arbeitsspeicher. Für Mehrinstanzbetrieb ist eine Persistenz zu ergänzen.</span></li>
+          <li><span class="ic">!</span><span>Oberflächen der Fachstellen sind Demo-Skins, keine fertigen Lieferungen.</span></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <footer class="factsband">
+    <div>
+      <h4>Facts</h4>
+      <div class="chips">
+        <span><b>25 Fachfunktionen:</b> 8 Termine lesen · 9 Termine ändern · 4 Unterlagen · 4 Erinnerung</span>
+        <span>Terminsuche über 4 Fachstellen</span>
+        <span>3 Rollen</span>
+        <span>9 Theme-Varianten, White-Label</span>
+        <span>Generative Eingabeelemente</span>
+        <span>Live-Status je Fachschritt</span>
+        <span>Spracheingabe</span>
+        <span>Modell ist Konfiguration, kein Lock-in</span>
+        <span>Eigener Betrieb möglich</span>
+        <span>Umzugsstrecke Ende zu Ende</span>
+      </div>
+    </div>
+    <div class="cta"><b>Nächster Schritt:</b> Pilotrahmen mit den Muster Stadtwerken festlegen. Danach folgen Pilotbüros, Erfolgskennzahlen und Zeitplan auf diesem Blatt.</div>
+  </footer>
+  <div class="pageno">Termin-Assistent · Vertiefung · 2/2</div>
+</div></div>
+
+</body>
+</html>

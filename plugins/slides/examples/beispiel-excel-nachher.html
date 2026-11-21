@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- SLIDE-STUDIO-BEISPIEL
+     Format: Deck (6 Folien) aus einer Excel-Datei (beispiel-excel-vorher.xlsx, drei Blätter)
+     Design: slide-studio/noir (Premium Dark, Standard) · offizielles Logo aus designs/slide-studio/noir/logos.html
+     Zeigt: Diagramme aus Daten (Linie mit Fläche, Balken mit Hervorhebung, Donut, Wasserfall), hochzählende Kennzahlen,
+            Morph-Übergang (Durchlaufzeit wandert von der Kachel zur großen Zahl), Präsentieren (P Referentenansicht,
+            L Laser, S Spotlight, Z Zeichnen, B Schwarzbild, H Handout, ? Hilfe)
+     Techniken: scripts/xlsx_lesen.sh → Werte; templates/diagramm-modul.html (figure[data-diagramm] mit JSON), scrolly-modul.html
+            (data-zaehlen), praesentation-modul.html; data-morph im Deck (View Transitions)
+-->
+<!-- DESIGN: slide-studio/noir (Premium Dark) -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schadenprozess in Zahlen — Beispiel · Slide Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0C0C0D; --bg-2:#121213; --stage:#070707;
+    --panel:rgba(255,255,255,.045); --panel-line:rgba(255,255,255,.10);
+    --accent:#48536C; --purple:#414550; --blue:#C8CBD0; --highlight:#DFE0E2; --grey-light:#C7C7C7;
+    --text:#FFFFFF; --text-muted:#BEBFC3; --text-subtle:#8B8D91; --ok:#6DA000;
+    --grad-signatur:linear-gradient(135deg,#414550,#48536C);
+    --kunde:#323847; --kunde-light:#4B556D;
+    --font-display:'Inter',Arial,sans-serif; --font-body:'Inter',Arial,sans-serif; --font-label:'Inter',Arial,sans-serif;
+    --r-card:1.6cqw; --r-panel:2.6cqw;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--stage);font-family:var(--font-body);color:var(--text);overflow:hidden}
+
+  /* ---------- Deck-Mechanik ---------- */
+  .deck{position:fixed;inset:0;display:grid;place-items:center;padding:14px}
+  .slide{
+    position:absolute;width:min(calc(100% - 28px), calc((100vh - 28px) * 16 / 9));aspect-ratio:16/9;
+    container-type:size;border-radius:18px;overflow:hidden;
+    opacity:0;visibility:hidden;transform:scale(.985);transition:opacity .45s ease,transform .45s ease,visibility 0s .45s;
+    background:
+      radial-gradient(110% 85% at 92% -12%, rgba(72,83,108,.48) 0%, rgba(72,83,108,0) 46%),
+      radial-gradient(80% 70% at -6% 112%, rgba(200,203,208,.13) 0%, rgba(200,203,208,0) 52%),
+      radial-gradient(140% 120% at 55% 45%, rgba(65,69,80,.62) 0%, var(--bg) 52%, #080809 100%);
+    box-shadow:0 40px 120px -30px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .slide.is-active{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .45s ease}
+  .slide::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .slide::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:5.5cqw 5.5cqw;
+    -webkit-mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%);mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%)}
+
+  /* Fortschritt + Zähler */
+  .progress{position:fixed;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--purple),var(--accent),var(--blue));width:0;transition:width .45s ease;z-index:20}
+  .notes{position:fixed;left:50%;bottom:22px;transform:translate(-50%,calc(100% + 30px));width:min(900px,calc(100vw - 40px));max-height:32vh;overflow:auto;z-index:30;
+    background:rgba(12,12,13,.94);border:1px solid var(--panel-line);border-radius:14px;padding:16px 20px;font:400 15px/1.5 var(--font-body);color:var(--text);
+    box-shadow:0 20px 60px -20px rgba(0,0,0,.8);transition:transform .35s ease;backdrop-filter:blur(10px)}
+  .notes b{display:block;font:700 11px/1 var(--font-label);letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-bottom:8px}
+  body.show-notes .notes{transform:translate(-50%,0)}
+  .counter{position:fixed;right:18px;bottom:12px;font:600 12px/1 var(--font-label);letter-spacing:.12em;color:var(--text-subtle);z-index:20}
+
+  /* Übersicht (Taste O) */
+  body.overview{overflow:auto}
+  body.overview .deck{position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;padding:28px;place-items:stretch}
+  body.overview .slide{position:relative;width:100%;opacity:1;visibility:visible;transform:none;cursor:pointer;transition:outline-color .2s}
+  body.overview .slide .rv{animation:none;opacity:1;transform:none}
+  body.overview .slide.is-active{outline:3px solid var(--blue);outline-offset:3px}
+  body.overview .progress, body.overview .counter{display:none}
+
+  /* ---------- Folien-Raster (identisch zur Einzelfolie) ---------- */
+  .frame{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:2.7cqw 3.6cqw 2.6cqw}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+  .logo{display:block;flex:0 0 auto;height:auto}
+  .logo--nexinsure{width:9.5cqw}
+  .logo--msg{width:7cqw}
+  .slide--title .logo--nexinsure{width:13cqw}
+  .pill{display:flex;align-items:center;gap:.7cqw;font-family:var(--font-label);font-weight:700;font-size:.85cqw;letter-spacing:.1em;color:var(--text);background:var(--panel);border:1px solid var(--panel-line);padding:.7cqw 1.1cqw;border-radius:999px;text-transform:uppercase;white-space:nowrap}
+  .pill.alt{color:var(--highlight);border-color:rgba(223,224,226,.35);background:rgba(223,224,226,.08)}
+  .eyebrow{font-family:var(--font-label);font-weight:700;font-size:.95cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1.1cqw;display:flex;align-items:center;gap:.8cqw}
+  .eyebrow::before{content:"";width:.75cqw;height:.75cqw;border-radius:50%;background:var(--accent)}
+  h1,h2{font-family:var(--font-display);font-weight:800;letter-spacing:-.015em;line-height:1.06}
+  h1{font-size:5.2cqw;max-width:70cqw}
+  h2{font-size:3.6cqw}
+  .accent{color:transparent;background:linear-gradient(95deg,var(--text) 15%,var(--blue));-webkit-background-clip:text;background-clip:text}
+  h1 .accent,h2 .accent{display:inline-block} /* Umbruch nur zwischen Grund- und Akzentteil (regeln.md, Regel 3) */
+  .lead{margin-top:1.25cqw;font-size:1.42cqw;line-height:1.45;color:var(--text-muted);max-width:56cqw}
+  .lead b{color:var(--text);font-weight:600}
+  .body-zone{margin-top:2cqw;flex:1;display:flex;flex-direction:column;min-height:0}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6cqw;align-items:stretch;margin-top:auto}
+  .card{height:100%;background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--r-card);padding:1.5cqw 1.7cqw;backdrop-filter:blur(6px)}
+  .card .k{font-family:var(--font-label);font-weight:700;font-size:.78cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:.8cqw}
+  .card .t{font-family:var(--font-display);font-weight:700;font-size:1.6cqw;line-height:1.15;margin-bottom:.6cqw}
+  .card p{font-size:1.15cqw;line-height:1.45;color:var(--text-muted)}
+  .big{font-family:var(--font-display);font-weight:800;font-size:4.2cqw;letter-spacing:-.03em;line-height:1}
+  .big small{font-family:var(--font-label);font-size:.9cqw;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-left:.4cqw}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:2cqw;margin-top:1.4cqw;padding-top:1cqw;border-top:1px solid var(--panel-line);font-family:var(--font-label);font-size:.86cqw;letter-spacing:.04em;color:var(--text-subtle)}
+  .closing{font-family:var(--font-display);font-weight:700;font-size:1.18cqw;letter-spacing:-.01em;color:var(--text)}
+  .closing span{color:var(--blue)}
+
+  /* Titel- und Kapitelfolien */
+  .slide--title .frame, .slide--section .frame{justify-content:space-between}
+  .slide--section h1{font-size:6.4cqw}
+  .chapter-no{font-family:var(--font-label);font-weight:800;font-size:1.1cqw;letter-spacing:.3em;color:var(--blue)}
+  .keyvisual{position:absolute;right:-4cqw;bottom:-6cqw;width:34cqw;height:auto;opacity:.95;z-index:1;pointer-events:none}
+  .quarter{position:absolute;right:-6cqw;bottom:-9cqw;width:30cqw;height:30cqw;background:var(--grad-signatur);border-top-left-radius:100%;opacity:.25;pointer-events:none;z-index:1}
+
+  /* Entrance: spielt bei jedem Folienwechsel neu */
+  .slide.is-active .rv{opacity:0;transform:translateY(14px);animation:rv .8s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rv{to{opacity:1;transform:none}}
+  .d1{animation-delay:.05s!important}.d2{animation-delay:.18s!important}.d3{animation-delay:.32s!important}.d4{animation-delay:.46s!important}.d5{animation-delay:.6s!important}.d6{animation-delay:.74s!important}.d7{animation-delay:.88s!important}
+  @media (prefers-reduced-motion:reduce){.slide,.slide.is-active .rv{transition:none;animation:none;opacity:1;transform:none}}
+
+  /* Morph-Übergänge (data-morph="name" auf alter und neuer Folie): Browser blendet und verschiebt selbst */
+  html.morph .slide{transition:none}
+  ::view-transition-group(*){animation-duration:.7s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
+
+  @media print{
+    @page{size:297mm 167mm;margin:0}
+    body{overflow:visible;background:none}
+    .deck{position:static;display:block;padding:0}
+    .slide{position:relative;width:297mm;height:167mm;aspect-ratio:auto;opacity:1;visibility:visible;transform:none;border-radius:0;box-shadow:none;break-after:page}
+    .slide .rv{animation:none!important;opacity:1!important;transform:none!important}
+    .progress,.counter,.notes{display:none}
+  }
+
+  /* Offizielles Logo: data-URI unverändert aus designs/slide-studio/noir/logos.html, einmal eingebettet */
+  /* BEGIN:LOGO-ABSENDER (Platzhalter) */ :root{--logo-neg:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20190%2040%27%3E%3Ctext%20x%3D%270%27%20y%3D%2729%27%20font-family%3D%27system-ui%2CSegoe%20UI%2CHelvetica%2CArial%2Csans-serif%27%20font-weight%3D%27700%27%20font-size%3D%2728%27%20fill%3D%27%23FFFFFF%27%3ESlide%20Studio%3C/text%3E%3C/svg%3E")} /* END:LOGO-ABSENDER */
+  .logo-neg{background:var(--logo-neg) center/contain no-repeat;aspect-ratio:900/315}
+  /* ---------- Excel-Beispiel ---------- */
+  .taste{display:inline-flex;align-items:center;gap:.5cqw;font-family:var(--font-label);font-size:.86cqw;color:var(--text-subtle)}
+  .taste kbd{font-family:var(--font-label);font-weight:800;font-size:.8cqw;color:var(--text);background:var(--panel);border:1px solid var(--panel-line);border-radius:.4cqw;padding:.15cqw .55cqw}
+  .kpis{margin-top:auto}
+  .kpis .big{font-size:5cqw}
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:3cqw;align-items:stretch;flex:1;min-height:0}
+  .seite{display:flex;flex-direction:column;justify-content:center;min-width:0}
+  .seite h2{font-size:3.2cqw}
+  .riesig{font-family:var(--font-display);font-weight:800;font-size:9cqw;line-height:.95;letter-spacing:-.04em;margin:.5cqw 0 1cqw;align-self:flex-start}
+  .riesig small{font-size:1.4cqw;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-left:.6cqw}
+  .chart{min-height:0;min-width:0;font-size:1.15cqw;color:var(--text);background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--r-card);padding:1.6cqw 1.8cqw 1.2cqw}
+  .chart.voll{flex:1;margin-top:1.6cqw}
+  .chart figure{height:100%}
+  .slide{--dg-1:var(--blue);--dg-2:var(--accent);--dg-3:var(--highlight);--dg-4:var(--ok);--dg-5:#9CA3B5;--dg-hervor:var(--accent);--dg-plus:#616D8A;--dg-minus:var(--ok)}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+  <!-- 1 · TITEL -->
+  <section class="slide slide--title" data-title="Titel" data-notes="Begrüßung. Alle Zahlen dieser Präsentation stammen aus einer einzigen Excel-Datei, Claude hat daraus die Diagramme gebaut. Mit P öffnet sich die Referentenansicht.">
+    <!-- BEGIN:KEYVISUAL-NEUTRAL (Platzhalter, frei verwendbar) --><svg class="keyvisual" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 137.3 137.4" aria-hidden="true"><circle cx="68.65" cy="68.7" r="60" fill="none" stroke="#C7C7C7" stroke-width="6" stroke-dasharray="6 10"/><circle cx="68.65" cy="68.7" r="34" fill="var(--accent, #828CA3)"/></svg><!-- END:KEYVISUAL-NEUTRAL -->
+    <div class="frame">
+      <div class="head rv d1"><div class="pill alt">Beispiel · Excel → Diagramme</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2">
+        <div class="eyebrow">Schadenprozess · Kennzahlen 2021 bis 2025</div>
+        <h1>Schneller, günstiger, digitaler: <span class="accent">der Schaden in Zahlen.</span></h1>
+        <p class="lead">Aus einer Excel-Datei mit drei Blättern entsteht ein Deck mit <b>Linie, Balken, Donut und Wasserfall</b>, in den Farben des Designs.</p>
+      </div>
+      <div class="foot rv d3"><span>Quelle: beispiel-excel-vorher.xlsx</span><span class="taste">Präsentieren: <kbd>P</kbd> · Hilfe: <kbd>?</kbd></span></div>
+    </div>
+  </section>
+
+  <!-- 2 · KENNZAHLEN (Morph-Start) -->
+  <section class="slide" data-title="Auf einen Blick" data-notes="Drei Kennzahlen 2025. Beim Weiterblättern wandert die Durchlaufzeit an ihren Platz auf der nächsten Folie (Morph).">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Auf einen Blick · 2025</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:1.3cqw">
+        <div class="eyebrow">Kennzahlen 2025</div>
+        <h2>Mehr Fälle, <span class="accent">kürzere Wege.</span></h2>
+      </div>
+      <div class="body-zone">
+        <div class="cards kpis">
+          <div class="card rv d3"><div class="k">Schadenfälle</div><div class="big"><span data-zaehlen>146</span><small>Tsd.</small></div><p>+24 % gegenüber 2021</p></div>
+          <div class="card rv d4"><div class="k">Durchlaufzeit</div><div class="big morph-zahl" data-morph="dlz"><span data-zaehlen>14,8</span><small>Tage</small></div><p>−31 % gegenüber 2021</p></div>
+          <div class="card rv d5"><div class="k">Kosten je Fall</div><div class="big"><span data-zaehlen>449</span><small>€</small></div><p>stabil trotz Inflation</p></div>
+        </div>
+      </div>
+      <div class="foot rv d6"><span>Quelle: beispiel-excel-vorher.xlsx · Blatt Schadenentwicklung</span><span class="taste">Präsentieren: <kbd>P</kbd> · Hilfe: <kbd>?</kbd></span></div>
+    </div>
+  </section>
+
+  <!-- 3 · DURCHLAUFZEIT (Morph-Ziel + Linie) -->
+  <section class="slide" data-title="Durchlaufzeit" data-notes="Die Durchlaufzeit sinkt seit 2023 deutlich, vor allem durch die digitale Erstmeldung. Linie mit Fläche.">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Durchlaufzeit</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="body-zone split" style="margin-top:1.6cqw">
+        <div class="seite rv d2">
+          <div class="eyebrow">Tage je Schadenfall</div>
+          <div class="riesig" data-morph="dlz">14,8<small>Tage</small></div>
+          <p class="lead">Von <b>21,4 auf 14,8 Tage</b> in fünf Jahren. Der größte Sprung kam 2024 mit der digitalen Erstmeldung.</p>
+        </div>
+        <div class="chart rv d3"><figure class="diagramm" data-diagramm="linie" data-no-edit><script type="application/json">{"kategorien": ["2021", "2022", "2023", "2024", "2025"], "reihen": [{"name": "Durchlaufzeit", "werte": [21.4, 20.1, 19.6, 17.2, 14.8]}], "einheit": "Tage", "nachkomma": 1, "flaeche": true, "achseMin": 0}</script>
+</figure></div>
+      </div>
+      <div class="foot rv d6"><span>Quelle: beispiel-excel-vorher.xlsx · Blatt Schadenentwicklung</span><span class="taste">Präsentieren: <kbd>P</kbd> · Hilfe: <kbd>?</kbd></span></div>
+    </div>
+  </section>
+
+  <!-- 4 · SCHADENFÄLLE (Balken) -->
+  <section class="slide" data-title="Schadenfälle" data-notes="Das Volumen wächst jedes Jahr. 2025 ist hervorgehoben.">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Schadenfälle</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:1.3cqw">
+        <div class="eyebrow">Tsd. Fälle pro Jahr</div>
+        <h2>Das Volumen wächst, <span class="accent">die Mannschaft nicht.</span></h2>
+      </div>
+      <div class="body-zone"><div class="chart voll rv d3"><figure class="diagramm" data-diagramm="balken" data-no-edit><script type="application/json">{"kategorien": ["2021", "2022", "2023", "2024", "2025"], "reihen": [{"name": "Schadenfälle", "werte": [118, 124, 131, 139, 146]}], "einheit": "Tsd.", "hervorheben": 4}</script>
+</figure></div></div>
+      <div class="foot rv d6"><span>Quelle: beispiel-excel-vorher.xlsx · Blatt Schadenentwicklung</span><span class="taste">Präsentieren: <kbd>P</kbd> · Hilfe: <kbd>?</kbd></span></div>
+    </div>
+  </section>
+
+  <!-- 5 · KANÄLE (Donut) -->
+  <section class="slide" data-title="Eingangskanäle" data-notes="Fast vier von zehn Schäden kommen schon digital über App und Portal.">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Eingangskanäle</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="body-zone split" style="margin-top:1.6cqw">
+        <div class="seite rv d2">
+          <div class="eyebrow">Anteil 2025</div>
+          <h2>Digital ist <span class="accent">der größte Kanal.</span></h2>
+          <p class="lead"><b>38 %</b> der Schäden kommen über App und Portal, Telefon folgt mit 27 %.</p>
+        </div>
+        <div class="chart rv d3"><figure class="diagramm" data-diagramm="donut" data-no-edit><script type="application/json">{"kategorien": ["App & Portal", "Telefon", "Makler", "E-Mail; Post"], "werte": [38, 27, 21, 14], "einheit": "%", "mitte": "100 %", "mitteText": "aller Meldungen"}</script>
+</figure></div>
+      </div>
+      <div class="foot rv d6"><span>Quelle: beispiel-excel-vorher.xlsx · Blatt Eingangskanäle</span><span class="taste">Präsentieren: <kbd>P</kbd> · Hilfe: <kbd>?</kbd></span></div>
+    </div>
+  </section>
+
+  <!-- 6 · KOSTENBRÜCKE (Wasserfall) -->
+  <section class="slide" data-title="Kostenbrücke" data-notes="Drei Hebel sparen zusammen 9,9 Mio. €, die Plattform kostet 1,9 Mio. €. Netto 8 Mio. € weniger.">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Kostenbrücke</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:1.3cqw">
+        <div class="eyebrow">Mio. € Schadenbearbeitung</div>
+        <h2>Drei Hebel, <span class="accent">8 Mio. € weniger Kosten.</span></h2>
+      </div>
+      <div class="body-zone"><div class="chart voll rv d3"><figure class="diagramm" data-diagramm="wasserfall" data-no-edit><script type="application/json">{"kategorien": ["Kosten 2025", "Digitale Erstmeldung", "Automatische Prüfung", "Gutachtersteuerung", "Investition Plattform"], "werte": [64.2, -4.1, -3.6, -2.2, 1.9], "einheit": "Mio. €", "nachkomma": 1, "summeLabel": "Kosten nach Hebeln", "quelle": "beispiel-excel-vorher.xlsx · Kostenbrücke"}</script>
+</figure></div></div>
+      <div class="foot rv d6"><span>Quelle: beispiel-excel-vorher.xlsx · Blatt Kostenbrücke</span><span class="taste">Präsentieren: <kbd>P</kbd> · Hilfe: <kbd>?</kbd></span></div>
+    </div>
+  </section>
+
+</main>
+<div class="progress" id="progress"></div>
+<div class="counter" id="counter"></div>
+<aside class="notes" id="notes" aria-live="polite"></aside>
+
+<!-- SLIDE-STUDIO-EDITOR:BEGIN · Bearbeiten-Modus: Texte und Schriftgrößen im Browser ändern und speichern. Wird mit /slides:final entfernt. -->
+<style id="ss-editor-style">
+  .ss-ui{all:initial;font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#EDEEEF;box-sizing:border-box}
+  .ss-ui *{box-sizing:border-box;font:inherit;color:inherit}
+  .ss-tab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;cursor:pointer;
+    writing-mode:vertical-rl;padding:16px 9px;border-radius:10px 0 0 10px;background:#414550;border:1px solid rgba(255,255,255,.18);border-right:0;
+    font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;box-shadow:-8px 0 30px rgba(0,0,0,.35);transition:background .2s,opacity .2s;opacity:.88}
+  .ss-tab:hover{background:#48536C;opacity:1}
+  .ss-panel{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);z-index:2147483001;display:flex;flex-direction:column;
+    background:#0D0D0E;border-left:1px solid rgba(255,255,255,.12);box-shadow:-24px 0 70px rgba(0,0,0,.55);transform:translateX(102%);transition:transform .3s ease}
+  html.ss-open .ss-panel{transform:none}
+  html.ss-open .ss-tab{opacity:0;pointer-events:none}
+  /* Die Seite rückt neben das Menü: transform macht den <body> zum Bezugsrahmen auch für position:fixed. */
+  html.ss-open body{transform:translateZ(0);width:calc(100% - min(420px,94vw))!important;min-height:100vh}
+  .ss-head{padding:16px 18px 12px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:10px}
+  .ss-head h2{margin:0;font-size:15px;font-weight:700;flex:1}
+  .ss-head .ss-where{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#AAACB0}
+  .ss-x{background:none;border:0;cursor:pointer;font-size:20px!important;line-height:1;padding:2px 6px;color:#AAACB0!important}
+  .ss-body{flex:1;overflow:auto;padding:10px 18px 18px}
+  .ss-note{margin:8px 0 4px;padding:9px 11px;border-radius:8px;background:rgba(200,203,208,.12);border:1px solid rgba(200,203,208,.3);font-size:12px}
+  .ss-sec{margin:14px 0 6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#C8CBD0}
+  .ss-grp{margin:0 0 10px;padding:10px 11px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);transition:border-color .15s}
+  .ss-grp.ss-on{border-color:#C8CBD0}
+  .ss-grp-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .ss-role{flex:1 1 auto;min-width:0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#AAACB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ss-fs{flex:0 0 auto;display:flex;align-items:center;gap:4px;font-size:11px;color:#AAACB0}
+  .ss-fs button{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer;line-height:1;padding:0}
+  .ss-fs span{min-width:38px;text-align:center}
+  .ss-in{display:block;width:100%;margin:4px 0 0;padding:7px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:#090909;resize:vertical;outline:none}
+  .ss-in:focus{border-color:#C8CBD0}
+  .ss-in.ss-chg{border-color:#DFE0E2}
+  .ss-sub{display:block;margin-top:6px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8B8D91}
+  .ss-foot{padding:12px 18px 16px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px}
+  .ss-row{display:flex;gap:8px}
+  .ss-btn{flex:1;padding:10px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer;font-weight:600!important;text-align:center}
+  .ss-btn.ss-pri{background:linear-gradient(135deg,#414550,#48536C);border-color:transparent}
+  .ss-btn:disabled{opacity:.45;cursor:default}
+  .ss-msg{font-size:12px;color:#AAACB0;min-height:1.2em}
+  .ss-msg b{color:#EDEEEF}
+  .ss-hl{outline:2px solid #C8CBD0!important;outline-offset:3px!important}
+  .ss-name{display:flex;align-items:center;gap:8px;font-size:11px;color:#AAACB0}
+  .ss-name input{flex:1;min-width:0;padding:6px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:#090909;outline:none}
+  .ss-name input:focus{border-color:#C8CBD0}
+  .ss-link{background:none;border:0;cursor:pointer;color:#AAACB0!important;font-size:12px!important;text-align:left;padding:2px 0}
+  .ss-link:hover{color:#C8CBD0!important}
+  .ss-log{margin:0 0 8px;padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:12px}
+  .ss-log b{color:#EDEEEF}
+  .ss-log .ss-alt{color:#AAACB0;text-decoration:line-through}
+  .ss-log .ss-meta{display:block;font-size:11px;color:#8B8D91;margin-bottom:3px}
+  .ss-log.ss-neu{border-color:rgba(223,224,226,.45)}
+  html.ss-open .ss-pick{cursor:text}
+  @media print{.ss-ui{display:none!important}}
+
+/* Slide Studio Noir: Apple-nahe Typografie und ruhige Flächen */
+h1,h2,h3,.h1,.h2{letter-spacing:-.022em !important;font-weight:700 !important}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"cv11","ss01"}
+/* Akzentwörter in Überschriften: metallischer Silberverlauf */
+:is(h1,h2,h3) :is(.accent,.grad-text){background:linear-gradient(100deg,#FFFFFF 0%,#C4C9D1 26%,#F2F3F5 48%,#8F96A1 74%,#DADDE2 100%) !important;
+  -webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;-webkit-text-fill-color:transparent !important;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+</style>
+<script id="ss-editor">
+(() => {
+  'use strict';
+  // Bearbeiten-Modus von Slide Studio. Dieses Script muss NACH dem gesamten Folien-Markup und VOR allen anderen
+  // Scripten im <body> stehen (scripts/editor_einbauen.sh sorgt dafür). Dann ist der unten geklonte Stand unverändert.
+  const SCRIPT = document.currentScript;
+  const PRISTINE = document.documentElement.cloneNode(true);
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'TITLE']);
+  const KEY = 'ss-edit:' + location.pathname;
+
+  // ---------- Struktur: Flächen (Folien/Seiten) und ihre Textknoten ----------
+  const surfacesOf = root => {
+    let s = [...root.querySelectorAll('.slide, .page')].filter(x => !x.parentElement || !x.parentElement.closest('.slide, .page'));
+    return s.length ? s : [root.querySelector('body') || root];
+  };
+  const textNodesOf = surface => {
+    const out = [];
+    const w = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        for (let p = n.parentElement; p && p !== surface.parentElement; p = p.parentElement) {
+          if (SKIP.has(p.tagName) || p.hasAttribute('data-no-edit') || p.hasAttribute('data-var') || p.classList.contains('ss-ui')) return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (w.nextNode()) out.push(w.currentNode);
+    return out;
+  };
+  const isInline = el => /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|BR|tspan)$/.test(el.tagName) && getComputedStyle(el).display.startsWith('inline');
+  const blockOf = (node, surface) => {
+    let el = node.parentElement;
+    while (el && el !== surface && isInline(el)) el = el.parentElement;
+    return el || surface;
+  };
+
+  const surfaces = surfacesOf(document).map(el => {
+    const nodes = textNodesOf(el);
+    const blocks = [];
+    const items = nodes.map(n => {
+      const b = blockOf(n, el);
+      let bi = blocks.indexOf(b);
+      if (bi < 0) { blocks.push(b); bi = blocks.length - 1; }
+      return { node: n, orig: n.nodeValue, block: bi };
+    });
+    return { el, items, blocks };
+  });
+  const signature = surfaces.map(s => s.items.length).join('.');
+  const vars = [...new Set([...document.querySelectorAll('[data-var]')].map(e => e.dataset.var))];
+  const varOrig = Object.fromEntries(vars.map(v => [v, (document.querySelector(`[data-var="${v}"]`).textContent || '').trim()]));
+
+  // ---------- Zustand ----------
+  let state = { t: {}, fs: {}, v: {} };   // t: "s:i" → Text · fs: "s:b" → {f, css} · v: Name → Wert
+  const keep = (orig, val) => orig.match(/^\s*/)[0] + val + orig.match(/\s*$/)[0];
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ sig: signature, state })); } catch (e) { /* privat */ } };
+  const dirty = () => Object.keys(state.t).length + Object.keys(state.fs).length + Object.keys(state.v).length > 0;
+
+  function applyText(si, ii, val) {
+    const it = surfaces[si].items[ii];
+    if (val === it.orig.trim()) delete state.t[si + ':' + ii]; else state.t[si + ':' + ii] = val;
+    it.node.nodeValue = keep(it.orig, val);
+  }
+  function applyVar(name, val) {
+    if (val === varOrig[name]) delete state.v[name]; else state.v[name] = val;
+    document.querySelectorAll(`[data-var="${name}"]`).forEach(e => { e.textContent = val; });
+  }
+  const baseCache = new Map();
+  function applySize(si, bi, f) {
+    const s = surfaces[si], el = s.blocks[bi], k = si + ':' + bi;
+    if (!baseCache.has(k)) {
+      const px = parseFloat(getComputedStyle(el).fontSize), w = s.el.getBoundingClientRect().width;
+      const cq = /size/.test(getComputedStyle(s.el).containerType || '');
+      baseCache.set(k, cq && w ? { v: px / w * 100, u: 'cqw' } : { v: px, u: 'px' });
+    }
+    const b = baseCache.get(k);
+    if (Math.abs(f - 1) < 0.001) { delete state.fs[k]; el.style.fontSize = ''; return; }
+    const css = (b.v * f).toFixed(b.u === 'cqw' ? 3 : 1) + b.u;
+    state.fs[k] = { f, css };
+    el.style.fontSize = css;
+  }
+
+  // ---------- Änderungsprotokoll: wer hat wann was geändert (steht nach dem Speichern in #ss-aenderungen) ----------
+  const NAMEKEY = 'ss-name';   // gemeinsam mit dem Workshop-Modus
+  const nameGet = () => { try { return localStorage.getItem(NAMEKEY) || ''; } catch (e) { return ''; } };
+  const nameSet = v => { try { localStorage.setItem(NAMEKEY, v); } catch (e) { /* egal */ } };
+  let logAlt = [];   // gespeicherter Verlauf; der Datenblock steht am Dateiende und wird nach dem Laden gelesen (logLaden)
+  let gemeldet = { t: {}, fs: {}, v: {} };   // Stand, der schon im Protokoll steht (kein Doppel-Eintrag bei mehrfachem Speichern)
+  const pct = f => Math.round((f || 1) * 100) + ' %';
+  function offeneAenderungen() {
+    const out = [], zeit = new Date().toISOString(), wer = nameGet();
+    const titel = si => (surfaces[si].el.dataset.title || (surfaces[si].el.querySelector('h1,h2') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+    const add = (si, was, alt, neu) => out.push({ zeit, wer, folie: si + 1, titel: titel(si), was, alt, neu });
+    new Set([...Object.keys(state.t), ...Object.keys(gemeldet.t)]).forEach(k => {
+      const [si, ii] = k.split(':').map(Number), it = surfaces[si] && surfaces[si].items[ii]; if (!it) return;
+      const neu = state.t[k] ?? it.orig.trim(), alt = gemeldet.t[k] ?? it.orig.trim();
+      if (neu !== alt) add(si, ROLE(surfaces[si].blocks[it.block]), alt, neu);
+    });
+    new Set([...Object.keys(state.fs), ...Object.keys(gemeldet.fs)]).forEach(k => {
+      const [si, bi] = k.split(':').map(Number); if (!surfaces[si] || !surfaces[si].blocks[bi]) return;
+      const neu = state.fs[k] ? state.fs[k].f : 1, alt = gemeldet.fs[k] ? gemeldet.fs[k].f : 1;
+      if (neu !== alt) add(si, 'Schriftgröße · ' + ROLE(surfaces[si].blocks[bi]), pct(alt), pct(neu));
+    });
+    new Set([...Object.keys(state.v), ...Object.keys(gemeldet.v)]).forEach(k => {
+      const neu = state.v[k] ?? varOrig[k], alt = gemeldet.v[k] ?? varOrig[k];
+      if (neu !== alt) out.push({ zeit, wer, folie: 0, titel: 'alle Folien', was: 'Wert für alle Folien · ' + k, alt, neu });
+    });
+    return out;
+  }
+
+  // Ungespeicherte Änderungen aus dem Browser wiederherstellen
+  let restored = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && saved.sig === signature && saved.state) {
+      Object.entries(saved.state.t || {}).forEach(([k, v]) => { const [si, ii] = k.split(':').map(Number); if (surfaces[si] && surfaces[si].items[ii]) applyText(si, ii, v); });
+      Object.entries(saved.state.v || {}).forEach(([k, v]) => { if (vars.includes(k)) applyVar(k, v); });
+      state.fs = saved.state.fs || {};
+      Object.entries(state.fs).forEach(([k, o]) => { const [si, bi] = k.split(':').map(Number); if (surfaces[si] && surfaces[si].blocks[bi]) surfaces[si].blocks[bi].style.fontSize = o.css; });
+      restored = dirty();
+    }
+  } catch (e) { /* ignorieren */ }
+
+  // ---------- Oberfläche ----------
+  const tab = document.createElement('button');
+  tab.className = 'ss-ui ss-tab'; tab.type = 'button'; tab.textContent = '✎ Bearbeiten'; tab.title = 'Bearbeiten-Modus (Taste E)';
+  const panel = document.createElement('aside');
+  panel.className = 'ss-ui ss-panel'; panel.setAttribute('aria-label', 'Bearbeiten');
+  panel.innerHTML = `
+    <div class="ss-head"><div style="flex:1"><h2>Inhalte bearbeiten</h2><div class="ss-where"></div></div><button class="ss-x" type="button" aria-label="Schließen">×</button></div>
+    <div class="ss-body"></div>
+    <div class="ss-foot">
+      <div class="ss-msg"></div>
+      <label class="ss-name">Ihr Name <input type="text" data-a="name" placeholder="für das Änderungsprotokoll (optional)"></label>
+      <div class="ss-row"><button class="ss-btn ss-pri" type="button" data-a="save">HTML speichern</button></div>
+      <div class="ss-row"><button class="ss-btn" type="button" data-a="reset">Änderungen verwerfen</button></div>
+      <button class="ss-link" type="button" data-a="log"></button>
+    </div>`;
+  document.documentElement.append(tab, panel);   // außerhalb des <body>, damit das Menü nicht mitrückt
+  const $ = s => panel.querySelector(s);
+  const msg = html => { $('.ss-msg').innerHTML = html; };
+  const ROLE = el => {
+    const c = typeof el.className === 'string' ? el.className : (el.className && el.className.baseVal) || '';
+    const card = el.closest('.card');
+    const pre = card ? 'Karte ' + ([...card.parentElement.children].filter(x => x.classList.contains('card')).indexOf(card) + 1) + ' · ' : '';
+    if (/eyebrow|kicker/.test(c)) return pre + 'Eyebrow';
+    if (/lead/.test(c)) return pre + 'Lead';
+    if (/pill|chip|badge|tag/.test(c)) return pre + 'Label';
+    if (el.tagName === 'H1') return pre + 'Headline';
+    if (el.tagName === 'H2') return pre + 'Überschrift';
+    if (/^H[3-6]$/.test(el.tagName) || /(^|\s)t(\s|$)|title|titel/.test(c)) return pre + 'Titel';
+    if (/(^|\s)k(\s|$)|label|key/.test(c)) return pre + 'Kennung';
+    if (el.tagName === 'LI') return pre + 'Aufzählung';
+    if (/^(TD|TH)$/.test(el.tagName)) return 'Tabelle';
+    if (el.tagName === 'BUTTON' || el.tagName === 'A') return pre + 'Schaltfläche/Link';
+    if (el.namespaceURI === 'http://www.w3.org/2000/svg') return 'Grafik-Text';
+    if (/big|num|kpi|zahl/.test(c)) return pre + 'Zahl';
+    if (/foot|claim|closing/.test(c) || el.closest('.foot,footer')) return 'Footer';
+    return pre + 'Text';
+  };
+
+  let cur = -1;
+  const current = () => {
+    let best = 0, area = -1;
+    surfaces.forEach((s, i) => {
+      const cs = getComputedStyle(s.el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return;   // Deckfolien: aktive Folie ist sichtbar (Opazität ist während Übergängen unzuverlässig)
+      const r = s.el.getBoundingClientRect();
+      const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+      if (w * h > area) { area = w * h; best = i; }
+    });
+    const act = surfaces.findIndex(s => s.el.classList.contains('is-active') || s.el.classList.contains('active'));
+    return act >= 0 && area <= 0 ? act : best;
+  };
+  const hl = (el, on) => el && el.classList && el.classList.toggle('ss-hl', on);
+
+  let zeigeLog = false;
+  const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const zeitText = iso => { const d = new Date(iso), p = n => String(n).padStart(2, '0'); return isNaN(d) ? '' : p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+  function logKnopf() {
+    const offen = offeneAenderungen().length;
+    $('[data-a="log"]').textContent = zeigeLog ? '← zurück zu den Texten' : 'Änderungsprotokoll (' + logAlt.length + (logAlt.length === 1 ? ' Eintrag' : ' Einträge') + (offen ? ', ' + offen + ' ungespeichert' : '') + ')';
+  }
+  function renderLog() {
+    const body = $('.ss-body');
+    const eintrag = (e, neu) => `<div class="ss-log${neu ? ' ss-neu' : ''}"><span class="ss-meta">${neu ? 'noch nicht gespeichert' : esc(zeitText(e.zeit))}${e.wer ? ' · ' + esc(e.wer) : ''} · ${e.folie ? 'Folie ' + e.folie + (e.titel ? ' · ' + esc(e.titel) : '') : 'alle Folien'}</span><b>${esc(e.was)}:</b> <span class="ss-alt">${esc(e.alt)}</span> → ${esc(e.neu)}</div>`;
+    const offen = offeneAenderungen();
+    body.innerHTML = '<div class="ss-sec">Änderungsprotokoll</div>' +
+      (offen.length || logAlt.length ? '' : '<div class="ss-note">Noch keine Änderungen. Beim Speichern wird hier festgehalten, wer wann welchen Text geändert hat.</div>') +
+      offen.map(e => eintrag(e, true)).join('') + logAlt.slice().reverse().map(e => eintrag(e, false)).join('');
+    $('.ss-where').textContent = 'alle Folien';
+  }
+  function render(force) {
+    if (zeigeLog) { renderLog(); logKnopf(); return; }
+    const si = current();
+    if (si === cur && !force) { logKnopf(); return; }
+    cur = si;
+    const s = surfaces[si];
+    const t = s.el.dataset.title || (s.el.querySelector('h1,h2') || {}).textContent || '';
+    $('.ss-where').textContent = (surfaces.length > 1 ? (s.el.classList.contains('page') ? 'Seite ' : 'Folie ') + (si + 1) + ' / ' + surfaces.length : 'Folie') + (t ? ' · ' + t.trim().slice(0, 40) : '');
+    const body = $('.ss-body'); body.innerHTML = '';
+    if (restored) { body.insertAdjacentHTML('beforeend', '<div class="ss-note">Ungespeicherte Änderungen aus Ihrer letzten Sitzung wurden wiederhergestellt.</div>'); }
+    if (vars.length) {
+      body.insertAdjacentHTML('beforeend', '<div class="ss-sec">Für alle Folien</div>');
+      vars.forEach(v => {
+        const g = document.createElement('div'); g.className = 'ss-grp';
+        g.innerHTML = `<div class="ss-grp-h"><div class="ss-role">${v}</div></div>`;
+        const inp = document.createElement('input'); inp.className = 'ss-in'; inp.value = state.v[v] ?? varOrig[v];
+        inp.classList.toggle('ss-chg', v in state.v);
+        inp.addEventListener('input', () => { applyVar(v, inp.value); inp.classList.toggle('ss-chg', v in state.v); persist(); msg(''); });
+        g.appendChild(inp); body.appendChild(g);
+      });
+    }
+    body.insertAdjacentHTML('beforeend', '<div class="ss-sec">Texte auf dieser ' + (s.el.classList.contains('page') ? 'Seite' : 'Folie') + '</div>');
+    if (!s.items.some(it => it.node.isConnected)) body.insertAdjacentHTML('beforeend', '<div class="ss-note">Auf dieser Folie gibt es keine bearbeitbaren Texte.</div>');
+    // Texte, die ein Folien-Script zur Laufzeit ersetzt (z. B. Regler-Beschriftungen), sind nicht bearbeitbar.
+    const live = it => it.node.isConnected && s.el.contains(it.node);
+    s.blocks.forEach((blk, bi) => {
+      if (!s.items.some(it => it.block === bi && live(it))) return;
+      const g = document.createElement('div'); g.className = 'ss-grp'; g.dataset.b = bi;
+      const k = si + ':' + bi, f = state.fs[k] ? state.fs[k].f : 1;
+      g.innerHTML = `<div class="ss-grp-h"><div class="ss-role">${ROLE(blk)}</div>
+        <div class="ss-fs" title="Schriftgröße"><button type="button" data-d="-1" aria-label="kleiner">−</button><span>${Math.round(f * 100)} %</span><button type="button" data-d="1" aria-label="größer">+</button></div></div>`;
+      g.querySelectorAll('.ss-fs button').forEach(b => b.addEventListener('click', () => {
+        const nf = Math.min(2, Math.max(0.5, Math.round(((state.fs[k] ? state.fs[k].f : 1) + 0.05 * +b.dataset.d) * 100) / 100));
+        applySize(si, bi, nf); g.querySelector('.ss-fs span').textContent = Math.round(nf * 100) + ' %'; persist(); msg('');
+      }));
+      s.items.forEach((it, ii) => {
+        if (it.block !== bi || !live(it)) return;
+        const val = state.t[si + ':' + ii] ?? it.orig.trim();
+        if (it.node.parentElement !== blk) g.insertAdjacentHTML('beforeend', '<span class="ss-sub">' + (/^(B|STRONG)$/.test(it.node.parentElement.tagName) ? 'fett' : 'hervorgehoben') + '</span>');
+        const inp = document.createElement(val.length > 60 ? 'textarea' : 'input');
+        inp.className = 'ss-in'; inp.value = val; if (inp.tagName === 'TEXTAREA') inp.rows = Math.min(6, Math.ceil(val.length / 52));
+        inp.classList.toggle('ss-chg', (si + ':' + ii) in state.t);
+        inp.addEventListener('input', () => { applyText(si, ii, inp.value); inp.classList.toggle('ss-chg', (si + ':' + ii) in state.t); persist(); msg(''); });
+        g.appendChild(inp);
+      });
+      g.addEventListener('mouseenter', () => hl(blk, true));
+      g.addEventListener('mouseleave', () => hl(blk, false));
+      g.addEventListener('focusin', () => { hl(blk, true); g.classList.add('ss-on'); });
+      g.addEventListener('focusout', () => { hl(blk, false); g.classList.remove('ss-on'); });
+      body.appendChild(g);
+    });
+    logKnopf();
+  }
+
+  const open = on => {
+    document.documentElement.classList.toggle('ss-open', on);
+    surfaces.forEach(s => s.blocks.forEach(b => b.classList && b.classList.toggle('ss-pick', on)));
+    if (on) render(true);
+  };
+  tab.addEventListener('click', () => open(true));
+  $('.ss-x').addEventListener('click', () => open(false));
+  ['keydown', 'keyup', 'keypress', 'click', 'pointerdown', 'wheel', 'touchstart'].forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
+  ['click', 'pointerdown'].forEach(ev => tab.addEventListener(ev, e => e.stopPropagation()));
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if ((e.key === 'e' || e.key === 'E') && !e.metaKey && !e.ctrlKey && !e.altKey) { open(!document.documentElement.classList.contains('ss-open')); }
+  });
+  // Klick auf einen Text der Folie springt zum passenden Feld (nur bei offenem Menü)
+  document.addEventListener('click', e => {
+    if (!document.documentElement.classList.contains('ss-open') || e.target.closest('.ss-ui,input,button,select,textarea,label,a,[data-interactive]')) return;
+    render(false);
+    const s = surfaces[cur], bi = s.blocks.findIndex(b => b.contains(e.target));
+    if (bi < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    const g = $(`.ss-grp[data-b="${bi}"]`); if (!g) return;
+    g.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const inp = g.querySelector('.ss-in'); if (inp) inp.focus();
+  }, true);
+  let tmr; const later = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (document.documentElement.classList.contains('ss-open')) render(false); }, 520); };
+  ['keyup', 'click', 'scroll', 'hashchange', 'resize', 'wheel'].forEach(ev => addEventListener(ev, later, { passive: true, capture: true }));
+
+  // ---------- Speichern ----------
+  let wartend = [];
+  function protokollUebernehmen() {   // nach erfolgreichem Speichern: Einträge gelten als gespeichert
+    logAlt = logAlt.concat(wartend); wartend = [];
+    gemeldet = JSON.parse(JSON.stringify(state));
+    logKnopf();
+  }
+  function buildHTML(nurVorschau) {
+    const doc = PRISTINE.cloneNode(true);
+    const body = doc.querySelector('body');
+    // Alles nach diesem Script (die übrigen Scripte und Kommentare) aus der Seite übernehmen, Laufzeit-Elemente nicht.
+    for (let n = SCRIPT.nextSibling; n; n = n.nextSibling) {
+      if (n.nodeType === 1 && n.tagName !== 'SCRIPT') continue;
+      body.appendChild(n.cloneNode(true));
+    }
+    const cs = surfacesOf(doc).map(el => {
+      const nodes = textNodesOf(el), blocks = [];
+      nodes.forEach(n => { let b = n.parentElement; while (b && b !== el && /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|tspan)$/.test(b.tagName)) b = b.parentElement; if (!blocks.includes(b)) blocks.push(b); });
+      return { nodes, blocks };
+    });
+    Object.entries(state.t).forEach(([k, v]) => { const [si, ii] = k.split(':').map(Number); const n = cs[si] && cs[si].nodes[ii]; if (n) n.nodeValue = keep(n.nodeValue, v); });
+    Object.entries(state.fs).forEach(([k, o]) => {
+      const [si, bi] = k.split(':').map(Number);
+      // Blöcke im Klon über den Textknoten-Bezug finden (gleiche Reihenfolge wie live)
+      const it = surfaces[si] && surfaces[si].items.find(x => x.block === bi);
+      const n = it && cs[si].nodes[surfaces[si].items.indexOf(it)];
+      if (!n) return;
+      let b = n.parentElement; while (b && /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|tspan)$/.test(b.tagName) && b !== surfacesOf(doc)[si]) b = b.parentElement;
+      b.style.fontSize = o.css;
+    });
+    Object.entries(state.v).forEach(([name, v]) => doc.querySelectorAll(`[data-var="${name}"]`).forEach(e => { e.textContent = v; }));
+    doc.classList.remove('ss-open');
+    doc.querySelectorAll('.ss-hl,.ss-pick').forEach(e => e.classList.remove('ss-hl', 'ss-pick'));
+    // Änderungsprotokoll als letzter Datenblock
+    wartend = offeneAenderungen();
+    doc.querySelectorAll('#ss-aenderungen').forEach(n => n.remove());
+    const log = logAlt.concat(wartend);
+    if (log.length) {
+      const ln = document.createElement('script'); ln.type = 'application/json'; ln.id = 'ss-aenderungen';
+      ln.textContent = JSON.stringify(log).replace(/</g, '\\u003c');
+      body.appendChild(ln);
+    }
+    if (!nurVorschau) protokollUebernehmen();   // Aufruf durch den Workshop-Modus speichert direkt
+    return '<!DOCTYPE html>\n' + doc.outerHTML + '\n';
+  }
+  function fileName() {
+    const base = decodeURIComponent(location.pathname.split('/').pop() || 'folie.html').replace(/\.html?$/i, '');
+    const thema = base.replace(/__\d{4}-\d{2}-\d{2}_\d{4}.*$/, '').replace(/__inline$/, '') || 'folie';
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `${thema}__${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.html`;
+  }
+  async function save() {
+    const html = buildHTML(true), name = fileName();
+    try {
+      if (window.showSaveFilePicker) {
+        const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'HTML-Folie', accept: { 'text/html': ['.html'] } }] });
+        const w = await h.createWritable(); await w.write(html); await w.close();
+        done(h.name || name); return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    done(name, true);
+  }
+  function done(name, dl) {
+    try { localStorage.removeItem(KEY); } catch (e) { /* egal */ }
+    restored = false; protokollUebernehmen(); render(true);
+    msg(`Gespeichert als <b>${name}</b>${dl ? ' (im Download-Ordner)' : ''}.<br>Für die finale Version in Claude Code sagen: <b>„/slides:final ${name}“</b>`);
+  }
+  panel.querySelector('[data-a="save"]').addEventListener('click', save);
+  const nameFeld = $('[data-a="name"]'); nameFeld.value = nameGet();
+  nameFeld.addEventListener('focus', () => { nameFeld.value = nameGet(); });
+  nameFeld.addEventListener('input', () => nameSet(nameFeld.value.trim()));
+  $('[data-a="log"]').addEventListener('click', () => { zeigeLog = !zeigeLog; render(true); });
+  const logLaden = () => {
+    try { const n = document.getElementById('ss-aenderungen'); if (n) logAlt = JSON.parse(n.textContent || '[]') || []; } catch (e) { logAlt = []; }
+    logKnopf();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', logLaden); else logLaden();
+  window.SlideStudioEditor = { html: buildHTML, open };   // für Tests und Automatisierung
+  panel.querySelector('[data-a="reset"]').addEventListener('click', () => {
+    if (!dirty() || !confirm('Alle ungespeicherten Änderungen verwerfen?')) return;
+    surfaces.forEach(s => { s.items.forEach(it => { it.node.nodeValue = it.orig; }); s.blocks.forEach(b => { if (b.style) b.style.fontSize = ''; }); });
+    vars.forEach(v => applyVar(v, varOrig[v]));
+    state = { t: {}, fs: {}, v: {} }; baseCache.clear(); restored = false; persist(); render(true); msg('Änderungen verworfen.');
+  });
+  addEventListener('beforeunload', e => { if (dirty()) { persist(); } });
+})();
+</script>
+<!-- SLIDE-STUDIO-EDITOR:END -->
+<!-- SLIDE-STUDIO-PRAESENTATION:BEGIN · Präsentieren: Referentenansicht (P), Laserpointer (L), Spotlight (S), Zeichnen (Z), Schwarzbild (B), Handout (H), Hilfe (?) -->
+<!--
+  Präsentationsmodul von Slide Studio. Funktioniert mit jedem Deck aus Folien (.slide), am besten mit templates/deck.html
+  (window.SlideStudioDeck und das Ereignis „slidestudio:folie“). Ohne Server, auch per Doppelklick.
+  - P  Referentenansicht in einem zweiten Fenster: aktuelle und nächste Folie, Sprechernotizen (data-notes), Uhr, Gesamtzeit,
+       Zeit auf der Folie. Blättern dort steuert die Präsentation; bei aktivem Laser zeigt die Maus über der Vorschau auf die Leinwand.
+  - L  Laserpointer · S Spotlight (+/− Größe) · Z Zeichnen (C löscht die Folie) · B Schwarzbild · Esc alles aus · ? Tastenhilfe
+  - H  Handout zum Nachschicken: alle Folien mit Notizen auf A4 (drei je Seite), druckt direkt bzw. „Als PDF sichern“.
+  - Zeichnungen gelten je Folie und bleiben beim Blättern erhalten (nur bis zum Neuladen, sie werden nicht gespeichert).
+-->
+<script id="ss-praesentation">
+(() => {
+  'use strict';
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const slides = $$('.slide').filter(x => !x.parentElement || !x.parentElement.closest('.slide'));
+  if (!slides.length) return;
+  const pad = n => String(n).padStart(2, '0');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------------------------------------------------------------- Folien
+  function currentIndex() {
+    const api = window.SlideStudioDeck;
+    if (api && typeof api.current === 'function') return Math.max(0, Math.min(slides.length - 1, api.current()));
+    const act = slides.findIndex(s => s.classList.contains('is-active') || s.classList.contains('active'));
+    if (act >= 0) return act;
+    let best = 0, area = -1;
+    slides.forEach((s, i) => {
+      const r = s.getBoundingClientRect();
+      const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+      if (w * h > area) { area = w * h; best = i; }
+    });
+    return best;
+  }
+  function blaettern(d) {
+    const api = window.SlideStudioDeck;
+    if (api && typeof api.go === 'function') { api.go(currentIndex() + d); return; }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: d > 0 ? 'ArrowRight' : 'ArrowLeft', bubbles: true }));
+  }
+  const gehe = n => { const api = window.SlideStudioDeck; if (api && api.go) api.go(n); };
+  const folieRect = () => slides[currentIndex()].getBoundingClientRect();
+
+  // ---------------------------------------------------------------- Aussehen
+  const style = document.createElement('style');
+  style.className = 'ss-pr-ui';
+  style.textContent = `
+  .ss-pr-ui{all:initial;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#FFFFFF;box-sizing:border-box}
+  .ss-pr-laser{position:fixed;z-index:2147482900;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;display:none;
+    background:radial-gradient(circle,#FFFFFF 0 18%,#818EAB 30%,rgba(129,142,171,.55) 55%,rgba(129,142,171,0) 72%);box-shadow:0 0 18px 6px rgba(129,142,171,.55)}
+  .ss-pr-spot{position:fixed;inset:0;z-index:2147482890;pointer-events:none;display:none;--x:50%;--y:50%;--r:15vmin;
+    background:radial-gradient(circle var(--r) at var(--x) var(--y),transparent 0 92%,rgba(0,0,0,.78) 100%)}
+  .ss-pr-schwarz{position:fixed;inset:0;z-index:2147482950;background:#000000;display:none}
+  .ss-pr-canvas{position:fixed;z-index:2147482880;pointer-events:none;touch-action:none}
+  html.ss-pr-zeichnen .ss-pr-canvas{pointer-events:auto;cursor:crosshair}
+  html.ss-pr-laser-an .slide,html.ss-pr-spot-an .slide{cursor:none}
+  .ss-pr-pill{position:fixed;left:16px;bottom:16px;z-index:2147482960;padding:7px 12px;border-radius:999px;background:rgba(12,12,13,.86);
+    border:1px solid rgba(255,255,255,.14);font-size:12px;font-weight:600;letter-spacing:.02em;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none}
+  .ss-pr-pill.ss-an{opacity:1;transform:none}
+  .ss-pr-hilfe{position:fixed;inset:0;z-index:2147482970;display:none;place-items:center;background:rgba(0,0,0,.55)}
+  .ss-pr-hilfe.ss-an{display:grid}
+  .ss-pr-hilfe div{background:#0D0D0E;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:22px 26px;min-width:min(440px,90vw);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .ss-pr-hilfe h3{font-size:15px;font-weight:700;margin:0 0 12px}
+  .ss-pr-hilfe table{border-collapse:collapse;font-size:13.5px}
+  .ss-pr-hilfe td{padding:4px 14px 4px 0;color:#CACBCF;vertical-align:top}
+  .ss-pr-hilfe kbd{display:inline-block;min-width:22px;text-align:center;font:600 12px system-ui;color:#FFFFFF;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 6px}
+  @media print{.ss-pr-ui{display:none!important}}`;
+  document.head.appendChild(style);
+  const mk = (cls, tag = 'div') => { const e = document.createElement(tag); e.className = 'ss-pr-ui ' + cls; document.documentElement.appendChild(e); return e; };
+  const laser = mk('ss-pr-laser'), spot = mk('ss-pr-spot'), schwarz = mk('ss-pr-schwarz'), pill = mk('ss-pr-pill');
+  const canvas = mk('ss-pr-canvas', 'canvas'), ctx = canvas.getContext('2d');
+  const hilfe = mk('ss-pr-hilfe');
+  const TASTEN = [['P', 'Referentenansicht (zweites Fenster)'], ['L', 'Laserpointer'], ['S', 'Spotlight · + / − Größe'], ['Z', 'Zeichnen · C löscht die Folie'],
+    ['B', 'Schwarzbild'], ['H', 'Handout drucken (A4, Folien mit Notizen)'], ['Esc', 'Werkzeuge aus'], ['← →', 'blättern'], ['F', 'Vollbild'], ['?', 'diese Hilfe']];
+  hilfe.innerHTML = `<div><h3>Präsentieren</h3><table>${TASTEN.map(([k, t]) => `<tr><td><kbd>${k}</kbd></td><td>${t}</td></tr>`).join('')}</table></div>`;
+  hilfe.addEventListener('click', () => hilfe.classList.remove('ss-an'));
+
+  let pillT;
+  const zeige = text => { pill.textContent = text; pill.classList.add('ss-an'); clearTimeout(pillT); pillT = setTimeout(() => pill.classList.remove('ss-an'), 1800); };
+
+  // ---------------------------------------------------------------- Werkzeuge
+  let werkzeug = '';   // '' | 'laser' | 'spot' | 'zeichnen'
+  const NAMEN = { laser: 'Laserpointer', spot: 'Spotlight', zeichnen: 'Zeichnen' };
+  function setWerkzeug(w) {
+    werkzeug = werkzeug === w ? '' : w;
+    const h = document.documentElement;
+    h.classList.toggle('ss-pr-laser-an', werkzeug === 'laser');
+    h.classList.toggle('ss-pr-spot-an', werkzeug === 'spot');
+    h.classList.toggle('ss-pr-zeichnen', werkzeug === 'zeichnen');
+    laser.style.display = 'none'; spot.style.display = werkzeug === 'spot' ? 'block' : 'none';
+    if (werkzeug === 'zeichnen') leinwand();
+    zeige(werkzeug ? NAMEN[werkzeug] + ' an · Esc aus' : 'Werkzeuge aus');
+    referentSync();
+  }
+  // Zeiger auf Bildschirm-Koordinaten (vom Mauszeiger oder aus der Referentenansicht)
+  function zeiger(x, y, quelle) {
+    if (werkzeug === 'laser') { laser.style.display = 'block'; laser.style.left = x + 'px'; laser.style.top = y + 'px'; }
+    if (werkzeug === 'spot') { spot.style.setProperty('--x', x + 'px'); spot.style.setProperty('--y', y + 'px'); }
+    if (quelle !== 'referent') letzteMaus = Date.now();
+  }
+  let letzteMaus = 0;
+  addEventListener('pointermove', e => zeiger(e.clientX, e.clientY), { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { if (werkzeug === 'laser') laser.style.display = 'none'; });
+
+  // Zeichnen: Striche je Folie in Folienkoordinaten (0…1), damit sie bei jeder Fenstergröße passen
+  const striche = new Map();
+  let strich = null;
+  function leinwand() {
+    const r = folieRect(), dpr = devicePixelRatio || 1;
+    Object.assign(canvas.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    malen();
+  }
+  function malen() {
+    const w = parseFloat(canvas.style.width) || 0, h = parseFloat(canvas.style.height) || 0;
+    ctx.clearRect(0, 0, w, h);
+    const farbe = getComputedStyle(slides[currentIndex()]).getPropertyValue('--highlight').trim() || '#DFE0E2';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = farbe; ctx.lineWidth = Math.max(2, w * 0.0035);
+    (striche.get(currentIndex()) || []).forEach(p => {
+      if (p.length < 2) return;
+      ctx.beginPath(); ctx.moveTo(p[0][0] * w, p[0][1] * h);
+      for (let k = 1; k < p.length - 1; k++) { const mx = (p[k][0] + p[k + 1][0]) / 2, my = (p[k][1] + p[k + 1][1]) / 2; ctx.quadraticCurveTo(p[k][0] * w, p[k][1] * h, mx * w, my * h); }
+      const l = p[p.length - 1]; ctx.lineTo(l[0] * w, l[1] * h); ctx.stroke();
+    });
+  }
+  const rel = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  canvas.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); canvas.setPointerCapture(e.pointerId);
+    const n = currentIndex(); if (!striche.has(n)) striche.set(n, []);
+    strich = [rel(e)]; striche.get(n).push(strich);
+  });
+  canvas.addEventListener('pointermove', e => { if (!strich) return; strich.push(rel(e)); malen(); });
+  ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { strich = null; referentSync(); }));
+  ['click', 'touchstart', 'touchend'].forEach(t => canvas.addEventListener(t, e => e.stopPropagation()));
+  const loeschen = () => { striche.delete(currentIndex()); malen(); zeige('Zeichnung gelöscht'); };
+
+  // ---------------------------------------------------------------- Tastatur
+  function taste(k, e) {
+    if (k === 'p' || k === 'P') { referentOeffnen(); return true; }
+    if (k === 'l' || k === 'L') { setWerkzeug('laser'); return true; }
+    if (k === 's' || k === 'S') { setWerkzeug('spot'); return true; }
+    if (k === 'z' || k === 'Z') { setWerkzeug('zeichnen'); return true; }
+    if ((k === 'c' || k === 'C') && werkzeug === 'zeichnen') { loeschen(); return true; }
+    if (k === 'b' || k === 'B') { const an = schwarz.style.display !== 'block'; schwarz.style.display = an ? 'block' : 'none'; zeige(an ? 'Schwarzbild · B zurück' : 'Schwarzbild aus'); referentSync(); return true; }
+    if ((k === '+' || k === '-') && werkzeug === 'spot') { const r = parseFloat(spot.style.getPropertyValue('--r')) || 15; spot.style.setProperty('--r', Math.min(45, Math.max(6, r + (k === '+' ? 3 : -3))) + 'vmin'); return true; }
+    if (k === 'h' || k === 'H') { handout(); return true; }
+    if (k === '?') { hilfe.classList.toggle('ss-an'); return true; }
+    if (k === 'Escape' && (werkzeug || hilfe.classList.contains('ss-an') || schwarz.style.display === 'block')) {
+      if (werkzeug) setWerkzeug(werkzeug); hilfe.classList.remove('ss-an'); schwarz.style.display = 'none'; if (e) e.stopImmediatePropagation(); return true;
+    }
+    return false;
+  }
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable],.ws-ui,.ss-ui')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (taste(e.key, e)) e.preventDefault();
+  }, true);
+
+  // ---------------------------------------------------------------- Referentenansicht
+  let ref = null, start = Date.now(), pause = 0, pausiertSeit = 0, folieSeit = Date.now(), aktuell = -1;
+  const dauer = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60); };
+  const REF_CSS = `
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#080808;color:#EDEEF0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .rf{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:16px;height:100%;padding:16px}
+  .rf-kopf{grid-column:1/-1;display:flex;align-items:center;gap:18px}
+  .rf-uhr{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .rf-zeit{display:flex;gap:16px;font-size:13px;color:#AAACB0}
+  .rf-zeit b{display:block;font-size:22px;color:#FFFFFF;font-variant-numeric:tabular-nums}
+  .rf-sp{flex:1}
+  .rf button{font:inherit;font-size:13px;font-weight:600;color:#FFFFFF;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:7px 12px;cursor:pointer}
+  .rf button:hover{background:rgba(255,255,255,.14)}
+  .rf button.an{background:#48536C;border-color:transparent}
+  .rf-zaehler{font-size:14px;color:#AAACB0;font-variant-numeric:tabular-nums}
+  .rf-links{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .rf-rechts{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .rf-k{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#C8CBD0}
+  .rf-bild{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000000;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+  .rf-jetzt{max-height:calc(100% - 26px)}
+  .rf-bild > .slide{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;margin:0!important;
+    opacity:1!important;visibility:visible!important;transform:none!important;transition:none!important;border-radius:0!important;box-shadow:none!important;pointer-events:none}
+  .rf-bild .rv{animation:none!important;opacity:1!important;transform:none!important}
+  .rf-bild *{animation:none!important;transition:none!important}
+  .rf-ende{position:absolute;inset:0;display:grid;place-items:center;color:#8B8D91;font-size:14px}
+  .rf-notiz{flex:1;min-height:0;overflow:auto;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px 16px;font-size:20px;line-height:1.5;white-space:pre-wrap}
+  .rf-notiz i{color:#8B8D91;font-size:15px}
+  .rf-fuss{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#8B8D91}
+  .rf-fuss kbd{font:600 11px system-ui;color:#FFFFFF;background:rgba(255,255,255,.1);border-radius:5px;padding:1px 6px}
+  .rf-laser{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#818EAB;box-shadow:0 0 12px 4px rgba(129,142,171,.6);pointer-events:none;display:none}`;
+  function referentOeffnen() {
+    if (ref && !ref.closed) { ref.focus(); return; }
+    ref = window.open('', 'ss-referent', 'width=1280,height=780');
+    if (!ref) { zeige('Referentenansicht blockiert: Pop-ups für diese Datei erlauben'); return; }
+    const d = ref.document;
+    d.open();
+    d.write('<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Referentenansicht · ' + esc(document.title) + '</title></head><body><\/body><\/html>');
+    d.close();
+    // Stile der Präsentation übernehmen (Schriften, Tokens, Logos), damit die Vorschauen echt aussehen
+    $$('link[rel="stylesheet"], link[rel="preconnect"], style').forEach(n => { if (!n.classList.contains('ss-pr-ui')) d.head.appendChild(d.importNode(n, true)); });
+    const st = d.createElement('style'); st.textContent = REF_CSS; d.head.appendChild(st);
+    d.body.innerHTML = `<div class="rf">
+      <div class="rf-kopf"><div class="rf-uhr" data-r="uhr"></div>
+        <div class="rf-zeit"><div>Gesamt<b data-r="gesamt"></b></div><div>Diese Folie<b data-r="folie"></b></div></div>
+        <button type="button" data-a="pause">Pause</button><button type="button" data-a="null">Zeit zurücksetzen</button>
+        <span class="rf-sp"></span>
+        <button type="button" data-a="laser">Laser (L)</button><button type="button" data-a="schwarz">Schwarz (B)</button>
+        <button type="button" data-a="zurueck">‹</button><span class="rf-zaehler" data-r="zaehler"></span><button type="button" data-a="weiter">›</button></div>
+      <div class="rf-links"><div class="rf-k">Jetzt</div><div class="rf-bild rf-jetzt" data-r="jetzt"></div></div>
+      <div class="rf-rechts"><div class="rf-k">Als Nächstes</div><div class="rf-bild" data-r="naechste"></div><div class="rf-k">Notizen</div><div class="rf-notiz" data-r="notiz"></div></div>
+      <div class="rf-fuss"><kbd>←</kbd><kbd>→</kbd> blättern · <kbd>L</kbd> Laser: Maus über „Jetzt“ zeigt auf der Leinwand · <kbd>B</kbd> Schwarzbild · <kbd>S</kbd> Spotlight · <kbd>Z</kbd> Zeichnen (auf der Leinwand) · Uhr startet beim Öffnen</div></div>`;
+    const R = s => d.querySelector(`[data-r="${s}"]`), A = s => d.querySelector(`[data-a="${s}"]`);
+    A('weiter').onclick = () => blaettern(1); A('zurueck').onclick = () => blaettern(-1);
+    A('laser').onclick = () => setWerkzeug('laser');
+    A('schwarz').onclick = () => taste('b');
+    A('pause').onclick = () => { if (pausiertSeit) { pause += Date.now() - pausiertSeit; pausiertSeit = 0; } else pausiertSeit = Date.now(); referentSync(); };
+    A('null').onclick = () => { start = Date.now(); pause = 0; pausiertSeit = 0; folieSeit = Date.now(); referentSync(); };
+    d.addEventListener('keydown', e => {
+      if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); blaettern(1); }
+      else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); blaettern(-1); }
+      else if (taste(e.key, null)) e.preventDefault();
+    });
+    // Laser aus der Referentenansicht: Position über der Vorschau auf die Leinwand übertragen
+    const jetzt = R('jetzt');
+    jetzt.addEventListener('pointermove', e => {
+      if (werkzeug !== 'laser' && werkzeug !== 'spot') return;
+      const r = jetzt.getBoundingClientRect(), f = folieRect();
+      zeiger(f.left + (e.clientX - r.left) / r.width * f.width, f.top + (e.clientY - r.top) / r.height * f.height, 'referent');
+    });
+    jetzt.addEventListener('pointerleave', () => { if (werkzeug === 'laser') laser.style.display = 'none'; });
+    start = Date.now(); pause = 0; pausiertSeit = 0; folieSeit = Date.now(); aktuell = -1;
+    referentSync(true);
+    zeige('Referentenansicht geöffnet');
+  }
+  function vorschau(box, n) {
+    box.textContent = '';
+    if (n >= slides.length) { box.innerHTML = '<div class="rf-ende">Ende der Präsentation</div>'; return; }
+    const c = endzustand(slides[n]);
+    box.appendChild(ref.document.importNode(c, true));
+  }
+  function referentSync(voll) {
+    if (!ref || ref.closed) return;
+    const d = ref.document, R = s => d.querySelector(`[data-r="${s}"]`); if (!R('uhr')) return;
+    const n = currentIndex();
+    if (n !== aktuell) { aktuell = n; folieSeit = Date.now(); voll = true; }
+    if (voll) {
+      vorschau(R('jetzt'), n); vorschau(R('naechste'), n + 1);
+      const l = d.createElement('div'); l.className = 'rf-laser'; l.dataset.r = 'laser'; R('jetzt').appendChild(l);
+      const notiz = slides[n].dataset.notes;
+      R('notiz').innerHTML = notiz ? esc(notiz) : '<i>Keine Notizen für diese Folie.</i>';
+      R('zaehler').textContent = pad(n + 1) + ' / ' + pad(slides.length);
+    }
+    const jetztMs = pausiertSeit || Date.now();
+    const z = new Date(); R('uhr').textContent = pad(z.getHours()) + ':' + pad(z.getMinutes());
+    R('gesamt').textContent = dauer(jetztMs - start - pause);
+    R('folie').textContent = dauer(Date.now() - folieSeit);
+    d.querySelector('[data-a="pause"]').textContent = pausiertSeit ? 'Weiter' : 'Pause';
+    d.querySelector('[data-a="laser"]').classList.toggle('an', werkzeug === 'laser');
+    d.querySelector('[data-a="schwarz"]').classList.toggle('an', schwarz.style.display === 'block');
+  }
+  // Laser der Leinwand in der Vorschau spiegeln (wenn er über die Maus der Leinwand geführt wird)
+  setInterval(() => {
+    referentSync();
+    if (!ref || ref.closed) return;
+    const l = ref.document.querySelector('[data-r="laser"]'); if (!l) return;
+    const sichtbar = werkzeug === 'laser' && laser.style.display === 'block';
+    l.style.display = sichtbar ? 'block' : 'none';
+    if (sichtbar) { const f = folieRect(); l.style.left = ((parseFloat(laser.style.left) - f.left) / f.width * 100) + '%'; l.style.top = ((parseFloat(laser.style.top) - f.top) / f.height * 100) + '%'; }
+  }, 250);
+  setInterval(() => { if (ref && !ref.closed) referentSync(true); }, 4000);   // Live-Inhalte (z. B. Workshop-Listen) nachziehen
+  addEventListener('beforeunload', () => { if (ref && !ref.closed) ref.close(); });
+
+  // ---------------------------------------------------------------- Handout (Leave-behind zum Drucken)
+  const HO_CSS = `
+  @page{size:A4 portrait;margin:14mm 14mm 16mm}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#FFFFFF;color:#101111;font:10.5pt/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ho{max-width:182mm;margin:0 auto;padding:10mm 0}
+  .ho-kopf{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #101111;padding-bottom:3mm;margin-bottom:6mm}
+  .ho-kopf h1{font-size:15pt;margin:0}
+  .ho-kopf span{font-size:9pt;color:#666666}
+  .ho-f{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6mm;align-items:start;break-inside:avoid;page-break-inside:avoid;margin-bottom:7mm}
+  .ho-bild{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:2mm;box-shadow:0 0 0 .3mm #CCCCCC}
+  .ho-bild > .slide{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;margin:0!important;
+    opacity:1!important;visibility:visible!important;transform:none!important;transition:none!important;border-radius:0!important;box-shadow:none!important}
+  .ho-bild .rv{animation:none!important;opacity:1!important;transform:none!important}
+  .ho-bild *{animation:none!important;transition:none!important}
+  .ho-n b{display:block;font-size:8pt;letter-spacing:.12em;text-transform:uppercase;color:#888888;margin-bottom:1.5mm}
+  .ho-n p{margin:0;white-space:pre-wrap}
+  .ho-n p.leer{color:#AAAAAA}
+  .ho-hinweis{font-size:9pt;color:#666666;margin:-3mm 0 6mm}
+  @media screen{body{background:#E9E8EE}.ho{background:#FFFFFF;padding:12mm 14mm;margin:8mm auto;box-shadow:0 4px 30px rgba(0,0,0,.15)}}
+  @media print{.ho-hinweis{display:none}}`;
+  const ohneIds = el => { el.removeAttribute('id'); el.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); return el; };
+  // Kopie einer Folie im Endzustand: hochzählende Zahlen mit ihrem Zielwert, keine laufenden Animationen
+  function endzustand(sl) {
+    const c = ohneIds(sl.cloneNode(true)); c.classList.add('is-active');
+    const live = [...sl.querySelectorAll('[data-zaehlen]')], kopie = [...c.querySelectorAll('[data-zaehlen]')];
+    kopie.forEach((e, k) => { const z = live[k] && live[k]._ziel; if (z && z.endtext) e.textContent = z.endtext; });
+    return c;
+  }
+  function handout() {
+    const w = window.open('', 'ss-handout', 'width=900,height=1000');
+    if (!w) { zeige('Handout blockiert: Pop-ups für diese Datei erlauben'); return; }
+    const d = w.document;
+    d.open(); d.write('<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Handout · ' + esc(document.title) + '</title></head><body><\/body><\/html>'); d.close();
+    $$('link[rel="stylesheet"], link[rel="preconnect"], style').forEach(n => { if (!n.classList.contains('ss-pr-ui')) d.head.appendChild(d.importNode(n, true)); });
+    const st = d.createElement('style'); st.textContent = HO_CSS; d.head.appendChild(st);
+    const heute = new Date(), datum = pad(heute.getDate()) + '.' + pad(heute.getMonth() + 1) + '.' + heute.getFullYear();
+    const titel = (document.title || 'Präsentation').split(/ [—–|] /)[0];
+    const box = d.createElement('div'); box.className = 'ho';
+    box.innerHTML = `<div class="ho-kopf"><h1>${esc(titel)}</h1><span>Handout · ${datum} · ${slides.length} Folien</span></div>
+      <p class="ho-hinweis">Druckt gleich automatisch. Für eine PDF im Druckdialog „Als PDF sichern“ wählen.</p>`;
+    slides.forEach((sl, n) => {
+      const f = d.createElement('div'); f.className = 'ho-f';
+      const b = d.createElement('div'); b.className = 'ho-bild';
+      const c = endzustand(sl);
+      b.appendChild(d.importNode(c, true));
+      const notiz = sl.dataset.notes || '';
+      const nt = d.createElement('div'); nt.className = 'ho-n';
+      nt.innerHTML = `<b>Folie ${n + 1}${sl.dataset.title ? ' · ' + esc(sl.dataset.title) : ''}</b><p class="${notiz ? '' : 'leer'}">${notiz ? esc(notiz) : 'Platz für eigene Notizen'}</p>`;
+      f.append(b, nt); box.appendChild(f);
+    });
+    d.body.appendChild(box);
+    const drucken = () => { try { w.focus(); w.print(); } catch (e) { /* Nutzer druckt selbst */ } };
+    (d.fonts && d.fonts.ready ? d.fonts.ready : Promise.resolve()).then(() => setTimeout(drucken, 400));
+    zeige('Handout geöffnet');
+  }
+
+  // ---------------------------------------------------------------- Folienwechsel
+  let zuletzt = currentIndex();
+  const wechsel = () => {
+    const n = currentIndex(); if (n === zuletzt) return;
+    zuletzt = n; laser.style.display = 'none';
+    if (werkzeug === 'zeichnen' || striche.size) leinwand(); else malen();
+    referentSync(true);
+  };
+  addEventListener('slidestudio:folie', () => requestAnimationFrame(wechsel));
+  setInterval(wechsel, 400);
+  addEventListener('resize', () => { if (striche.size || werkzeug === 'zeichnen') leinwand(); });
+  // Zeichnungen sichtbar halten, auch wenn das Zeichnen-Werkzeug aus ist
+  setInterval(() => { if (striche.has(currentIndex())) { const r = folieRect(); if (Math.abs(parseFloat(canvas.style.left) - r.left) > 1 || Math.abs(parseFloat(canvas.style.width) - r.width) > 1) leinwand(); } }, 1000);
+  window.SlideStudioPraesentation = { referent: referentOeffnen, handout, werkzeug: setWerkzeug, taste: k => taste(k, null) };
+})();
+</script>
+<!-- SLIDE-STUDIO-PRAESENTATION:END -->
+<!-- SLIDE-STUDIO-SCROLLY:BEGIN · Bewegung und Scrollytelling: einblenden, hochzählen, stehende Grafik mit Schritten, Lesefortschritt -->
+<!--
+  Scrollytelling-Modul von Slide Studio (vor allem für Onepager und lange Seiten, Hochzählen auch in Decks).
+    Einblenden beim Scrollen:   <div data-einblenden>…</div>   Varianten: data-einblenden="links|rechts|zoom"
+                                <div data-einblenden-gruppe>…</div>  blendet die direkten Kinder nacheinander ein
+    Zahl zählt hoch:            <span data-zaehlen>1.250</span>   (auch „42 %“, „3,5 Mio. €“, „+18 %“; Text bleibt der Endwert)
+    Stehende Grafik + Schritte: <section data-scrolly>
+                                  <div class="scrolly-buehne"> … <div data-zeige="1">…</div><div data-zeige="2,3">…</div> </div>
+                                  <div class="scrolly-schritte"><div data-schritt="1">…</div><div data-schritt="2">…</div>…</div>
+                                </section>
+                                Der Schritt in der Bildschirmmitte ist aktiv (.ist-aktiv); passende data-zeige-Elemente bekommen .ist-sichtbar,
+                                die Bühne bekommt data-aktiv="n".
+    Lesefortschritt:            <div data-lesefortschritt></div>  (Balken oben, füllt sich beim Scrollen)
+    Navigation markieren:       <nav data-scrolly-nav><a href="#abschnitt">…</a></nav>  (Link des sichtbaren Abschnitts .ist-aktiv)
+  Ohne Animation (Druck, „Bewegung reduzieren“) ist alles sofort sichtbar; Text steht immer im HTML.
+-->
+<script id="ss-scrolly">
+(() => {
+  'use strict';
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const style = document.createElement('style');
+  style.className = 'ss-sc-ui';
+  style.textContent = `
+  html.sc-an :where([data-einblenden]:not(.sc-da)),html.sc-an :where([data-einblenden-gruppe]:not(.sc-da) > *){opacity:0;transform:translateY(1.6rem)}
+  html.sc-an :where([data-einblenden="links"]:not(.sc-da)){transform:translateX(-2rem)}
+  html.sc-an :where([data-einblenden="rechts"]:not(.sc-da)){transform:translateX(2rem)}
+  html.sc-an :where([data-einblenden="zoom"]:not(.sc-da)){transform:scale(.94)}
+  :where([data-einblenden]),:where([data-einblenden-gruppe] > *){transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:var(--sc-d,0s)}
+  :where([data-scrolly]){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4rem;align-items:start}
+  :where([data-scrolly] .scrolly-buehne){position:sticky;top:12vh;height:76vh;display:grid}
+  :where([data-scrolly] .scrolly-buehne > [data-zeige]){grid-area:1/1;opacity:0;transform:translateY(.8rem);transition:opacity .6s ease,transform .6s ease;pointer-events:none}
+  :where([data-scrolly] .scrolly-buehne > [data-zeige].ist-sichtbar){opacity:1;transform:none;pointer-events:auto}
+  :where([data-scrolly] [data-schritt]){min-height:70vh;display:flex;flex-direction:column;justify-content:center;opacity:.35;transition:opacity .4s ease}
+  :where([data-scrolly] [data-schritt].ist-aktiv){opacity:1}
+  :where([data-scrolly] [data-schritt]:last-child){min-height:85vh}
+  :where([data-lesefortschritt]){position:fixed;left:0;top:0;height:3px;width:calc(var(--sc-p,0) * 100%);z-index:50;background:var(--accent,#48536C);transition:width .1s linear}
+  @media (max-width:820px){:where([data-scrolly]){grid-template-columns:1fr}:where([data-scrolly] .scrolly-buehne){top:0;height:52vh;z-index:1}:where([data-scrolly] [data-schritt]){min-height:60vh}}
+  @media print{html.sc-an [data-einblenden],html.sc-an [data-einblenden-gruppe] > *{opacity:1!important;transform:none!important}
+    [data-scrolly] .scrolly-buehne{position:static;height:auto}[data-scrolly] .scrolly-buehne > [data-zeige]{opacity:1;transform:none;position:static}
+    [data-scrolly] [data-schritt]{min-height:0;opacity:1}[data-lesefortschritt]{display:none}}`;
+  document.head.appendChild(style);
+  if (!ruhig) document.documentElement.classList.add('sc-an');
+
+  // ---------------------------------------------------------------- Sichtbarkeit (Seite: Blickfeld, Deck: aktive Folie)
+  const deckModus = () => !!document.querySelector('.slide.is-active');
+  const inFolie = el => el.closest('.slide');
+  const zeigen = el => { el.classList.add('sc-da'); };
+  function einblenden() {
+    $$('[data-einblenden-gruppe]').forEach(g => [...g.children].forEach((c, k) => c.style.setProperty('--sc-d', (k * 0.12).toFixed(2) + 's')));
+    const ziele = $$('[data-einblenden],[data-einblenden-gruppe]');
+    if (ruhig || !('IntersectionObserver' in window)) { ziele.forEach(zeigen); return; }
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { zeigen(e.target); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px', threshold: 0.1 });
+    ziele.forEach(el => { if (inFolie(el) && deckModus()) zeigen(el); else io.observe(el); });
+  }
+
+  // ---------------------------------------------------------------- Hochzählen
+  const ZAHL = /[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?|[+-]?\d+(?:,\d+)?/;
+  function zaehlen(el) {
+    const text = el.textContent;
+    if (el._geschrieben !== text || !el._ziel) {
+      const m = text.match(ZAHL); if (!m) return;
+      const roh = m[0], nk = (roh.split(',')[1] || '').length;
+      el._ziel = { vor: text.slice(0, m.index), nach: text.slice(m.index + roh.length), wert: parseFloat(roh.replace(/\./g, '').replace(',', '.')), nk, gruppe: /\d\.\d{3}/.test(roh), plus: roh.startsWith('+'), endtext: text };
+    }
+    const z = el._ziel, nf = new Intl.NumberFormat('de-DE', { minimumFractionDigits: z.nk, maximumFractionDigits: z.nk, useGrouping: z.gruppe });
+    if (ruhig) return;
+    const t0 = performance.now(), dauer = +(el.dataset.zaehlenDauer || 1400);
+    cancelAnimationFrame(el._raf);
+    const schritt = jetzt => {
+      const p = Math.min(1, (jetzt - t0) / dauer), e = 1 - Math.pow(1 - p, 3), v = z.wert * e;
+      el.textContent = p >= 1 ? z.endtext : z.vor + (z.plus && v > 0 ? '+' : '') + nf.format(v) + z.nach;
+      el._geschrieben = el.textContent;
+      if (p < 1) el._raf = requestAnimationFrame(schritt);
+    };
+    el._raf = requestAnimationFrame(schritt);
+  }
+  function zaehlerStart() {
+    const els = $$('[data-zaehlen]'); if (!els.length) return;
+    const war = new WeakMap(), blick = new WeakMap();
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => blick.set(e.target, e.isIntersecting)), { threshold: 0.6 }) : null;
+    els.forEach(el => io && io.observe(el));
+    const pruefe = () => els.forEach(el => {
+      const s = inFolie(el), jetzt = s && deckModus() ? s.classList.contains('is-active') : (io ? !!blick.get(el) : true);
+      if (jetzt && !war.get(el)) zaehlen(el);
+      war.set(el, jetzt);
+    });
+    addEventListener('slidestudio:folie', () => requestAnimationFrame(pruefe));
+    setInterval(pruefe, 250);
+  }
+
+  // ---------------------------------------------------------------- Stehende Grafik mit Schritten
+  function scrolly() {
+    $$('[data-scrolly]').forEach(box => {
+      const schritte = $$('[data-schritt]', box), zeige = $$('[data-zeige]', box), buehne = box.querySelector('.scrolly-buehne');
+      if (!schritte.length) return;
+      const setze = n => {
+        if (box.dataset.aktiv === n) return;
+        box.dataset.aktiv = n; if (buehne) buehne.dataset.aktiv = n;
+        schritte.forEach(s => s.classList.toggle('ist-aktiv', s.dataset.schritt === n));
+        zeige.forEach(z => z.classList.toggle('ist-sichtbar', String(z.dataset.zeige).split(',').map(x => x.trim()).includes(n)));
+        dispatchEvent(new CustomEvent('slidestudio:schritt', { detail: { box, schritt: n } }));
+      };
+      setze(schritte[0].dataset.schritt);
+      const pruefe = () => {
+        const mitte = innerHeight * 0.55; let best = schritte[0], abst = Infinity;
+        schritte.forEach(s => { const r = s.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mitte); if (d < abst) { abst = d; best = s; } });
+        setze(best.dataset.schritt);
+      };
+      addEventListener('scroll', () => requestAnimationFrame(pruefe), { passive: true }); pruefe();
+    });
+  }
+
+  // ---------------------------------------------------------------- Lesefortschritt und Navigation
+  function fortschritt() {
+    const balken = $$('[data-lesefortschritt]'), navs = $$('[data-scrolly-nav] a[href^="#"]');
+    if (!balken.length && !navs.length) return;
+    const ziele = navs.map(a => document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)))).filter(Boolean);
+    const pruefe = () => {
+      const h = document.documentElement, p = h.scrollHeight > innerHeight ? h.scrollTop / (h.scrollHeight - innerHeight) : 0;
+      balken.forEach(b => b.style.setProperty('--sc-p', Math.max(0, Math.min(1, p)).toFixed(4)));
+      let aktiv = null; ziele.forEach(z => { if (z.getBoundingClientRect().top < innerHeight * 0.35) aktiv = z; });
+      navs.forEach(a => a.classList.toggle('ist-aktiv', !!aktiv && a.getAttribute('href') === '#' + aktiv.id));
+    };
+    addEventListener('scroll', () => requestAnimationFrame(pruefe), { passive: true }); pruefe();
+  }
+
+  function start() { einblenden(); zaehlerStart(); scrolly(); fortschritt(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- SLIDE-STUDIO-SCROLLY:END -->
+<!-- SLIDE-STUDIO-DIAGRAMME:BEGIN · Diagramme aus Daten: Balken, Balken quer, Linie, Donut, Wasserfall – animiert, in den Farben des Designs -->
+<!--
+  Diagramm-Modul von Slide Studio. Spezifikation und Regeln: references/diagramme.md.
+    <figure class="diagramm" data-diagramm="balken" data-no-edit>
+      <script type="application/json">{ "kategorien": ["2023","2024","2025"], "reihen": [{ "name": "Schäden", "werte": [120,140,165] }],
+                                        "einheit": "Tsd.", "nachkomma": 0, "hervorheben": 2, "quelle": "Schadenstatistik 2025" }</script>
+    </figure>
+  Typen: balken (auch "gestapelt": true) · balken-h · linie (auch "flaeche": true) · donut ("mitte": Text oder "summe") · wasserfall
+  (erster Wert = Start, danach Veränderungen, am Ende die Summe, "summeLabel").
+  Farben: --dg-1 … --dg-6, --dg-hervor, --dg-plus, --dg-minus (Rückfall: Tokens des Decks wie --blue, --accent, --highlight, --ok).
+  Das Diagramm füllt seine Box: Höhe und Breite gibt das Folien-Layout vor. Es animiert, sobald die Folie aktiv bzw. die Stelle sichtbar ist.
+-->
+<script id="ss-diagramme">
+(() => {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const style = document.createElement('style');
+  style.className = 'ss-dg-ui';
+  style.textContent = `
+  :where(figure[data-diagramm]){display:flex;flex-direction:column;margin:0;width:100%;height:100%;min-height:8em;min-width:0}
+  :where(figure[data-diagramm]) > svg{flex:1 1 auto;min-height:0;width:100%;display:block;overflow:visible}
+  :where(.dg-quelle){flex:0 0 auto;font-size:.7em;opacity:.6;margin-top:.4em}
+  .dg-achse{fill:currentColor;opacity:.62}
+  .dg-raster{stroke:currentColor;opacity:.13}
+  .dg-null{stroke:currentColor;opacity:.4}
+  .dg-wert{fill:currentColor;font-weight:700}
+  .dg-legende{fill:currentColor;opacity:.85}
+  .dg-mitte{fill:currentColor;font-weight:800}
+  .dg-mitte-k{fill:currentColor;opacity:.6}
+  .dg-los .dg-b{animation:dg-wachsen-y .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+  .dg-los .dg-bh{animation:dg-wachsen-x .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+  .dg-los .dg-l{stroke-dasharray:1;animation:dg-zeichnen 1.3s cubic-bezier(.4,.1,.2,1) both;animation-delay:calc(var(--i,0) * 160ms)}
+  .dg-los .dg-f{animation:dg-blende .9s ease both;animation-delay:.6s}
+  .dg-los .dg-s{animation:dg-segment 1s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--i,0) * 120ms)}
+  .dg-los .dg-t{animation:dg-blende .5s ease both;animation-delay:calc(.55s + var(--i,0) * 70ms)}
+  .dg-b,.dg-bh{transform-box:fill-box}
+  .dg-b{transform-origin:50% 100%}.dg-b.dg-neg{transform-origin:50% 0}
+  .dg-bh{transform-origin:0 50%}
+  @keyframes dg-wachsen-y{from{transform:scaleY(0)}}
+  @keyframes dg-wachsen-x{from{transform:scaleX(0)}}
+  @keyframes dg-zeichnen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes dg-segment{from{stroke-dasharray:0 100}}
+  @keyframes dg-blende{from{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.dg-los *{animation:none!important}}
+  @media print{.dg-los *{animation:none!important}}`;
+  document.head.appendChild(style);
+
+  const figs = [...document.querySelectorAll('figure[data-diagramm]')];
+  if (!figs.length) return;
+
+  // ---------------------------------------------------------------- Hilfen
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function farben(fig) {
+    const cs = getComputedStyle(fig), v = n => cs.getPropertyValue(n).trim();
+    const reihe = [1, 2, 3, 4, 5, 6].map(k => v('--dg-' + k));
+    const ersatz = [v('--blue') || '#C8CBD0', v('--accent') || '#48536C', v('--highlight') || '#DFE0E2', v('--ok') || '#6DA000', v('--purple') || '#8D95A8', v('--text-muted') || '#BEBFC3'];
+    return {
+      reihe: reihe.map((c, k) => c || ersatz[k]),
+      hervor: v('--dg-hervor') || v('--accent') || ersatz[1],
+      plus: v('--dg-plus') || v('--ok') || '#46D6A6',
+      minus: v('--dg-minus') || v('--accent') || '#627092'
+    };
+  }
+  function ticks(min, max, n) {
+    if (min === max) { max = min + 1; }
+    const roh = (max - min) / (n || 5), mag = Math.pow(10, Math.floor(Math.log10(roh))), q = roh / mag;
+    const step = (q < 1.5 ? 1 : q < 3 ? 2 : q < 7 ? 5 : 10) * mag;
+    const lo = Math.floor(min / step + 1e-9) * step, hi = Math.ceil(max / step - 1e-9) * step, out = [];
+    for (let x = lo; x <= hi + step / 2; x += step) out.push(+x.toFixed(10));
+    return { lo, hi, out };
+  }
+  const textBreite = (s, fs) => String(s).length * fs * 0.56;
+  const kuerzen = (s, max, fs) => { s = String(s); if (textBreite(s, fs) <= max) return s; const n = Math.max(1, Math.floor(max / (fs * 0.56)) - 1); return s.slice(0, n) + '…'; };
+  const t = (x, y, s, cls, anker, fs, extra) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${cls}" text-anchor="${anker || 'middle'}" font-size="${fs.toFixed(1)}" ${extra || ''}>${esc(s)}</text>`;
+
+  function daten(fig) {
+    const node = fig.querySelector('script[type="application/json"]');
+    let d = {};
+    try { d = JSON.parse(node ? node.textContent : '{}') || {}; } catch (e) { d = { fehler: 'Daten fehlerhaft (JSON)' }; }
+    if (!d.reihen && d.werte) d.reihen = [{ name: d.name || '', werte: d.werte }];
+    d.reihen = (d.reihen || []).map(r => ({ name: r.name || '', werte: (r.werte || []).map(x => (x === null || x === '' ? null : +x)), farbe: r.farbe }));
+    d.kategorien = d.kategorien || (d.reihen[0] ? d.reihen[0].werte.map((_, k) => String(k + 1)) : []);
+    const nk = Number.isFinite(d.nachkomma) ? d.nachkomma : 0;
+    const nf = new Intl.NumberFormat('de-DE', { minimumFractionDigits: nk, maximumFractionDigits: nk });
+    const einheit = d.einheit ? (d.einheit === '%' ? ' %' : ' ' + d.einheit) : '';
+    d.fmt = x => (x === null || !Number.isFinite(x) ? '–' : (d.vorzeichen && x > 0 ? '+' : '') + nf.format(x) + einheit);
+    const nf0 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+    d.fmtAchse = x => (Number.isInteger(x) ? nf0 : nf).format(x);   // Achse: ganze Zahlen ohne Nachkommastellen
+    return d;
+  }
+  function legende(d, F, fs, x0, y) {
+    let x = x0, out = '';
+    d.reihen.forEach((r, k) => {
+      const c = r.farbe || F.reihe[k % 6];
+      out += `<rect x="${x}" y="${y - fs * 0.62}" width="${fs * 0.7}" height="${fs * 0.7}" rx="${fs * 0.15}" fill="${c}"/>` + t(x + fs * 0.95, y, r.name, 'dg-legende', 'start', fs * 0.82);
+      x += fs * 1.6 + textBreite(r.name, fs * 0.82);
+    });
+    return out;
+  }
+
+  // ---------------------------------------------------------------- Typen
+  function balken(d, w, h, fs, F, quer) {
+    const m = d.reihen.length, n = d.kategorien.length, gest = !!d.gestapelt && m > 1;
+    const werte = [];
+    for (let k = 0; k < n; k++) {
+      if (gest) { let p = 0, q = 0; d.reihen.forEach(r => { const v = r.werte[k] || 0; if (v >= 0) p += v; else q += v; }); werte.push(p, q); }
+      else d.reihen.forEach(r => { if (r.werte[k] !== null) werte.push(r.werte[k]); });
+    }
+    const T = ticks(Math.min(0, d.achseMin ?? 0, ...werte), Math.max(0, d.achseMax ?? 0, ...werte), quer ? 4 : 5);
+    if (d.achseMax !== undefined) T.hi = d.achseMax;
+    const leg = m > 1 ? fs * 1.8 : 0, fsA = fs * 0.8;
+    const hervor = d.hervorheben !== undefined ? (typeof d.hervorheben === 'number' ? d.hervorheben : d.kategorien.indexOf(d.hervorheben)) : -1;
+    const farbe = (k, j) => (d.reihen[j].farbe || (m === 1 && hervor >= 0 ? (k === hervor ? F.hervor : F.reihe[0]) : F.reihe[j % 6]));
+    const deck = (k, j) => (m === 1 && hervor >= 0 && k !== hervor ? ' opacity=".55"' : '');
+    const zeigeWerte = d.werteAnzeigen !== false && (m <= 3 || gest);
+    let out = m > 1 ? legende(d, F, fs, 0, fs * 0.9) : '';
+    if (!quer) {
+      const L = Math.max(...T.out.map(v => textBreite(d.fmtAchse(v), fsA))) + fs * 0.7, R = fs * 0.3, O = leg + (zeigeWerte ? fs * 1.3 : fs * 0.5), U = fs * 1.9;
+      const pw = Math.max(10, w - L - R), ph = Math.max(10, h - O - U);
+      const y = v => O + ph - (v - T.lo) / (T.hi - T.lo) * ph, band = pw / n, bw = band * (gest || m === 1 ? 0.62 : 0.78) / (gest ? 1 : m);
+      T.out.forEach(v => { out += `<line x1="${L}" x2="${L + pw}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'dg-null' : 'dg-raster'}"/>` + t(L - fs * 0.45, y(v) + fsA * 0.35, d.fmtAchse(v), 'dg-achse', 'end', fsA); });
+      let i = 0;
+      for (let k = 0; k < n; k++) {
+        const bx = L + band * k + (band - bw * (gest ? 1 : m)) / 2;
+        let p = 0, q = 0, summe = 0;
+        d.reihen.forEach((r, j) => {
+          const v = r.werte[k]; if (v === null || v === undefined) return;
+          let a, b;
+          if (gest) { if (v >= 0) { a = p; p += v; b = p; } else { a = q; q += v; b = q; } summe += v; } else { a = 0; b = v; }
+          const x = gest ? bx : bx + j * bw, yt = y(Math.max(a, b)), hh = Math.abs(y(a) - y(b));
+          out += `<rect class="dg-b${b < 0 ? ' dg-neg' : ''}" style="--i:${i++}" x="${x.toFixed(1)}" y="${yt.toFixed(1)}" width="${(bw * 0.94).toFixed(1)}" height="${Math.max(0.5, hh).toFixed(1)}" rx="${Math.min(fs * 0.25, bw * 0.12).toFixed(1)}" fill="${farbe(k, j)}"${deck(k, j)}/>`;
+          if (zeigeWerte && !gest) out += t(x + bw * 0.47, v >= 0 ? yt - fs * 0.4 : yt + hh + fs * 1.05, d.fmt(v), 'dg-wert dg-t', 'middle', fs * (m > 2 ? 0.72 : 0.85), `style="--i:${k}"`);
+        });
+        if (zeigeWerte && gest) out += t(bx + bw * 0.47, y(p) - fs * 0.4, d.fmt(summe), 'dg-wert dg-t', 'middle', fs * 0.85, `style="--i:${k}"`);
+        out += t(L + band * k + band / 2, O + ph + fs * 1.3, kuerzen(d.kategorien[k], band * 0.98, fsA), 'dg-achse', 'middle', fsA);
+      }
+      return out;
+    }
+    // quer: Kategorien links, Balken nach rechts
+    const L = Math.min(w * 0.38, Math.max(...d.kategorien.map(c => textBreite(c, fsA))) + fs * 0.8), R = zeigeWerte ? fs * 4 : fs * 0.5, O = leg + fs * 0.2, U = fs * 1.6;
+    const pw = Math.max(10, w - L - R), ph = Math.max(10, h - O - U);
+    const x = v => L + (v - T.lo) / (T.hi - T.lo) * pw, band = ph / n, bh = band * (m === 1 ? 0.62 : 0.8) / m;
+    T.out.forEach(v => { out += `<line y1="${O}" y2="${O + ph}" x1="${x(v)}" x2="${x(v)}" class="${v === 0 ? 'dg-null' : 'dg-raster'}"/>` + t(x(v), O + ph + fs * 1.15, d.fmtAchse(v), 'dg-achse', 'middle', fsA); });
+    let i = 0;
+    for (let k = 0; k < n; k++) {
+      const by = O + band * k + (band - bh * m) / 2;
+      out += t(L - fs * 0.5, by + bh * m / 2 + fsA * 0.35, kuerzen(d.kategorien[k], L - fs * 0.6, fsA), 'dg-achse', 'end', fsA);
+      d.reihen.forEach((r, j) => {
+        const v = r.werte[k]; if (v === null || v === undefined) return;
+        const x0 = x(Math.min(0, v)), ww = Math.abs(x(v) - x(0)), yy = by + j * bh;
+        out += `<rect class="dg-bh" style="--i:${i++}" x="${x0.toFixed(1)}" y="${yy.toFixed(1)}" width="${Math.max(0.5, ww).toFixed(1)}" height="${(bh * 0.9).toFixed(1)}" rx="${Math.min(fs * 0.25, bh * 0.15).toFixed(1)}" fill="${farbe(k, j)}"${deck(k, j)}/>`;
+        if (zeigeWerte) out += t(x(Math.max(0, v)) + fs * 0.4, yy + bh * 0.45 + fs * 0.3, d.fmt(v), 'dg-wert dg-t', 'start', fs * 0.8, `style="--i:${k}"`);
+      });
+    }
+    return out;
+  }
+
+  function linie(d, w, h, fs, F, id) {
+    const m = d.reihen.length, n = d.kategorien.length, alle = d.reihen.flatMap(r => r.werte.filter(v => v !== null));
+    const lo0 = d.achseMin ?? (d.flaeche ? Math.min(0, ...alle) : Math.min(...alle)), hi0 = d.achseMax ?? Math.max(...alle);
+    const T = ticks(lo0, hi0 === lo0 ? lo0 + 1 : hi0, 5), fsA = fs * 0.8, leg = m > 1 ? fs * 1.8 : 0;
+    const L = Math.max(...T.out.map(v => textBreite(d.fmtAchse(v), fsA))) + fs * 0.7, R = d.werteAnzeigen === false ? fs * 0.6 : fs * 4.2, O = leg + fs * 0.8, U = fs * 1.9;
+    const pw = Math.max(10, w - L - R), ph = Math.max(10, h - O - U);
+    const x = k => L + (n === 1 ? pw / 2 : k / (n - 1) * pw), y = v => O + ph - (v - T.lo) / (T.hi - T.lo) * ph;
+    let out = m > 1 ? legende(d, F, fs, 0, fs * 0.9) : '';
+    T.out.forEach(v => { out += `<line x1="${L}" x2="${L + pw}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'dg-null' : 'dg-raster'}"/>` + t(L - fs * 0.45, y(v) + fsA * 0.35, d.fmtAchse(v), 'dg-achse', 'end', fsA); });
+    const schritt = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(pw / (fs * 4.5)))));
+    d.kategorien.forEach((c, k) => { if (k % schritt === 0 || k === n - 1) out += t(x(k), O + ph + fs * 1.3, kuerzen(c, pw / n * schritt, fsA), 'dg-achse', 'middle', fsA); });
+    d.reihen.forEach((r, j) => {
+      const c = r.farbe || F.reihe[j % 6], pkt = r.werte.map((v, k) => (v === null ? null : [x(k), y(v)])).filter(Boolean);
+      if (!pkt.length) return;
+      const pfad = pkt.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      if (d.flaeche) {
+        out += `<defs><linearGradient id="${id}-g${j}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".38"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>`;
+        out += `<path class="dg-f" d="${pfad} L${pkt[pkt.length - 1][0].toFixed(1)} ${y(Math.max(T.lo, 0)).toFixed(1)} L${pkt[0][0].toFixed(1)} ${y(Math.max(T.lo, 0)).toFixed(1)} Z" fill="url(#${id}-g${j})"/>`;
+      }
+      out += `<path class="dg-l" style="--i:${j}" pathLength="1" d="${pfad}" fill="none" stroke="${c}" stroke-width="${(fs * 0.2).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      pkt.forEach((p, k) => { out += `<circle class="dg-t" style="--i:${k}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(fs * (k === pkt.length - 1 ? 0.3 : 0.17)).toFixed(1)}" fill="${c}"/>`; });
+      if (d.werteAnzeigen !== false) { const l = pkt[pkt.length - 1], v = r.werte.filter(v => v !== null).pop(); out += t(l[0] + fs * 0.6, l[1] + fs * 0.32, d.fmt(v), 'dg-wert dg-t', 'start', fs * 0.85, `style="--i:${n}" fill="${c}"`); }
+    });
+    return out;
+  }
+
+  function donut(d, w, h, fs, F) {
+    const r0 = d.reihen[0] || { werte: [] }, werte = r0.werte.map(v => Math.max(0, v || 0)), sum = werte.reduce((a, b) => a + b, 0) || 1;
+    const seitlich = w > h * 1.35, legH = seitlich ? 0 : Math.min(h * 0.4, d.kategorien.length * fs * 1.35 + fs * 0.4);
+    const legW = seitlich ? Math.min(w * 0.45, Math.max(...d.kategorien.map((c, k) => textBreite(c + '  ' + d.fmt(werte[k]), fs * 0.85))) + fs * 2) : 0;
+    const R = Math.max(10, Math.min((w - legW) / 2, (h - legH) / 2) - fs * 0.3), cx = seitlich ? R + fs * 0.3 : w / 2, cy = seitlich ? h / 2 : R + fs * 0.3;
+    const dicke = R * 0.3, rm = R - dicke / 2;
+    let out = `<circle cx="${cx}" cy="${cy}" r="${rm}" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="${dicke}"/>`, kum = 0;
+    werte.forEach((v, k) => {
+      const anteil = v / sum * 100, c = F.reihe[k % 6];
+      out += `<circle class="dg-s" style="--i:${k}" cx="${cx}" cy="${cy}" r="${rm}" fill="none" stroke="${c}" stroke-width="${dicke}" pathLength="100"
+        stroke-dasharray="${Math.max(0, anteil - 0.6).toFixed(2)} 100" stroke-dashoffset="${(-kum).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+      kum += anteil;
+    });
+    const mitte = d.mitte === 'summe' || d.mitte === undefined ? d.fmt(werte.reduce((a, b) => a + b, 0)) : d.mitte;
+    out += t(cx, cy + fs * 0.25, mitte, 'dg-mitte dg-t', 'middle', Math.min(R * 0.42, fs * 1.8));
+    if (d.mitteText) out += t(cx, cy + fs * 0.25 + Math.min(R * 0.42, fs * 1.8) * 0.75, d.mitteText, 'dg-mitte-k dg-t', 'middle', fs * 0.72);
+    d.kategorien.forEach((c, k) => {
+      const lx = seitlich ? cx + R + fs * 1.4 : w / 2 - legW / 2, ly = seitlich ? cy - (d.kategorien.length - 1) * fs * 0.7 + k * fs * 1.4 : cy + R + fs * 1.6 + k * fs * 1.3;
+      const x0 = seitlich ? lx : Math.max(0, w / 2 - fs * 7);
+      out += `<rect x="${x0}" y="${ly - fs * 0.62}" width="${fs * 0.7}" height="${fs * 0.7}" rx="${fs * 0.15}" fill="${F.reihe[k % 6]}"/>` +
+        t(x0 + fs * 1.0, ly, c + '  ' + Math.round(werte[k] / sum * 100) + ' %', 'dg-legende', 'start', fs * 0.85);
+    });
+    return out;
+  }
+
+  function wasserfall(d, w, h, fs, F) {
+    const roh = (d.reihen[0] || { werte: [] }).werte.map(v => v || 0), kat = d.kategorien.slice(0, roh.length);
+    const schritte = [], fsA = fs * 0.8; let lauf = 0;
+    roh.forEach((v, k) => { if (k === 0) { schritte.push({ a: 0, b: v, typ: 'summe' }); lauf = v; } else { schritte.push({ a: lauf, b: lauf + v, typ: v >= 0 ? 'plus' : 'minus', v }); lauf += v; } });
+    schritte.push({ a: 0, b: lauf, typ: 'summe' }); kat.push(d.summeLabel || 'Ergebnis');
+    const T = ticks(Math.min(0, ...schritte.map(s => Math.min(s.a, s.b))), Math.max(0, ...schritte.map(s => Math.max(s.a, s.b))), 5);
+    const L = Math.max(...T.out.map(v => textBreite(d.fmtAchse(v), fsA))) + fs * 0.7, O = fs * 1.4, U = fs * 1.9, pw = Math.max(10, w - L - fs * 0.3), ph = Math.max(10, h - O - U);
+    const y = v => O + ph - (v - T.lo) / (T.hi - T.lo) * ph, band = pw / schritte.length, bw = band * 0.62;
+    let out = '';
+    T.out.forEach(v => { out += `<line x1="${L}" x2="${L + pw}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'dg-null' : 'dg-raster'}"/>` + t(L - fs * 0.45, y(v) + fsA * 0.35, d.fmtAchse(v), 'dg-achse', 'end', fsA); });
+    schritte.forEach((s, k) => {
+      const x = L + band * k + (band - bw) / 2, yt = y(Math.max(s.a, s.b)), hh = Math.max(0.5, Math.abs(y(s.a) - y(s.b)));
+      const c = s.typ === 'summe' ? F.reihe[0] : s.typ === 'plus' ? F.plus : F.minus;
+      out += `<rect class="dg-b" style="--i:${k}" x="${x.toFixed(1)}" y="${yt.toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" rx="${Math.min(fs * 0.2, bw * 0.1).toFixed(1)}" fill="${c}"/>`;
+      if (k < schritte.length - 1) out += `<line class="dg-t" style="--i:${k}" x1="${(x + bw).toFixed(1)}" x2="${(x + band).toFixed(1)}" y1="${y(s.b).toFixed(1)}" y2="${y(s.b).toFixed(1)}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
+      out += t(x + bw / 2, yt - fs * 0.4, s.typ === 'summe' ? d.fmt(s.b) : (s.v > 0 ? '+' : '') + d.fmt(s.v).replace(/^\+/, ''), 'dg-wert dg-t', 'middle', fs * 0.82, `style="--i:${k}"`);
+      out += t(x + bw / 2, O + ph + fs * 1.3, kuerzen(kat[k], band * 0.98, fsA), 'dg-achse', 'middle', fsA);
+    });
+    return out;
+  }
+
+  // ---------------------------------------------------------------- Zeichnen und Animation
+  let zaehler = 0;
+  function zeichne(fig) {
+    const d = daten(fig), typ = fig.dataset.diagramm || 'balken';
+    let svg = fig.querySelector(':scope > svg.dg');
+    if (!svg) { svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'dg'); svg.setAttribute('role', 'img'); fig.insertBefore(svg, fig.firstChild); }
+    if (d.quelle && !fig.querySelector('.dg-quelle')) { const c = document.createElement('figcaption'); c.className = 'dg-quelle'; c.textContent = 'Quelle: ' + d.quelle; fig.appendChild(c); }
+    const r = svg.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height);
+    if (w < 20 || h < 20) return false;
+    const fs = parseFloat(getComputedStyle(fig).fontSize) || 16, F = farben(fig), id = fig.dataset.dgId || (fig.dataset.dgId = 'dg' + (++zaehler));
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.setAttribute('aria-label', (d.titel || fig.getAttribute('aria-label') || 'Diagramm') + ': ' + d.kategorien.map((c, k) => c + ' ' + d.reihen.map(rr => d.fmt(rr.werte[k])).join('/')).join(', '));
+    let inhalt = '';
+    if (d.fehler || !d.reihen.length) inhalt = t(w / 2, h / 2, d.fehler || 'Keine Daten', 'dg-achse', 'middle', fs);
+    else if (typ === 'balken-h') inhalt = balken(d, w, h, fs, F, true);
+    else if (typ === 'linie') inhalt = linie(d, w, h, fs, F, id);
+    else if (typ === 'donut') inhalt = donut(d, w, h, fs, F);
+    else if (typ === 'wasserfall') inhalt = wasserfall(d, w, h, fs, F);
+    else inhalt = balken(d, w, h, fs, F, false);
+    svg.innerHTML = inhalt;
+    fig.dataset.dgGroesse = w + 'x' + h;
+    return true;
+  }
+  // Sichtbar = aktive Folie (Decks) bzw. im Blickfeld (Onepager, Seiten)
+  const deckModus = () => !!document.querySelector('.slide.is-active');
+  const imBlick = new WeakMap();
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => imBlick.set(e.target, e.isIntersecting && e.intersectionRatio > 0.25)), { threshold: [0, 0.25, 0.5] }) : null;
+  const sichtbar = fig => {
+    const z = fig.closest('[data-zeige]'); if (z && !z.classList.contains('ist-sichtbar')) return false;   // Scrollytelling: erst mit seinem Schritt
+    const s = fig.closest('.slide'); if (s && deckModus()) return s.classList.contains('is-active');
+    return io ? !!imBlick.get(fig) : true;
+  };
+  const war = new WeakMap();
+  function pruefe() {
+    figs.forEach(fig => {
+      const r = fig.querySelector(':scope > svg.dg'), g = r ? Math.round(r.getBoundingClientRect().width) + 'x' + Math.round(r.getBoundingClientRect().height) : '';
+      if (!r || (g !== fig.dataset.dgGroesse && !g.startsWith('0x'))) zeichne(fig);
+      const jetzt = sichtbar(fig);
+      if (jetzt && !war.get(fig)) { fig.classList.remove('dg-los'); void fig.offsetWidth; fig.classList.add('dg-los'); }
+      war.set(fig, jetzt);
+    });
+  }
+  function start() {
+    figs.forEach(fig => { if (io) io.observe(fig); zeichne(fig); });
+    pruefe();
+    addEventListener('slidestudio:folie', () => requestAnimationFrame(pruefe));
+    addEventListener('slidestudio:schritt', () => requestAnimationFrame(pruefe));
+    addEventListener('resize', () => requestAnimationFrame(pruefe));
+    setInterval(pruefe, 300);
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => figs.forEach(zeichne));
+  }
+  window.SlideStudioDiagramme = { neu: () => figs.forEach(zeichne) };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- SLIDE-STUDIO-DIAGRAMME:END -->
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const progress = document.getElementById('progress');
+  const counter = document.getElementById('counter');
+  let i = 0;
+
+  function setze(n, push) {
+    i = n;
+    slides.forEach((s, k) => s.classList.toggle('is-active', k === i));
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+    counter.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    if (push) try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) { /* z. B. eingebettete Vorschau */ }
+    const notiz = slides[i].dataset.notes;
+    document.getElementById('notes').innerHTML = '<b>Notizen · Folie ' + (i + 1) + '</b>' + (notiz ? notiz.replace(/</g, '&lt;') : '<i>Keine Notizen.</i>');
+    dispatchEvent(new CustomEvent('slidestudio:folie', { detail: { index: i, anzahl: slides.length } }));   // für Präsentations- und Workshop-Modus
+  }
+  // Morph: Elemente mit gleichem data-morph auf alter und neuer Folie gleiten an ihren neuen Platz (View Transitions)
+  const morphName = e => 'm-' + String(e.dataset.morph).replace(/[^A-Za-z0-9_-]/g, '-');
+  function show(n, push = true) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    const alt = slides[i], neu = slides[n];
+    const paare = alt && n !== i && document.startViewTransition && !document.body.classList.contains('overview')
+      && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? [...neu.querySelectorAll('[data-morph]')].map(e => [alt.querySelector(`[data-morph="${CSS.escape(e.dataset.morph)}"]`), e]).filter(p => p[0]) : [];
+    if (!paare.length) { setze(n, push); return; }
+    paare.forEach(([a]) => { a.style.viewTransitionName = morphName(a); });
+    document.documentElement.classList.add('morph');
+    const t = document.startViewTransition(() => {
+      paare.forEach(([a, b]) => { a.style.viewTransitionName = ''; b.style.viewTransitionName = morphName(b); });
+      setze(n, push);
+    });
+    t.ready.catch(() => {});   // schnelles Weiterblättern bricht den Übergang ab, das ist kein Fehler
+    t.finished.finally(() => { paare.forEach(([, b]) => { b.style.viewTransitionName = ''; }); document.documentElement.classList.remove('morph'); }).catch(() => {});
+  }
+  const overview = on => {
+    document.body.classList.toggle('overview', on);
+    if (!on) show(i); else slides[i].scrollIntoView({ block: 'center' });
+  };
+
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const ov = document.body.classList.contains('overview');
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'o' || e.key === 'O' || (e.key === 'Escape' && ov)) overview(!ov);
+    else if (e.key === 'n' || e.key === 'N') document.body.classList.toggle('show-notes');
+    else if (e.key === 'f' || e.key === 'F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+    }
+  });
+
+  // Klick: Übersicht → Folie öffnen; sonst linke/rechte Hälfte blättert (interaktive Elemente ausgenommen)
+  document.getElementById('deck').addEventListener('click', e => {
+    const s = e.target.closest('.slide');
+    if (document.body.classList.contains('overview')) { if (s) { i = slides.indexOf(s); overview(false); } return; }
+    if (!s || e.target.closest('a,button,input,textarea,label,select,[data-interactive]')) return;
+    const r = s.getBoundingClientRect();
+    show(e.clientX - r.left > r.width * 0.35 ? i + 1 : i - 1);
+  });
+
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.target.closest && e.target.closest('input,textarea,select,[data-interactive]') ? null : e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) show(dx < 0 ? i + 1 : i - 1);
+    x0 = null;
+  });
+
+  const fromHash = () => parseInt(location.hash.slice(1), 10) - 1;
+  addEventListener('hashchange', () => { if (!isNaN(fromHash())) show(fromHash(), false); });
+  show(isNaN(fromHash()) ? 0 : fromHash(), false);
+  // Schnittstelle für Bearbeiten- und Workshop-Modus (Folie anspringen, aktuelle Folie)
+  window.SlideStudioDeck = { go: n => show(n), current: () => i, count: () => slides.length };
+})();
+</script>
+</body>
+</html>

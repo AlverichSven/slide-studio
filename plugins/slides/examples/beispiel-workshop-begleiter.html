@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- SLIDE-STUDIO-BEISPIEL
+     Format: Deck (12 Folien) als Workshop-Begleiter für zwei Arbeitstage mit drei Terminen
+     Design: slide-studio/noir (Premium Dark, Standard) · offizielles Logo aus designs/slide-studio/noir/logos.html
+     Zeigt: Workshop-Modus (Taste W): Mitschrift von Notizen, Entscheidungen, To-dos (Wer, Bis) und offenen Fragen je Agendapunkt,
+            Termine mit Start/Ende, Zeitplan mit Jetzt-Markierung, Leitfragen-Felder auf den Folien, Go/No-Go-Knöpfe,
+            Entscheidungen mit Optionen und Begründung, Zähler offener Entscheidungen, Festgehalten-Folien, die sich live füllen,
+            Namen an jedem Eintrag und Änderungsprotokoll; kombiniert mit dem Bearbeiten-Modus (Taste E)
+     Techniken: templates/workshop-modul.html (ws-config mit Terminen, data-termin je Folie, data-ws-feld/-liste/-anzahl/-anzeige/-zeitplan),
+            window.SlideStudioDeck als Schnittstelle des Decks, „HTML speichern“ mit allen Einträgen, danach /slides:protokoll
+     Ausprobieren: ?jetzt=2026-11-17T10:05 in der Adresszeile simuliert die Uhrzeit (Termin 1 läuft)
+-->
+<!-- DESIGN: slide-studio/noir (Premium Dark) -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workshop Schadenprozess 2027 — Beispiel · Slide Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0C0C0D; --bg-2:#121213; --stage:#070707;
+    --panel:rgba(255,255,255,.045); --panel-line:rgba(255,255,255,.10);
+    --accent:#48536C; --purple:#414550; --blue:#C8CBD0; --highlight:#DFE0E2; --grey-light:#C7C7C7;
+    --text:#FFFFFF; --text-muted:#BEBFC3; --text-subtle:#8B8D91; --ok:#6DA000;
+    --grad-signatur:linear-gradient(135deg,#414550,#48536C);
+    --kunde:#323847; --kunde-light:#4B556D;
+    --font-display:'Inter',Arial,sans-serif; --font-body:'Inter',Arial,sans-serif; --font-label:'Inter',Arial,sans-serif;
+    --r-card:1.6cqw; --r-panel:2.6cqw;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--stage);font-family:var(--font-body);color:var(--text);overflow:hidden}
+
+  /* ---------- Deck-Mechanik ---------- */
+  .deck{position:fixed;inset:0;display:grid;place-items:center;padding:14px}
+  .slide{
+    position:absolute;width:min(calc(100% - 28px), calc((100vh - 28px) * 16 / 9));aspect-ratio:16/9;
+    container-type:size;border-radius:18px;overflow:hidden;
+    opacity:0;visibility:hidden;transform:scale(.985);transition:opacity .45s ease,transform .45s ease,visibility 0s .45s;
+    background:
+      radial-gradient(110% 85% at 92% -12%, rgba(72,83,108,.48) 0%, rgba(72,83,108,0) 46%),
+      radial-gradient(80% 70% at -6% 112%, rgba(200,203,208,.13) 0%, rgba(200,203,208,0) 52%),
+      radial-gradient(140% 120% at 55% 45%, rgba(65,69,80,.62) 0%, var(--bg) 52%, #080809 100%);
+    box-shadow:0 40px 120px -30px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .slide.is-active{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .45s ease}
+  .slide::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .slide::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:5.5cqw 5.5cqw;
+    -webkit-mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%);mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%)}
+
+  /* Fortschritt + Zähler */
+  .progress{position:fixed;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--purple),var(--accent),var(--blue));width:0;transition:width .45s ease;z-index:20}
+  .notes{position:fixed;left:50%;bottom:22px;transform:translate(-50%,calc(100% + 30px));width:min(900px,calc(100vw - 40px));max-height:32vh;overflow:auto;z-index:30;
+    background:rgba(12,12,13,.94);border:1px solid var(--panel-line);border-radius:14px;padding:16px 20px;font:400 15px/1.5 var(--font-body);color:var(--text);
+    box-shadow:0 20px 60px -20px rgba(0,0,0,.8);transition:transform .35s ease;backdrop-filter:blur(10px)}
+  .notes b{display:block;font:700 11px/1 var(--font-label);letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-bottom:8px}
+  body.show-notes .notes{transform:translate(-50%,0)}
+  .counter{position:fixed;right:18px;bottom:12px;font:600 12px/1 var(--font-label);letter-spacing:.12em;color:var(--text-subtle);z-index:20}
+
+  /* Übersicht (Taste O) */
+  body.overview{overflow:auto}
+  body.overview .deck{position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;padding:28px;place-items:stretch}
+  body.overview .slide{position:relative;width:100%;opacity:1;visibility:visible;transform:none;cursor:pointer;transition:outline-color .2s}
+  body.overview .slide .rv{animation:none;opacity:1;transform:none}
+  body.overview .slide.is-active{outline:3px solid var(--blue);outline-offset:3px}
+  body.overview .progress, body.overview .counter{display:none}
+
+  /* ---------- Folien-Raster (identisch zur Einzelfolie) ---------- */
+  .frame{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:2.7cqw 3.6cqw 2.6cqw}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+  .logo{display:block;flex:0 0 auto;height:auto}
+  .logo--nexinsure{width:9.5cqw}
+  .logo--msg{width:7cqw}
+  .slide--title .logo--nexinsure{width:13cqw}
+  .pill{display:flex;align-items:center;gap:.7cqw;font-family:var(--font-label);font-weight:700;font-size:.85cqw;letter-spacing:.1em;color:var(--text);background:var(--panel);border:1px solid var(--panel-line);padding:.7cqw 1.1cqw;border-radius:999px;text-transform:uppercase;white-space:nowrap}
+  .pill.alt{color:var(--highlight);border-color:rgba(223,224,226,.35);background:rgba(223,224,226,.08)}
+  .eyebrow{font-family:var(--font-label);font-weight:700;font-size:.95cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1.1cqw;display:flex;align-items:center;gap:.8cqw}
+  .eyebrow::before{content:"";width:.75cqw;height:.75cqw;border-radius:50%;background:var(--accent)}
+  h1,h2{font-family:var(--font-display);font-weight:800;letter-spacing:-.015em;line-height:1.06}
+  h1{font-size:5.2cqw;max-width:70cqw}
+  h2{font-size:3.6cqw}
+  h1 .accent,h2 .accent{display:inline-block} /* Umbruch nur zwischen Grund- und Akzentteil (regeln.md, Regel 3) */
+  .accent{color:transparent;background:linear-gradient(95deg,var(--text) 15%,var(--blue));-webkit-background-clip:text;background-clip:text}
+  .lead{margin-top:1.25cqw;font-size:1.42cqw;line-height:1.45;color:var(--text-muted);max-width:56cqw}
+  .lead b{color:var(--text);font-weight:600}
+  .body-zone{margin-top:2cqw;flex:1;display:flex;flex-direction:column;min-height:0}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6cqw;align-items:stretch;margin-top:auto}
+  .card{height:100%;background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--r-card);padding:1.5cqw 1.7cqw;backdrop-filter:blur(6px)}
+  .card .k{font-family:var(--font-label);font-weight:700;font-size:.78cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:.8cqw}
+  .card .t{font-family:var(--font-display);font-weight:700;font-size:1.6cqw;line-height:1.15;margin-bottom:.6cqw}
+  .card p{font-size:1.15cqw;line-height:1.45;color:var(--text-muted)}
+  .big{font-family:var(--font-display);font-weight:800;font-size:4.2cqw;letter-spacing:-.03em;line-height:1}
+  .big small{font-family:var(--font-label);font-size:.9cqw;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-left:.4cqw}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:2cqw;margin-top:1.4cqw;padding-top:1cqw;border-top:1px solid var(--panel-line);font-family:var(--font-label);font-size:.86cqw;letter-spacing:.04em;color:var(--text-subtle)}
+  .closing{font-family:var(--font-display);font-weight:700;font-size:1.18cqw;letter-spacing:-.01em;color:var(--text)}
+  .closing span{color:var(--blue)}
+
+  /* Titel- und Kapitelfolien */
+  .slide--title .frame, .slide--section .frame{justify-content:space-between}
+  .slide--section h1{font-size:6.4cqw}
+  .chapter-no{font-family:var(--font-label);font-weight:800;font-size:1.1cqw;letter-spacing:.3em;color:var(--blue)}
+  .keyvisual{position:absolute;right:-4cqw;bottom:-6cqw;width:34cqw;height:auto;opacity:.95;z-index:1;pointer-events:none}
+  .quarter{position:absolute;right:-6cqw;bottom:-9cqw;width:30cqw;height:30cqw;background:var(--grad-signatur);border-top-left-radius:100%;opacity:.25;pointer-events:none;z-index:1}
+
+  /* Entrance: spielt bei jedem Folienwechsel neu */
+  .slide.is-active .rv{opacity:0;transform:translateY(14px);animation:rv .8s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rv{to{opacity:1;transform:none}}
+  .d1{animation-delay:.05s!important}.d2{animation-delay:.18s!important}.d3{animation-delay:.32s!important}.d4{animation-delay:.46s!important}.d5{animation-delay:.6s!important}.d6{animation-delay:.74s!important}.d7{animation-delay:.88s!important}
+  @media (prefers-reduced-motion:reduce){.slide,.slide.is-active .rv{transition:none;animation:none;opacity:1;transform:none}}
+
+  @media print{
+    @page{size:297mm 167mm;margin:0}
+    body{overflow:visible;background:none}
+    .deck{position:static;display:block;padding:0}
+    .slide{position:relative;width:297mm;height:167mm;aspect-ratio:auto;opacity:1;visibility:visible;transform:none;border-radius:0;box-shadow:none;break-after:page}
+    .slide .rv{animation:none!important;opacity:1!important;transform:none!important}
+    .progress,.counter,.notes{display:none}
+  }
+
+/* Offizielles Logo: data-URI unverändert aus designs/slide-studio/noir/logos.html, einmal eingebettet */
+/* BEGIN:LOGO-ABSENDER (Platzhalter) */ :root{--logo-neg:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20190%2040%27%3E%3Ctext%20x%3D%270%27%20y%3D%2729%27%20font-family%3D%27system-ui%2CSegoe%20UI%2CHelvetica%2CArial%2Csans-serif%27%20font-weight%3D%27700%27%20font-size%3D%2728%27%20fill%3D%27%23FFFFFF%27%3ESlide%20Studio%3C/text%3E%3C/svg%3E")} /* END:LOGO-ABSENDER */
+  .logo-neg{background:var(--logo-neg) center/contain no-repeat;aspect-ratio:900/315}
+  /* ---------- Workshop-Begleiter ---------- */
+  .hint-w{display:inline-flex;align-items:center;gap:.6cqw;font-family:var(--font-label);font-size:.95cqw;color:var(--text-muted)}
+  .hint-w kbd{font-family:var(--font-label);font-weight:800;font-size:.9cqw;color:var(--text);background:var(--panel);border:1px solid var(--panel-line);border-radius:.5cqw;padding:.25cqw .7cqw}
+  .split{display:grid;grid-template-columns:1fr 1.25fr;gap:3cqw;align-items:stretch;flex:1;min-height:0}
+  .zp{font-size:1.2cqw;align-self:center}
+  .zp .ws-zp-t{background:var(--panel);border-color:var(--panel-line);border-radius:1cqw;padding:1cqw 1.3cqw}
+  .zp .ws-zp-zeit{color:var(--text-muted);min-width:7.5em}
+  .zp .ws-zp-tag{color:var(--blue);opacity:1;letter-spacing:.14em;font-size:.8cqw;margin-top:1cqw}
+  .meta3 .card .t{font-size:1.45cqw}
+  .lf .card{display:flex;flex-direction:column;gap:.8cqw}
+  .lf .card p{font-size:1.05cqw}
+  .lf textarea{flex:1;min-height:0;font-size:1.12cqw;line-height:1.45;background:rgba(0,0,0,.28);border:1px solid var(--panel-line);border-radius:1cqw;padding:1cqw 1.1cqw;color:var(--text)}
+  .lf textarea:focus{border-color:var(--blue)}
+  .lf textarea::placeholder{color:var(--text-subtle)}
+  .qn{display:inline-grid;place-items:center;width:1.6cqw;height:1.6cqw;border-radius:50%;background:var(--accent);color:#FFFFFF;font-size:.8cqw;margin-right:.6cqw}
+  .fest{grid-template-columns:repeat(3,1fr);flex:1;min-height:0;margin-top:0}
+  .fest .card{overflow:hidden;display:flex;flex-direction:column}
+  .fest .k{display:flex;align-items:center;gap:.6cqw}
+  .fest .k b{margin-left:auto;font-size:.95cqw;color:var(--text)}
+  .fest ol{font-size:1.1cqw;color:var(--text);margin-top:.4cqw}
+  .fest ol li .ws-li-m b{color:var(--highlight);font-weight:700}
+  .dot{width:.7cqw;height:.7cqw;border-radius:50%;flex:0 0 auto}
+  .dot.e{background:var(--ok)}.dot.t{background:var(--highlight)}.dot.q{background:var(--blue)}
+  .gng{display:grid;grid-template-columns:1.1fr 1fr;gap:3cqw;flex:1;min-height:0;align-items:stretch}
+  .gng-l{display:flex;flex-direction:column;justify-content:center}
+  .ent{font-size:1.15cqw;margin-top:2cqw;max-width:40cqw}
+  .ent .ws-ent-opt{gap:.6cqw}
+  .ent .ws-ent-opt button{font-family:var(--font-display);font-weight:800;font-size:1.3cqw;color:var(--text-muted);background:var(--panel);border:1px solid var(--panel-line);padding:.8cqw 2cqw}
+  .ent .ws-ent-opt button:hover{color:var(--text)}
+  .ent .ws-ent-opt button.ws-vorgemerkt{color:var(--text);border:1px dashed var(--blue)}
+  .ent .ws-ent-opt button.ws-gewaehlt{background:var(--blue);color:#070707;border-color:transparent}
+  .ent .ws-ent-opt button.ws-gewaehlt[data-wahl="Go"]{background:var(--ok);color:#0D1A00}
+  .ent .ws-ent-opt button.ws-gewaehlt[data-wahl="No-Go"],.ent .ws-ent-opt button.ws-gewaehlt[data-wahl="Verschieben"]{background:var(--highlight);color:#DFE0E2}
+  .ent .ws-ent-beg{font-size:1.05cqw;line-height:1.4;background:rgba(0,0,0,.28);border-color:var(--panel-line);border-radius:.8cqw;padding:.8cqw 1cqw;color:var(--text)}
+  .ent .ws-ent-beg:focus{border-color:var(--blue)}
+  .ent .ws-ent-ok{font-family:var(--font-label);font-size:.95cqw;border-color:var(--panel-line);background:var(--panel);border-radius:.8cqw;padding:.6cqw 1.2cqw}
+  .ent .ws-ent-ok:hover{border-color:var(--blue)}
+  .ent .ws-ent-status{font-size:.95cqw;color:var(--text-muted);opacity:1}
+  .ent-zeile{max-width:none;margin-top:1.4cqw;flex-direction:row;align-items:center;gap:1.2cqw;flex:0 0 auto}
+  .ent-zeile::before{content:attr(data-ws-frage);font-weight:700;font-size:1.15cqw;white-space:nowrap;flex:0 0 auto}
+  .ent-zeile .ws-ent-opt{flex:0 0 auto;flex-wrap:nowrap}
+  .ent-zeile .ws-ent-opt button{font-size:1.05cqw;padding:.6cqw 1.4cqw}
+  .ent-zeile .ws-ent-beg{flex:1 1 auto;min-width:0;height:2.6cqw;padding:.5cqw .9cqw}
+  .ent-zeile .ws-ent-act{flex:0 0 auto}
+  .seg{display:inline-flex;gap:.5cqw;margin-top:2cqw;padding:.5cqw;border-radius:999px;background:var(--panel);border:1px solid var(--panel-line);align-self:flex-start}
+  .seg button{font-family:var(--font-display);font-weight:800;font-size:1.5cqw;color:var(--text-muted);background:transparent;border:0;border-radius:999px;padding:1cqw 2.6cqw;white-space:nowrap}
+  .seg button:hover{color:var(--text)}
+  .seg button.ws-gewaehlt[data-ws-wert="Go"]{background:var(--ok);color:#0D1A00}
+  .seg button.ws-gewaehlt[data-ws-wert="No-Go"]{background:var(--highlight);color:#DFE0E2}
+  .gng .card ol{font-size:1.1cqw}
+  .form2{display:grid;grid-template-columns:repeat(2,1fr);gap:1.6cqw;align-items:stretch;flex:1;min-height:0;margin-top:0}
+  .form2 .card{display:flex;flex-direction:column;gap:1cqw}
+  .row{display:grid;grid-template-columns:9cqw minmax(0,1fr);gap:1cqw;align-items:center}
+  .row label{font-family:var(--font-label);font-size:.95cqw;color:var(--text-muted)}
+  .row input{font-size:1.2cqw;background:rgba(0,0,0,.28);border:1px solid var(--panel-line);border-radius:.8cqw;padding:.8cqw 1cqw;color:var(--text)}
+  .row input:focus{border-color:var(--blue)}
+  .bind{font-weight:700;color:var(--text)}
+  .bind.ws-offen{color:var(--text-subtle);font-weight:400;opacity:1}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+  <!-- 1 · TITEL -->
+  <section class="slide slide--title" data-title="Titel" data-notes="Begrüßung. Kurz zeigen: Taste W öffnet die Mitschrift rechts, alle sehen mit.">
+    <!-- BEGIN:KEYVISUAL-NEUTRAL (Platzhalter, frei verwendbar) --><svg class="keyvisual" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 137.3 137.4" aria-hidden="true"><circle cx="68.65" cy="68.7" r="60" fill="none" stroke="#C7C7C7" stroke-width="6" stroke-dasharray="6 10"/><circle cx="68.65" cy="68.7" r="34" fill="var(--accent, #828CA3)"/></svg><!-- END:KEYVISUAL-NEUTRAL -->
+    <div class="frame">
+      <div class="head rv d1"><div class="pill alt">Arbeitstage · 17. und 18.11.2026</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2">
+        <div class="eyebrow">Workshop · Beispiel</div>
+        <h1>Schadenprozess 2027: <span class="accent">Wir entscheiden gemeinsam.</span></h1>
+        <p class="lead">Zwei Tage, drei Termine, ein Ergebnis: <b>eine Entscheidung zum Piloten</b> und klare To-dos mit Verantwortlichen und Terminen.</p>
+      </div>
+      <div class="foot rv d3"><span>Moderation: Muster Moderatorin</span><span class="hint-w">Mitschreiben: <kbd>W</kbd> · Bearbeiten: <kbd>E</kbd></span></div>
+    </div>
+  </section>
+
+  <!-- 2 · ZEITPLAN -->
+  <section class="slide" data-title="Zeitplan" data-notes="Klick auf einen Termin springt zu dessen erster Folie. Der laufende Termin ist rot markiert.">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Zeitplan</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="body-zone" style="margin-top:2.4cqw">
+        <div class="split">
+          <div class="rv d2" style="align-self:center">
+            <div class="eyebrow">Zwei Arbeitstage</div>
+            <h2>Drei Termine. <span class="accent">Ein Ergebnis.</span></h2>
+            <p class="lead">Jeder Termin hat ein Ziel und endet mit der Folie <b>„Festgehalten“</b>. Am Ende steht das Protokoll, ohne dass jemand es abtippen muss.</p>
+          </div>
+          <div class="zp rv d3" data-ws-zeitplan data-no-edit></div>
+        </div>
+      </div>
+      <div class="foot rv d6"><span>Workshop Schadenprozess 2027</span><span class="hint-w">Mitschreiben: <kbd>W</kbd></span></div>
+    </div>
+  </section>
+
+  <section class="slide slide--section" data-termin="t1" data-title="Einstieg" data-notes="Ziel des Termins vorlesen. Termin im Panel starten.">
+    <div class="quarter" aria-hidden="true"></div>
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Termin 1 · Di 09:30</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:3cqw">
+        <div class="chapter-no">TERMIN 1</div>
+        <h1>Ausgangslage und Ziele</h1>
+      </div>
+      <div class="body-zone"><div class="cards meta3">
+        <div class="card rv d3"><div class="k">Ziel</div><div class="t">Gemeinsames Bild</div><p>Wo stehen wir im Schadenprozess, und was soll 2027 anders sein?</p></div>
+        <div class="card rv d4"><div class="k">Erwartetes Ergebnis</div><div class="t">Drei Ziele</div><p>Messbar, mit je einer verantwortlichen Person.</p></div>
+        <div class="card rv d5"><div class="k">So arbeiten wir</div><div class="t">Live mitschreiben</div><p>Entscheidungen, To-dos und offene Fragen landen sofort auf der Folie „Festgehalten“.</p></div>
+      </div></div>
+      <div class="foot rv d6"><span>Workshop Schadenprozess 2027</span><span class="hint-w">Mitschreiben: <kbd>W</kbd></span></div>
+    </div>
+  </section>
+
+  <section class="slide" data-termin="t1" data-title="Wo stehen wir?" data-notes="Antworten direkt in die Felder schreiben. Sie erscheinen als Einträge im Panel.">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Termin 1 · Leitfragen</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:1.3cqw">
+        <div class="eyebrow">Ausgangslage</div>
+        <h2>Wo stehen wir? <span class="accent">Drei Fragen, ehrlich beantwortet.</span></h2>
+      </div>
+      <div class="body-zone"><div class="cards lf" style="flex:1;min-height:0">
+        <div class="card rv d3"><div class="k"><span class="qn">1</span>Was läuft gut?</div><textarea data-ws-feld="t1-gut" data-ws-label="Was läuft gut?" data-ws-typ="Notiz" placeholder="z. B. Erstmeldung digital, schnelle Regulierung bei Kleinschäden"></textarea></div>
+        <div class="card rv d4"><div class="k"><span class="qn">2</span>Was bremst uns?</div><textarea data-ws-feld="t1-bremst" data-ws-label="Was bremst uns?" data-ws-typ="Notiz" placeholder="z. B. Medienbrüche, Rückfragen bei Gutachten"></textarea></div>
+        <div class="card rv d5"><div class="k"><span class="qn">3</span>Was wissen wir noch nicht?</div><textarea data-ws-feld="t1-offen" data-ws-label="Was wissen wir noch nicht?" data-ws-typ="Offene Frage" placeholder="Jede offene Frage wird ein Eintrag"></textarea></div>
+      </div></div>
+      <div class="foot rv d6"><span>Workshop Schadenprozess 2027</span><span class="hint-w">Mitschreiben: <kbd>W</kbd></span></div>
+    </div>
+  </section>
+
+  <section class="slide" data-termin="t1" data-title="Festgehalten" data-notes="Zum Abschluss gemeinsam durchgehen. Fehlende Verantwortliche direkt im Panel ergänzen.">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Termin 1 · Festgehalten</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:1.3cqw;margin-bottom:1.6cqw">
+        <h2>Festgehalten. <span class="accent">Damit alle dasselbe sehen.</span></h2>
+      </div>
+      
+      <div class="body-zone">
+        <div class="cards fest">
+          <div class="card rv d3"><div class="k"><i class="dot e"></i>Entscheidungen<b data-ws-anzahl="Entscheidung" data-no-edit></b></div><ol data-ws-liste="Entscheidung" data-no-edit></ol></div>
+          <div class="card rv d4"><div class="k"><i class="dot t"></i>To-dos<b data-ws-anzahl="To-do" data-no-edit></b></div><ol data-ws-liste="To-do" data-no-edit></ol></div>
+          <div class="card rv d5"><div class="k"><i class="dot q"></i>Offene Fragen<b data-ws-anzahl="Offene Frage" data-no-edit></b></div><ol data-ws-liste="Offene Frage" data-no-edit></ol></div>
+        </div>
+      </div>
+      <div class="foot rv d6"><span>Termin 1 · Ausgangslage und Ziele</span><span class="hint-w">Mitschreiben: <kbd>W</kbd></span></div>
+    </div>
+  </section>
+
+  <section class="slide slide--section" data-termin="t2" data-title="Einstieg" data-notes="Ideen vorstellen lassen, dann bewerten.">
+    <div class="quarter" aria-hidden="true"></div>
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Termin 2 · Di 13:00</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:3cqw">
+        <div class="chapter-no">TERMIN 2</div>
+        <h1>Lösungsideen bewerten</h1>
+      </div>
+      <div class="body-zone"><div class="cards meta3">
+        <div class="card rv d3"><div class="k">Ziel</div><div class="t">Drei Ideen prüfen</div><p>Nutzen, Aufwand und Risiko je Idee offen diskutieren.</p></div>
+        <div class="card rv d4"><div class="k">Erwartetes Ergebnis</div><div class="t">Eine Empfehlung</div><p>Welche Idee gehen wir als Pilot an?</p></div>
+        <div class="card rv d5"><div class="k">So arbeiten wir</div><div class="t">Live mitschreiben</div><p>Entscheidungen, To-dos und offene Fragen landen sofort auf der Folie „Festgehalten“.</p></div>
+      </div></div>
+      <div class="foot rv d6"><span>Workshop Schadenprozess 2027</span><span class="hint-w">Mitschreiben: <kbd>W</kbd></span></div>
+    </div>
+  </section>
+
+  <section class="slide" data-termin="t2" data-title="Drei Ideen" data-notes="Je Idee: Was spricht dafür, was dagegen? Entscheidungen erst im Termin 3.">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Termin 2 · Bewertung</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:1.3cqw">
+        <div class="eyebrow">Lösungsideen</div>
+        <h2>Drei Ideen. <span class="accent">Was spricht dafür, was dagegen?</span></h2>
+      </div>
+      <div class="body-zone"><div class="cards lf" style="flex:1;min-height:0">
+        <div class="card rv d3"><div class="k">Idee A</div><div class="t">Digitale Erstmeldung mit Fotos</div><textarea data-ws-feld="t2-a" data-ws-label="Idee A · Bewertung" data-ws-typ="Notiz" placeholder="Dafür / dagegen"></textarea></div>
+        <div class="card rv d4"><div class="k">Idee B</div><div class="t">Automatische Plausibilitätsprüfung</div><textarea data-ws-feld="t2-b" data-ws-label="Idee B · Bewertung" data-ws-typ="Notiz" placeholder="Dafür / dagegen"></textarea></div>
+        <div class="card rv d5"><div class="k">Idee C</div><div class="t">Gutachter-Steuerung aus einer Hand</div><textarea data-ws-feld="t2-c" data-ws-label="Idee C · Bewertung" data-ws-typ="Notiz" placeholder="Dafür / dagegen"></textarea></div>
+      </div>
+      <div class="ent ent-zeile rv d6" data-ws-entscheidung="t2-empfehlung" data-ws-frage="Welche Idee empfehlen wir als Pilot?" data-ws-optionen="Idee A|Idee B|Idee C" data-no-edit></div></div>
+      <div class="foot rv d6"><span>Workshop Schadenprozess 2027</span><span class="hint-w">Mitschreiben: <kbd>W</kbd></span></div>
+    </div>
+  </section>
+
+  <section class="slide" data-termin="t2" data-title="Festgehalten" data-notes="Empfehlung für Termin 3 als Entscheidung oder offene Frage festhalten.">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Termin 2 · Festgehalten</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:1.3cqw;margin-bottom:1.6cqw">
+        <h2>Festgehalten. <span class="accent">Damit alle dasselbe sehen.</span></h2>
+      </div>
+      
+      <div class="body-zone">
+        <div class="cards fest">
+          <div class="card rv d3"><div class="k"><i class="dot e"></i>Entscheidungen<b data-ws-anzahl="Entscheidung" data-no-edit></b></div><ol data-ws-liste="Entscheidung" data-no-edit></ol></div>
+          <div class="card rv d4"><div class="k"><i class="dot t"></i>To-dos<b data-ws-anzahl="To-do" data-no-edit></b></div><ol data-ws-liste="To-do" data-no-edit></ol></div>
+          <div class="card rv d5"><div class="k"><i class="dot q"></i>Offene Fragen<b data-ws-anzahl="Offene Frage" data-no-edit></b></div><ol data-ws-liste="Offene Frage" data-no-edit></ol></div>
+        </div>
+      </div>
+      <div class="foot rv d6"><span>Termin 2 · Lösungsideen bewerten</span><span class="hint-w">Mitschreiben: <kbd>W</kbd></span></div>
+    </div>
+  </section>
+
+  <section class="slide slide--section" data-termin="t3" data-title="Einstieg" data-notes="Go/No-Go klar herbeiführen.">
+    <div class="quarter" aria-hidden="true"></div>
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Termin 3 · Mi 09:30</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:3cqw">
+        <div class="chapter-no">TERMIN 3</div>
+        <h1>Entscheidung und nächste Schritte</h1>
+      </div>
+      <div class="body-zone"><div class="cards meta3">
+        <div class="card rv d3"><div class="k">Ziel</div><div class="t">Go oder No-Go</div><p>Starten wir den Piloten im ersten Quartal?</p></div>
+        <div class="card rv d4"><div class="k">Erwartetes Ergebnis</div><div class="t">Plan mit Terminen</div><p>Wer macht was bis wann.</p></div>
+        <div class="card rv d5"><div class="k">So arbeiten wir</div><div class="t">Live mitschreiben</div><p>Entscheidungen, To-dos und offene Fragen landen sofort auf der Folie „Festgehalten“.</p></div>
+      </div></div>
+      <div class="foot rv d6"><span>Workshop Schadenprozess 2027</span><span class="hint-w">Mitschreiben: <kbd>W</kbd></span></div>
+    </div>
+  </section>
+
+  <section class="slide" data-termin="t3" data-title="Go/No-Go Pilot" data-notes="Knopf drücken, sobald entschieden ist. Rechts sammeln sich die To-dos dieses Agendapunkts.">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Termin 3 · Entscheidung</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="body-zone" style="margin-top:1.6cqw">
+        <div class="gng">
+          <div class="gng-l rv d2">
+            <div class="eyebrow">Entscheidung</div>
+            <h2>Pilot im ersten Quartal <span class="accent">starten?</span></h2>
+            <div class="ent" data-ws-entscheidung="t3-pilot" data-ws-frage="Pilot im ersten Quartal 2027 starten?" data-ws-optionen="Go|No-Go|Verschieben" data-ws-begruendung="pflicht" data-no-edit></div>
+          </div>
+          <div class="card rv d3" style="overflow:hidden"><div class="k">Was fehlt bis zum Start, wer macht es? <b data-ws-anzahl="To-do" data-ws-agenda="Go/No-Go Pilot" data-no-edit></b></div><ol data-ws-liste="To-do" data-ws-agenda="Go/No-Go Pilot" data-no-edit></ol></div>
+        </div>
+      </div>
+      <div class="foot rv d6"><span>Workshop Schadenprozess 2027</span><span class="hint-w">Mitschreiben: <kbd>W</kbd></span></div>
+    </div>
+  </section>
+
+  <section class="slide" data-termin="t3" data-title="Termine und Verantwortliche" data-notes="Werte in die Felder eintragen. Sie laufen als Entscheidungen mit.">
+    <div class="frame">
+      <div class="head rv d1"><div class="pill">Termin 3 · Plan</div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:1.3cqw;margin-bottom:1.6cqw">
+        <div class="eyebrow">Nächste Schritte</div>
+        <h2>Zwei Termine. <span class="accent">Heute festgelegt.</span></h2>
+      </div>
+      <div class="cards form2">
+        <div class="card rv d3"><div class="k">Pilotstart</div>
+          <div class="row"><label>Termin</label><input data-ws-feld="t3-start" data-ws-label="Pilotstart" data-ws-typ="Entscheidung" placeholder="z. B. 15.01.2027"></div>
+          <div class="row"><label>Verantwortlich</label><input data-ws-feld="t3-start-wer" data-ws-label="Verantwortlich Pilot" data-ws-typ="Entscheidung" placeholder="Name"></div>
+        </div>
+        <div class="card rv d4"><div class="k">Erste Auswertung</div>
+          <div class="row"><label>Termin</label><input data-ws-feld="t3-review" data-ws-label="Erste Auswertung" data-ws-typ="Entscheidung" placeholder="z. B. 31.03.2027"></div>
+          <div class="row"><label>Verantwortlich</label><input data-ws-feld="t3-review-wer" data-ws-label="Verantwortlich Auswertung" data-ws-typ="Entscheidung" placeholder="Name"></div>
+        </div>
+      </div>
+      <div class="foot rv d6"><span>Workshop Schadenprozess 2027</span><span class="hint-w">Mitschreiben: <kbd>W</kbd></span></div>
+    </div>
+  </section>
+
+  <section class="slide" data-termin="t3" data-title="Festgehalten" data-notes="Gesamtergebnis aller drei Termine. Danach im Panel „HTML speichern“ und in Claude Code das Protokoll erzeugen.">
+    <div class="frame">
+      <div class="head rv d1"><div style="display:flex;gap:.8cqw"><div class="pill">Ergebnis aller Termine</div><div class="pill alt">Offene Entscheidungen: <span data-ws-offen data-ws-termin="*" data-no-edit></span></div></div><span class="logo logo--nexinsure logo-neg" role="img" aria-label="msg nexinsure"></span></div>
+      <div class="rv d2" style="margin-top:1.3cqw;margin-bottom:1.6cqw">
+        <h2>Pilotstart am <b class="bind" data-ws-anzeige="t3-start" data-ws-leer="[Termin offen]"></b>. <span class="accent">Alles Weitere steht hier.</span></h2>
+      </div>
+      
+      <div class="body-zone">
+        <div class="cards fest">
+          <div class="card rv d3"><div class="k"><i class="dot e"></i>Entscheidungen<b data-ws-anzahl="Entscheidung" data-ws-termin="*" data-no-edit></b></div><ol data-ws-liste="Entscheidung" data-ws-termin="*" data-no-edit></ol></div>
+          <div class="card rv d4"><div class="k"><i class="dot t"></i>To-dos<b data-ws-anzahl="To-do" data-ws-termin="*" data-no-edit></b></div><ol data-ws-liste="To-do" data-ws-termin="*" data-no-edit></ol></div>
+          <div class="card rv d5"><div class="k"><i class="dot q"></i>Offene Fragen<b data-ws-anzahl="Offene Frage" data-ws-termin="*" data-no-edit></b></div><ol data-ws-liste="Offene Frage" data-ws-termin="*" data-no-edit></ol></div>
+        </div>
+      </div>
+      <div class="foot rv d6"><span>Danach: HTML speichern · /slides:protokoll</span><span class="hint-w">Mitschreiben: <kbd>W</kbd></span></div>
+    </div>
+  </section>
+
+</main>
+<div class="progress" id="progress"></div>
+<div class="counter" id="counter"></div>
+<aside class="notes" id="notes" aria-live="polite"></aside>
+
+
+
+
+
+
+
+
+
+<!-- SLIDE-STUDIO-EDITOR:BEGIN · Bearbeiten-Modus: Texte und Schriftgrößen im Browser ändern und speichern. Wird mit /slides:final entfernt. -->
+<style id="ss-editor-style">
+  .ss-ui{all:initial;font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#EDEEEF;box-sizing:border-box}
+  .ss-ui *{box-sizing:border-box;font:inherit;color:inherit}
+  .ss-tab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;cursor:pointer;
+    writing-mode:vertical-rl;padding:16px 9px;border-radius:10px 0 0 10px;background:#414550;border:1px solid rgba(255,255,255,.18);border-right:0;
+    font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;box-shadow:-8px 0 30px rgba(0,0,0,.35);transition:background .2s,opacity .2s;opacity:.88}
+  .ss-tab:hover{background:#48536C;opacity:1}
+  .ss-panel{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);z-index:2147483001;display:flex;flex-direction:column;
+    background:#0D0D0E;border-left:1px solid rgba(255,255,255,.12);box-shadow:-24px 0 70px rgba(0,0,0,.55);transform:translateX(102%);transition:transform .3s ease}
+  html.ss-open .ss-panel{transform:none}
+  html.ss-open .ss-tab{opacity:0;pointer-events:none}
+  /* Die Seite rückt neben das Menü: transform macht den <body> zum Bezugsrahmen auch für position:fixed. */
+  html.ss-open body{transform:translateZ(0);width:calc(100% - min(420px,94vw))!important;min-height:100vh}
+  .ss-head{padding:16px 18px 12px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:10px}
+  .ss-head h2{margin:0;font-size:15px;font-weight:700;flex:1}
+  .ss-head .ss-where{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#AAACB0}
+  .ss-x{background:none;border:0;cursor:pointer;font-size:20px!important;line-height:1;padding:2px 6px;color:#AAACB0!important}
+  .ss-body{flex:1;overflow:auto;padding:10px 18px 18px}
+  .ss-note{margin:8px 0 4px;padding:9px 11px;border-radius:8px;background:rgba(200,203,208,.12);border:1px solid rgba(200,203,208,.3);font-size:12px}
+  .ss-sec{margin:14px 0 6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#C8CBD0}
+  .ss-grp{margin:0 0 10px;padding:10px 11px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);transition:border-color .15s}
+  .ss-grp.ss-on{border-color:#C8CBD0}
+  .ss-grp-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .ss-role{flex:1 1 auto;min-width:0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#AAACB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ss-fs{flex:0 0 auto;display:flex;align-items:center;gap:4px;font-size:11px;color:#AAACB0}
+  .ss-fs button{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer;line-height:1;padding:0}
+  .ss-fs span{min-width:38px;text-align:center}
+  .ss-in{display:block;width:100%;margin:4px 0 0;padding:7px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:#090909;resize:vertical;outline:none}
+  .ss-in:focus{border-color:#C8CBD0}
+  .ss-in.ss-chg{border-color:#DFE0E2}
+  .ss-sub{display:block;margin-top:6px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8B8D91}
+  .ss-foot{padding:12px 18px 16px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px}
+  .ss-row{display:flex;gap:8px}
+  .ss-btn{flex:1;padding:10px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer;font-weight:600!important;text-align:center}
+  .ss-btn.ss-pri{background:linear-gradient(135deg,#414550,#48536C);border-color:transparent}
+  .ss-btn:disabled{opacity:.45;cursor:default}
+  .ss-msg{font-size:12px;color:#AAACB0;min-height:1.2em}
+  .ss-msg b{color:#EDEEEF}
+  .ss-hl{outline:2px solid #C8CBD0!important;outline-offset:3px!important}
+  .ss-name{display:flex;align-items:center;gap:8px;font-size:11px;color:#AAACB0}
+  .ss-name input{flex:1;min-width:0;padding:6px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:#090909;outline:none}
+  .ss-name input:focus{border-color:#C8CBD0}
+  .ss-link{background:none;border:0;cursor:pointer;color:#AAACB0!important;font-size:12px!important;text-align:left;padding:2px 0}
+  .ss-link:hover{color:#C8CBD0!important}
+  .ss-log{margin:0 0 8px;padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:12px}
+  .ss-log b{color:#EDEEEF}
+  .ss-log .ss-alt{color:#AAACB0;text-decoration:line-through}
+  .ss-log .ss-meta{display:block;font-size:11px;color:#8B8D91;margin-bottom:3px}
+  .ss-log.ss-neu{border-color:rgba(223,224,226,.45)}
+  html.ss-open .ss-pick{cursor:text}
+  @media print{.ss-ui{display:none!important}}
+
+/* Slide Studio Noir: Apple-nahe Typografie und ruhige Flächen */
+h1,h2,h3,.h1,.h2{letter-spacing:-.022em !important;font-weight:700 !important}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"cv11","ss01"}
+/* Akzentwörter in Überschriften: metallischer Silberverlauf */
+:is(h1,h2,h3) :is(.accent,.grad-text){background:linear-gradient(100deg,#FFFFFF 0%,#C4C9D1 26%,#F2F3F5 48%,#8F96A1 74%,#DADDE2 100%) !important;
+  -webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;-webkit-text-fill-color:transparent !important;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+</style>
+<script id="ss-editor">
+(() => {
+  'use strict';
+  // Bearbeiten-Modus von Slide Studio. Dieses Script muss NACH dem gesamten Folien-Markup und VOR allen anderen
+  // Scripten im <body> stehen (scripts/editor_einbauen.sh sorgt dafür). Dann ist der unten geklonte Stand unverändert.
+  const SCRIPT = document.currentScript;
+  const PRISTINE = document.documentElement.cloneNode(true);
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'TITLE']);
+  const KEY = 'ss-edit:' + location.pathname;
+
+  // ---------- Struktur: Flächen (Folien/Seiten) und ihre Textknoten ----------
+  const surfacesOf = root => {
+    let s = [...root.querySelectorAll('.slide, .page')].filter(x => !x.parentElement || !x.parentElement.closest('.slide, .page'));
+    return s.length ? s : [root.querySelector('body') || root];
+  };
+  const textNodesOf = surface => {
+    const out = [];
+    const w = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        for (let p = n.parentElement; p && p !== surface.parentElement; p = p.parentElement) {
+          if (SKIP.has(p.tagName) || p.hasAttribute('data-no-edit') || p.hasAttribute('data-var') || p.classList.contains('ss-ui')) return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (w.nextNode()) out.push(w.currentNode);
+    return out;
+  };
+  const isInline = el => /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|BR|tspan)$/.test(el.tagName) && getComputedStyle(el).display.startsWith('inline');
+  const blockOf = (node, surface) => {
+    let el = node.parentElement;
+    while (el && el !== surface && isInline(el)) el = el.parentElement;
+    return el || surface;
+  };
+
+  const surfaces = surfacesOf(document).map(el => {
+    const nodes = textNodesOf(el);
+    const blocks = [];
+    const items = nodes.map(n => {
+      const b = blockOf(n, el);
+      let bi = blocks.indexOf(b);
+      if (bi < 0) { blocks.push(b); bi = blocks.length - 1; }
+      return { node: n, orig: n.nodeValue, block: bi };
+    });
+    return { el, items, blocks };
+  });
+  const signature = surfaces.map(s => s.items.length).join('.');
+  const vars = [...new Set([...document.querySelectorAll('[data-var]')].map(e => e.dataset.var))];
+  const varOrig = Object.fromEntries(vars.map(v => [v, (document.querySelector(`[data-var="${v}"]`).textContent || '').trim()]));
+
+  // ---------- Zustand ----------
+  let state = { t: {}, fs: {}, v: {} };   // t: "s:i" → Text · fs: "s:b" → {f, css} · v: Name → Wert
+  const keep = (orig, val) => orig.match(/^\s*/)[0] + val + orig.match(/\s*$/)[0];
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ sig: signature, state })); } catch (e) { /* privat */ } };
+  const dirty = () => Object.keys(state.t).length + Object.keys(state.fs).length + Object.keys(state.v).length > 0;
+
+  function applyText(si, ii, val) {
+    const it = surfaces[si].items[ii];
+    if (val === it.orig.trim()) delete state.t[si + ':' + ii]; else state.t[si + ':' + ii] = val;
+    it.node.nodeValue = keep(it.orig, val);
+  }
+  function applyVar(name, val) {
+    if (val === varOrig[name]) delete state.v[name]; else state.v[name] = val;
+    document.querySelectorAll(`[data-var="${name}"]`).forEach(e => { e.textContent = val; });
+  }
+  const baseCache = new Map();
+  function applySize(si, bi, f) {
+    const s = surfaces[si], el = s.blocks[bi], k = si + ':' + bi;
+    if (!baseCache.has(k)) {
+      const px = parseFloat(getComputedStyle(el).fontSize), w = s.el.getBoundingClientRect().width;
+      const cq = /size/.test(getComputedStyle(s.el).containerType || '');
+      baseCache.set(k, cq && w ? { v: px / w * 100, u: 'cqw' } : { v: px, u: 'px' });
+    }
+    const b = baseCache.get(k);
+    if (Math.abs(f - 1) < 0.001) { delete state.fs[k]; el.style.fontSize = ''; return; }
+    const css = (b.v * f).toFixed(b.u === 'cqw' ? 3 : 1) + b.u;
+    state.fs[k] = { f, css };
+    el.style.fontSize = css;
+  }
+
+  // ---------- Änderungsprotokoll: wer hat wann was geändert (steht nach dem Speichern in #ss-aenderungen) ----------
+  const NAMEKEY = 'ss-name';   // gemeinsam mit dem Workshop-Modus
+  const nameGet = () => { try { return localStorage.getItem(NAMEKEY) || ''; } catch (e) { return ''; } };
+  const nameSet = v => { try { localStorage.setItem(NAMEKEY, v); } catch (e) { /* egal */ } };
+  let logAlt = [];   // gespeicherter Verlauf; der Datenblock steht am Dateiende und wird nach dem Laden gelesen (logLaden)
+  let gemeldet = { t: {}, fs: {}, v: {} };   // Stand, der schon im Protokoll steht (kein Doppel-Eintrag bei mehrfachem Speichern)
+  const pct = f => Math.round((f || 1) * 100) + ' %';
+  function offeneAenderungen() {
+    const out = [], zeit = new Date().toISOString(), wer = nameGet();
+    const titel = si => (surfaces[si].el.dataset.title || (surfaces[si].el.querySelector('h1,h2') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+    const add = (si, was, alt, neu) => out.push({ zeit, wer, folie: si + 1, titel: titel(si), was, alt, neu });
+    new Set([...Object.keys(state.t), ...Object.keys(gemeldet.t)]).forEach(k => {
+      const [si, ii] = k.split(':').map(Number), it = surfaces[si] && surfaces[si].items[ii]; if (!it) return;
+      const neu = state.t[k] ?? it.orig.trim(), alt = gemeldet.t[k] ?? it.orig.trim();
+      if (neu !== alt) add(si, ROLE(surfaces[si].blocks[it.block]), alt, neu);
+    });
+    new Set([...Object.keys(state.fs), ...Object.keys(gemeldet.fs)]).forEach(k => {
+      const [si, bi] = k.split(':').map(Number); if (!surfaces[si] || !surfaces[si].blocks[bi]) return;
+      const neu = state.fs[k] ? state.fs[k].f : 1, alt = gemeldet.fs[k] ? gemeldet.fs[k].f : 1;
+      if (neu !== alt) add(si, 'Schriftgröße · ' + ROLE(surfaces[si].blocks[bi]), pct(alt), pct(neu));
+    });
+    new Set([...Object.keys(state.v), ...Object.keys(gemeldet.v)]).forEach(k => {
+      const neu = state.v[k] ?? varOrig[k], alt = gemeldet.v[k] ?? varOrig[k];
+      if (neu !== alt) out.push({ zeit, wer, folie: 0, titel: 'alle Folien', was: 'Wert für alle Folien · ' + k, alt, neu });
+    });
+    return out;
+  }
+
+  // Ungespeicherte Änderungen aus dem Browser wiederherstellen
+  let restored = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && saved.sig === signature && saved.state) {
+      Object.entries(saved.state.t || {}).forEach(([k, v]) => { const [si, ii] = k.split(':').map(Number); if (surfaces[si] && surfaces[si].items[ii]) applyText(si, ii, v); });
+      Object.entries(saved.state.v || {}).forEach(([k, v]) => { if (vars.includes(k)) applyVar(k, v); });
+      state.fs = saved.state.fs || {};
+      Object.entries(state.fs).forEach(([k, o]) => { const [si, bi] = k.split(':').map(Number); if (surfaces[si] && surfaces[si].blocks[bi]) surfaces[si].blocks[bi].style.fontSize = o.css; });
+      restored = dirty();
+    }
+  } catch (e) { /* ignorieren */ }
+
+  // ---------- Oberfläche ----------
+  const tab = document.createElement('button');
+  tab.className = 'ss-ui ss-tab'; tab.type = 'button'; tab.textContent = '✎ Bearbeiten'; tab.title = 'Bearbeiten-Modus (Taste E)';
+  const panel = document.createElement('aside');
+  panel.className = 'ss-ui ss-panel'; panel.setAttribute('aria-label', 'Bearbeiten');
+  panel.innerHTML = `
+    <div class="ss-head"><div style="flex:1"><h2>Inhalte bearbeiten</h2><div class="ss-where"></div></div><button class="ss-x" type="button" aria-label="Schließen">×</button></div>
+    <div class="ss-body"></div>
+    <div class="ss-foot">
+      <div class="ss-msg"></div>
+      <label class="ss-name">Ihr Name <input type="text" data-a="name" placeholder="für das Änderungsprotokoll (optional)"></label>
+      <div class="ss-row"><button class="ss-btn ss-pri" type="button" data-a="save">HTML speichern</button></div>
+      <div class="ss-row"><button class="ss-btn" type="button" data-a="reset">Änderungen verwerfen</button></div>
+      <button class="ss-link" type="button" data-a="log"></button>
+    </div>`;
+  document.documentElement.append(tab, panel);   // außerhalb des <body>, damit das Menü nicht mitrückt
+  const $ = s => panel.querySelector(s);
+  const msg = html => { $('.ss-msg').innerHTML = html; };
+  const ROLE = el => {
+    const c = typeof el.className === 'string' ? el.className : (el.className && el.className.baseVal) || '';
+    const card = el.closest('.card');
+    const pre = card ? 'Karte ' + ([...card.parentElement.children].filter(x => x.classList.contains('card')).indexOf(card) + 1) + ' · ' : '';
+    if (/eyebrow|kicker/.test(c)) return pre + 'Eyebrow';
+    if (/lead/.test(c)) return pre + 'Lead';
+    if (/pill|chip|badge|tag/.test(c)) return pre + 'Label';
+    if (el.tagName === 'H1') return pre + 'Headline';
+    if (el.tagName === 'H2') return pre + 'Überschrift';
+    if (/^H[3-6]$/.test(el.tagName) || /(^|\s)t(\s|$)|title|titel/.test(c)) return pre + 'Titel';
+    if (/(^|\s)k(\s|$)|label|key/.test(c)) return pre + 'Kennung';
+    if (el.tagName === 'LI') return pre + 'Aufzählung';
+    if (/^(TD|TH)$/.test(el.tagName)) return 'Tabelle';
+    if (el.tagName === 'BUTTON' || el.tagName === 'A') return pre + 'Schaltfläche/Link';
+    if (el.namespaceURI === 'http://www.w3.org/2000/svg') return 'Grafik-Text';
+    if (/big|num|kpi|zahl/.test(c)) return pre + 'Zahl';
+    if (/foot|claim|closing/.test(c) || el.closest('.foot,footer')) return 'Footer';
+    return pre + 'Text';
+  };
+
+  let cur = -1;
+  const current = () => {
+    let best = 0, area = -1;
+    surfaces.forEach((s, i) => {
+      const cs = getComputedStyle(s.el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return;   // Deckfolien: aktive Folie ist sichtbar (Opazität ist während Übergängen unzuverlässig)
+      const r = s.el.getBoundingClientRect();
+      const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+      if (w * h > area) { area = w * h; best = i; }
+    });
+    const act = surfaces.findIndex(s => s.el.classList.contains('is-active') || s.el.classList.contains('active'));
+    return act >= 0 && area <= 0 ? act : best;
+  };
+  const hl = (el, on) => el && el.classList && el.classList.toggle('ss-hl', on);
+
+  let zeigeLog = false;
+  const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const zeitText = iso => { const d = new Date(iso), p = n => String(n).padStart(2, '0'); return isNaN(d) ? '' : p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+  function logKnopf() {
+    const offen = offeneAenderungen().length;
+    $('[data-a="log"]').textContent = zeigeLog ? '← zurück zu den Texten' : 'Änderungsprotokoll (' + logAlt.length + (logAlt.length === 1 ? ' Eintrag' : ' Einträge') + (offen ? ', ' + offen + ' ungespeichert' : '') + ')';
+  }
+  function renderLog() {
+    const body = $('.ss-body');
+    const eintrag = (e, neu) => `<div class="ss-log${neu ? ' ss-neu' : ''}"><span class="ss-meta">${neu ? 'noch nicht gespeichert' : esc(zeitText(e.zeit))}${e.wer ? ' · ' + esc(e.wer) : ''} · ${e.folie ? 'Folie ' + e.folie + (e.titel ? ' · ' + esc(e.titel) : '') : 'alle Folien'}</span><b>${esc(e.was)}:</b> <span class="ss-alt">${esc(e.alt)}</span> → ${esc(e.neu)}</div>`;
+    const offen = offeneAenderungen();
+    body.innerHTML = '<div class="ss-sec">Änderungsprotokoll</div>' +
+      (offen.length || logAlt.length ? '' : '<div class="ss-note">Noch keine Änderungen. Beim Speichern wird hier festgehalten, wer wann welchen Text geändert hat.</div>') +
+      offen.map(e => eintrag(e, true)).join('') + logAlt.slice().reverse().map(e => eintrag(e, false)).join('');
+    $('.ss-where').textContent = 'alle Folien';
+  }
+  function render(force) {
+    if (zeigeLog) { renderLog(); logKnopf(); return; }
+    const si = current();
+    if (si === cur && !force) { logKnopf(); return; }
+    cur = si;
+    const s = surfaces[si];
+    const t = s.el.dataset.title || (s.el.querySelector('h1,h2') || {}).textContent || '';
+    $('.ss-where').textContent = (surfaces.length > 1 ? (s.el.classList.contains('page') ? 'Seite ' : 'Folie ') + (si + 1) + ' / ' + surfaces.length : 'Folie') + (t ? ' · ' + t.trim().slice(0, 40) : '');
+    const body = $('.ss-body'); body.innerHTML = '';
+    if (restored) { body.insertAdjacentHTML('beforeend', '<div class="ss-note">Ungespeicherte Änderungen aus Ihrer letzten Sitzung wurden wiederhergestellt.</div>'); }
+    if (vars.length) {
+      body.insertAdjacentHTML('beforeend', '<div class="ss-sec">Für alle Folien</div>');
+      vars.forEach(v => {
+        const g = document.createElement('div'); g.className = 'ss-grp';
+        g.innerHTML = `<div class="ss-grp-h"><div class="ss-role">${v}</div></div>`;
+        const inp = document.createElement('input'); inp.className = 'ss-in'; inp.value = state.v[v] ?? varOrig[v];
+        inp.classList.toggle('ss-chg', v in state.v);
+        inp.addEventListener('input', () => { applyVar(v, inp.value); inp.classList.toggle('ss-chg', v in state.v); persist(); msg(''); });
+        g.appendChild(inp); body.appendChild(g);
+      });
+    }
+    body.insertAdjacentHTML('beforeend', '<div class="ss-sec">Texte auf dieser ' + (s.el.classList.contains('page') ? 'Seite' : 'Folie') + '</div>');
+    if (!s.items.some(it => it.node.isConnected)) body.insertAdjacentHTML('beforeend', '<div class="ss-note">Auf dieser Folie gibt es keine bearbeitbaren Texte.</div>');
+    // Texte, die ein Folien-Script zur Laufzeit ersetzt (z. B. Regler-Beschriftungen), sind nicht bearbeitbar.
+    const live = it => it.node.isConnected && s.el.contains(it.node);
+    s.blocks.forEach((blk, bi) => {
+      if (!s.items.some(it => it.block === bi && live(it))) return;
+      const g = document.createElement('div'); g.className = 'ss-grp'; g.dataset.b = bi;
+      const k = si + ':' + bi, f = state.fs[k] ? state.fs[k].f : 1;
+      g.innerHTML = `<div class="ss-grp-h"><div class="ss-role">${ROLE(blk)}</div>
+        <div class="ss-fs" title="Schriftgröße"><button type="button" data-d="-1" aria-label="kleiner">−</button><span>${Math.round(f * 100)} %</span><button type="button" data-d="1" aria-label="größer">+</button></div></div>`;
+      g.querySelectorAll('.ss-fs button').forEach(b => b.addEventListener('click', () => {
+        const nf = Math.min(2, Math.max(0.5, Math.round(((state.fs[k] ? state.fs[k].f : 1) + 0.05 * +b.dataset.d) * 100) / 100));
+        applySize(si, bi, nf); g.querySelector('.ss-fs span').textContent = Math.round(nf * 100) + ' %'; persist(); msg('');
+      }));
+      s.items.forEach((it, ii) => {
+        if (it.block !== bi || !live(it)) return;
+        const val = state.t[si + ':' + ii] ?? it.orig.trim();
+        if (it.node.parentElement !== blk) g.insertAdjacentHTML('beforeend', '<span class="ss-sub">' + (/^(B|STRONG)$/.test(it.node.parentElement.tagName) ? 'fett' : 'hervorgehoben') + '</span>');
+        const inp = document.createElement(val.length > 60 ? 'textarea' : 'input');
+        inp.className = 'ss-in'; inp.value = val; if (inp.tagName === 'TEXTAREA') inp.rows = Math.min(6, Math.ceil(val.length / 52));
+        inp.classList.toggle('ss-chg', (si + ':' + ii) in state.t);
+        inp.addEventListener('input', () => { applyText(si, ii, inp.value); inp.classList.toggle('ss-chg', (si + ':' + ii) in state.t); persist(); msg(''); });
+        g.appendChild(inp);
+      });
+      g.addEventListener('mouseenter', () => hl(blk, true));
+      g.addEventListener('mouseleave', () => hl(blk, false));
+      g.addEventListener('focusin', () => { hl(blk, true); g.classList.add('ss-on'); });
+      g.addEventListener('focusout', () => { hl(blk, false); g.classList.remove('ss-on'); });
+      body.appendChild(g);
+    });
+    logKnopf();
+  }
+
+  const open = on => {
+    document.documentElement.classList.toggle('ss-open', on);
+    surfaces.forEach(s => s.blocks.forEach(b => b.classList && b.classList.toggle('ss-pick', on)));
+    if (on) render(true);
+  };
+  tab.addEventListener('click', () => open(true));
+  $('.ss-x').addEventListener('click', () => open(false));
+  ['keydown', 'keyup', 'keypress', 'click', 'pointerdown', 'wheel', 'touchstart'].forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
+  ['click', 'pointerdown'].forEach(ev => tab.addEventListener(ev, e => e.stopPropagation()));
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if ((e.key === 'e' || e.key === 'E') && !e.metaKey && !e.ctrlKey && !e.altKey) { open(!document.documentElement.classList.contains('ss-open')); }
+  });
+  // Klick auf einen Text der Folie springt zum passenden Feld (nur bei offenem Menü)
+  document.addEventListener('click', e => {
+    if (!document.documentElement.classList.contains('ss-open') || e.target.closest('.ss-ui,input,button,select,textarea,label,a,[data-interactive]')) return;
+    render(false);
+    const s = surfaces[cur], bi = s.blocks.findIndex(b => b.contains(e.target));
+    if (bi < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    const g = $(`.ss-grp[data-b="${bi}"]`); if (!g) return;
+    g.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const inp = g.querySelector('.ss-in'); if (inp) inp.focus();
+  }, true);
+  let tmr; const later = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (document.documentElement.classList.contains('ss-open')) render(false); }, 520); };
+  ['keyup', 'click', 'scroll', 'hashchange', 'resize', 'wheel'].forEach(ev => addEventListener(ev, later, { passive: true, capture: true }));
+
+  // ---------- Speichern ----------
+  let wartend = [];
+  function protokollUebernehmen() {   // nach erfolgreichem Speichern: Einträge gelten als gespeichert
+    logAlt = logAlt.concat(wartend); wartend = [];
+    gemeldet = JSON.parse(JSON.stringify(state));
+    logKnopf();
+  }
+  function buildHTML(nurVorschau) {
+    const doc = PRISTINE.cloneNode(true);
+    const body = doc.querySelector('body');
+    // Alles nach diesem Script (die übrigen Scripte und Kommentare) aus der Seite übernehmen, Laufzeit-Elemente nicht.
+    for (let n = SCRIPT.nextSibling; n; n = n.nextSibling) {
+      if (n.nodeType === 1 && n.tagName !== 'SCRIPT') continue;
+      body.appendChild(n.cloneNode(true));
+    }
+    const cs = surfacesOf(doc).map(el => {
+      const nodes = textNodesOf(el), blocks = [];
+      nodes.forEach(n => { let b = n.parentElement; while (b && b !== el && /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|tspan)$/.test(b.tagName)) b = b.parentElement; if (!blocks.includes(b)) blocks.push(b); });
+      return { nodes, blocks };
+    });
+    Object.entries(state.t).forEach(([k, v]) => { const [si, ii] = k.split(':').map(Number); const n = cs[si] && cs[si].nodes[ii]; if (n) n.nodeValue = keep(n.nodeValue, v); });
+    Object.entries(state.fs).forEach(([k, o]) => {
+      const [si, bi] = k.split(':').map(Number);
+      // Blöcke im Klon über den Textknoten-Bezug finden (gleiche Reihenfolge wie live)
+      const it = surfaces[si] && surfaces[si].items.find(x => x.block === bi);
+      const n = it && cs[si].nodes[surfaces[si].items.indexOf(it)];
+      if (!n) return;
+      let b = n.parentElement; while (b && /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|tspan)$/.test(b.tagName) && b !== surfacesOf(doc)[si]) b = b.parentElement;
+      b.style.fontSize = o.css;
+    });
+    Object.entries(state.v).forEach(([name, v]) => doc.querySelectorAll(`[data-var="${name}"]`).forEach(e => { e.textContent = v; }));
+    doc.classList.remove('ss-open');
+    doc.querySelectorAll('.ss-hl,.ss-pick').forEach(e => e.classList.remove('ss-hl', 'ss-pick'));
+    // Änderungsprotokoll als letzter Datenblock
+    wartend = offeneAenderungen();
+    doc.querySelectorAll('#ss-aenderungen').forEach(n => n.remove());
+    const log = logAlt.concat(wartend);
+    if (log.length) {
+      const ln = document.createElement('script'); ln.type = 'application/json'; ln.id = 'ss-aenderungen';
+      ln.textContent = JSON.stringify(log).replace(/</g, '\\u003c');
+      body.appendChild(ln);
+    }
+    if (!nurVorschau) protokollUebernehmen();   // Aufruf durch den Workshop-Modus speichert direkt
+    return '<!DOCTYPE html>\n' + doc.outerHTML + '\n';
+  }
+  function fileName() {
+    const base = decodeURIComponent(location.pathname.split('/').pop() || 'folie.html').replace(/\.html?$/i, '');
+    const thema = base.replace(/__\d{4}-\d{2}-\d{2}_\d{4}.*$/, '').replace(/__inline$/, '') || 'folie';
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `${thema}__${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.html`;
+  }
+  async function save() {
+    const html = buildHTML(true), name = fileName();
+    try {
+      if (window.showSaveFilePicker) {
+        const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'HTML-Folie', accept: { 'text/html': ['.html'] } }] });
+        const w = await h.createWritable(); await w.write(html); await w.close();
+        done(h.name || name); return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    done(name, true);
+  }
+  function done(name, dl) {
+    try { localStorage.removeItem(KEY); } catch (e) { /* egal */ }
+    restored = false; protokollUebernehmen(); render(true);
+    msg(`Gespeichert als <b>${name}</b>${dl ? ' (im Download-Ordner)' : ''}.<br>Für die finale Version in Claude Code sagen: <b>„/slides:final ${name}“</b>`);
+  }
+  panel.querySelector('[data-a="save"]').addEventListener('click', save);
+  const nameFeld = $('[data-a="name"]'); nameFeld.value = nameGet();
+  nameFeld.addEventListener('focus', () => { nameFeld.value = nameGet(); });
+  nameFeld.addEventListener('input', () => nameSet(nameFeld.value.trim()));
+  $('[data-a="log"]').addEventListener('click', () => { zeigeLog = !zeigeLog; render(true); });
+  const logLaden = () => {
+    try { const n = document.getElementById('ss-aenderungen'); if (n) logAlt = JSON.parse(n.textContent || '[]') || []; } catch (e) { logAlt = []; }
+    logKnopf();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', logLaden); else logLaden();
+  window.SlideStudioEditor = { html: buildHTML, open };   // für Tests und Automatisierung
+  panel.querySelector('[data-a="reset"]').addEventListener('click', () => {
+    if (!dirty() || !confirm('Alle ungespeicherten Änderungen verwerfen?')) return;
+    surfaces.forEach(s => { s.items.forEach(it => { it.node.nodeValue = it.orig; }); s.blocks.forEach(b => { if (b.style) b.style.fontSize = ''; }); });
+    vars.forEach(v => applyVar(v, varOrig[v]));
+    state = { t: {}, fs: {}, v: {} }; baseCache.clear(); restored = false; persist(); render(true); msg('Änderungen verworfen.');
+  });
+  addEventListener('beforeunload', e => { if (dirty()) { persist(); } });
+})();
+</script>
+<!-- SLIDE-STUDIO-EDITOR:END -->
+<!-- SLIDE-STUDIO-WORKSHOP:BEGIN · Workshop-Modus: Notizen, Entscheidungen, To-dos und offene Fragen live im Termin mitschreiben. Taste W. -->
+<!--
+  Workshop-Modus von Slide Studio (Mitschrift und Zusammenarbeit im Termin).
+  - Panel rechts (Taste W oder Reiter „Workshop“): Notiz · Entscheidung · To-do (Wer, Bis) · Offene Frage, je Folie als Agendapunkt.
+  - Termine (optional, unten in ws-config): Folien mit data-termin="<id>" gehören zu diesem Termin. Start/Ende je Termin.
+    Ohne Termine ist das ganze Deck ein Termin.
+  - Auf den Folien (optional):
+      Eingabefeld, das als Eintrag mitläuft:  <textarea data-ws-feld="ziele" data-ws-label="Ziele" data-ws-typ="Notiz"></textarea>
+      Auswahl-Knopf (z. B. Go/No-Go):         <button data-ws-feld="gng" data-ws-wert="Go" data-ws-typ="Entscheidung" data-ws-text="Go für den Piloten">Go</button>
+      Entscheidung mit Optionen:               <div data-ws-entscheidung="pilot" data-ws-frage="Pilot im ersten Quartal starten?"
+                                                    data-ws-optionen="Go|No-Go|Verschieben" data-ws-begruendung="pflicht" data-no-edit></div>
+      Offene Entscheidungen zählen:            <span data-ws-offen></span>
+      Wert an anderer Stelle anzeigen:         <span data-ws-anzeige="ziele" data-ws-leer="noch offen"></span>
+      Live-Liste:                              <ol data-ws-liste="Entscheidung" data-no-edit></ol>   (To-do · Offene Frage · Notiz)
+      Anzahl:                                  <span data-ws-anzahl="To-do"></span>
+      Zeitplan mit Jetzt-Markierung:           <div data-ws-zeitplan data-no-edit></div>
+    Listen und Anzahlen zeigen den Termin der eigenen Folie, data-ws-termin="*" zeigt alle, data-ws-agenda="<Folientitel>" nur einen Agendapunkt.
+  - Gespeichert wird automatisch im Browser. „HTML speichern“ schreibt eine neue Datei, in der alle Einträge stecken (#ws-data).
+  - Jeder Eintrag trägt den Namen der schreibenden Person; Änderungen, Löschungen und Entscheidungen stehen im Änderungsprotokoll.
+  - ?jetzt=2026-11-04T13:45 in der Adresse simuliert eine Uhrzeit (zum Ausprobieren des Zeitplans).
+  - Steht hinter dem Folien-Markup und VOR den übrigen Scripten (scripts/workshop_einbauen.sh sorgt dafür).
+-->
+<script type="application/json" id="ws-config">
+{
+  "titel": "Workshop Schadenprozess 2027",
+  "id": "beispiel-workshop-schadenprozess",
+  "termine": {
+    "t1": { "titel": "Ausgangslage und Ziele", "datum": "2026-11-17", "von": "09:30", "bis": "11:00" },
+    "t2": { "titel": "Lösungsideen bewerten", "datum": "2026-11-17", "von": "13:00", "bis": "15:00" },
+    "t3": { "titel": "Entscheidung und nächste Schritte", "datum": "2026-11-18", "von": "09:30", "bis": "11:00" }
+  },
+  "personen": ["Muster Moderatorin", "Anna Beispiel", "Ben Muster", "Clara Probe"],
+  "startHinweis": "Aufzeichnung gleichzeitig starten, falls vereinbart"
+}
+</script>
+<script id="ss-workshop">
+(() => {
+  'use strict';
+  const SCRIPT = document.currentScript;
+  const PRISTINE = document.documentElement.cloneNode(true);
+  let cfg = {};
+  try { cfg = JSON.parse((document.getElementById('ws-config') || {}).textContent || '{}') || {}; } catch (e) { cfg = {}; }
+  const TERMINE = cfg.termine && typeof cfg.termine === 'object' ? cfg.termine : {};
+  const HAS_T = Object.keys(TERMINE).length > 0;
+  const ALLE = 'ws';
+  const TITEL = cfg.titel && !/^\[/.test(cfg.titel) ? cfg.titel : (document.title || 'Workshop').split(/ [—–|·] /)[0];
+  const THEMA = (decodeURIComponent(location.pathname.split('/').pop() || 'workshop').replace(/\.html?$/i, '')
+    .replace(/__\d{4}-\d{2}-\d{2}_\d{4}.*$/, '').replace(/( \(\d+\))+$/, '')) || 'workshop';
+  const KEY = 'ss-workshop:' + (cfg.id && !/^\[/.test(cfg.id) ? cfg.id : THEMA);
+  const UIKEY = KEY + ':ui';
+  const TYPES = ['Notiz', 'Entscheidung', 'To-do', 'Offene Frage'];
+  const TCLS = { 'Notiz': 'n', 'Entscheidung': 'e', 'To-do': 't', 'Offene Frage': 'q' };
+  const WTAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const pad = n => String(n).padStart(2, '0');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'workshop';
+
+  // Uhrzeit: ?jetzt=2026-11-04T13:45 simuliert einen Zeitpunkt
+  let offset = 0;
+  try { const q = new URLSearchParams(location.search).get('jetzt'); if (q && !isNaN(new Date(q))) offset = new Date(q) - new Date(); } catch (e) { /* egal */ }
+  const now = () => new Date(Date.now() + offset);
+  const hms = d => pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const dmy = s => { const [y, m, d] = String(s).split('-'); return d && m ? d + '.' + m + '.' + y : s; };
+  const tStart = id => TERMINE[id] && TERMINE[id].datum && TERMINE[id].von ? new Date(TERMINE[id].datum + 'T' + TERMINE[id].von + ':00') : null;
+  const tEnde = id => TERMINE[id] && TERMINE[id].datum && TERMINE[id].bis ? new Date(TERMINE[id].datum + 'T' + TERMINE[id].bis + ':00') : null;
+
+  // ---------------------------------------------------------------- Folien
+  const slides = (() => {
+    const s = $$('.slide, .page').filter(x => !x.parentElement || !x.parentElement.closest('.slide, .page'));
+    return s.length ? s : [document.body];
+  })();
+  const terminOf = el => (el && el.dataset && el.dataset.termin) || (HAS_T ? '' : ALLE);
+  const agendaOf = el => {
+    if (!el) return '';
+    const h = el.dataset && el.dataset.title || ((el.querySelector('h1,h2') || {}).textContent || '');
+    return h.replace(/\s+/g, ' ').trim().slice(0, 70) || 'Folie ' + (slides.indexOf(el) + 1);
+  };
+  const slidesOf = t => slides.filter(s => terminOf(s) === t);
+  const tTitel = t => (TERMINE[t] && TERMINE[t].titel) || TITEL;
+  const tIds = () => (HAS_T ? Object.keys(TERMINE) : [ALLE]);
+  function currentIndex() {
+    const api = window.SlideStudioDeck;
+    if (api && typeof api.current === 'function') return Math.max(0, Math.min(slides.length - 1, api.current()));
+    let best = 0, area = -1;
+    slides.forEach((s, i) => {
+      const cs = getComputedStyle(s);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return;
+      const r = s.getBoundingClientRect();
+      const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+      if (w * h > area) { area = w * h; best = i; }
+    });
+    const act = slides.findIndex(s => s.classList.contains('is-active') || s.classList.contains('active'));
+    return act >= 0 && area <= 0 ? act : best;
+  }
+  function goSlide(i) {
+    if (i < 0 || i >= slides.length) return;
+    const api = window.SlideStudioDeck;
+    if (api && typeof api.go === 'function') { api.go(i); return; }
+    try { location.hash = '#' + (i + 1); } catch (e) { /* egal */ }
+    slides[i].scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  const goTermin = t => { const s = slidesOf(t)[0]; if (s) goSlide(slides.indexOf(s)); };
+  let cur = currentIndex();
+  const curSlide = () => slides[cur];
+  const curTermin = () => terminOf(curSlide());
+
+  // ---------------------------------------------------------------- Zustand
+  const blank = () => ({ entries: [], termine: {}, fields: {}, entscheidungen: {}, log: [] });
+  let S = blank(), dataNode = null;
+  function merge(a, b) {
+    const out = blank(), byId = new Map();
+    [...(a.entries || []), ...(b.entries || [])].forEach(e => { const o = byId.get(e.id); if (!o || (e.mod || 0) > (o.mod || 0)) byId.set(e.id, e); });
+    out.entries = [...byId.values()].sort((x, y) => (x.ts || 0) - (y.ts || 0));
+    [a, b].forEach(src => ['termine', 'fields', 'entscheidungen'].forEach(k => Object.entries(src[k] || {}).forEach(([id, v]) => {
+      const o = out[k][id]; if (!o || (v.mod || 0) > (o.mod || 0)) out[k][id] = v;
+    })));
+    const logIds = new Set();
+    out.log = [...(a.log || []), ...(b.log || [])].filter(e => !logIds.has(e.id) && logIds.add(e.id)).sort((x, y) => String(x.zeit).localeCompare(String(y.zeit)));
+    return out;
+  }
+  const json = () => JSON.stringify(S).replace(/</g, '\\u003c');
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* privat */ }
+    if (dataNode) dataNode.textContent = json();
+  }
+  const live = t => S.entries.filter(e => !e.del && (!t || t === '*' || e.termin === t));
+  // Name der schreibenden Person (gemeinsam mit dem Bearbeiten-Modus) und Änderungsprotokoll
+  const NAMEKEY = 'ss-name';
+  const nameGet = () => { try { return localStorage.getItem(NAMEKEY) || ''; } catch (e) { return ''; } };
+  const nameSet = v => { try { localStorage.setItem(NAMEKEY, v); } catch (e) { /* egal */ } };
+  const logAdd = (aktion, ziel, detail) => S.log.push({ id: uid(), zeit: new Date(Date.now() + offset).toISOString(), wer: nameGet(), aktion, ziel, detail: detail || '' });
+  // Entscheidungen mit Optionen (Bausteine data-ws-entscheidung auf den Folien)
+  const DEFS = {};
+  const offeneEntscheidungen = t => Object.keys(DEFS).filter(id => { const d = S.entscheidungen[id]; return (!d || !d.wahl) && (!t || t === '*' || DEFS[id].termin === t); });
+
+  // ---------------------------------------------------------------- Aussehen (wird zur Laufzeit eingesetzt)
+  const CSS = `
+  html{--ws-w:min(400px,92vw)}
+  .ws-ui{all:initial;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#EDEEF0;box-sizing:border-box}
+  .ws-ui *{box-sizing:border-box;font:inherit;color:inherit;margin:0;padding:0}
+  .ws-tab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147482990;cursor:pointer;writing-mode:vertical-rl;padding:16px 9px;
+    border-radius:10px 0 0 10px;background:#464F65;border:1px solid rgba(255,255,255,.18);border-right:0;font-weight:700;font-size:12px;letter-spacing:.14em;
+    text-transform:uppercase;box-shadow:-8px 0 30px rgba(0,0,0,.35);opacity:.88;transition:background .2s,opacity .2s}
+  .ws-tab:hover{background:#5B6783;opacity:1}
+  html.ws-open .ws-tab,html.ss-open .ws-tab{opacity:0;pointer-events:none}
+  html.ws-open .ss-tab{opacity:0;pointer-events:none}
+  html.ws-open body{transform:translateZ(0);width:calc(100% - var(--ws-w))!important;min-height:100vh}
+  .ws-panel{position:fixed;top:0;right:0;bottom:0;width:var(--ws-w);z-index:2147482991;display:flex;flex-direction:column;background:#0C0C0D;
+    border-left:1px solid rgba(255,255,255,.12);box-shadow:-24px 0 70px rgba(0,0,0,.55);transform:translateX(102%);transition:transform .3s ease}
+  html.ws-open .ws-panel{transform:none}
+  .ws-h{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 10px}
+  .ws-ttl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .ws-k{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#C8CBD0}
+  .ws-term{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+  .ws-x{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#AAACB0;font-size:18px;line-height:1;cursor:pointer}
+  .ws-jetzt{margin:0 16px 8px;display:none;width:calc(100% - 32px);text-align:left;border:0;border-radius:10px;padding:8px 11px;background:rgba(255,255,255,.05);
+    font-size:12.5px;color:#CACBCF;cursor:pointer;align-items:center;gap:8px}
+  .ws-jetzt.ws-an{display:flex}
+  .ws-jetzt i{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#8B8D91}
+  .ws-jetzt.ws-live i{background:#627092;animation:ws-puls 1.8s infinite}
+  .ws-jetzt.ws-live{color:#FFFFFF}
+  .ws-run{margin:0 16px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05)}
+  .ws-run[hidden]{display:none}
+  .ws-times{display:flex;gap:16px;font-size:12.5px;color:#AAACB0}
+  .ws-times b{color:#FFFFFF;font-weight:700;font-variant-numeric:tabular-nums;margin-left:4px}
+  .ws-runbtns{margin-top:8px;display:flex;gap:8px}
+  .ws-hint{margin-top:8px;font-size:12px;color:#CACBCF}
+  .ws-hint[hidden]{display:none}
+  .ws-b{flex:1;border:0;border-radius:9px;padding:8px 11px;font-size:13px;font-weight:700;background:rgba(255,255,255,.09);color:#FFFFFF;cursor:pointer;white-space:nowrap}
+  .ws-b:hover{background:rgba(255,255,255,.15)}
+  .ws-b:disabled{opacity:.38;cursor:default}
+  .ws-b.ws-go{background:#4D5974}
+  .ws-b.ws-pri{background:linear-gradient(135deg,#464F65,#6F7C9B)}
+  .ws-b.ws-ghost{background:transparent;color:#AAACB0;flex:0 0 auto}
+  .ws-form{margin:10px 16px 0;padding:11px;border-radius:12px;background:rgba(255,255,255,.05);display:flex;flex-direction:column;gap:8px}
+  .ws-form.ws-aus{opacity:.45;pointer-events:none}
+  .ws-seg{display:flex;gap:3px;padding:3px;border-radius:9px;background:rgba(0,0,0,.45)}
+  .ws-seg button{flex:1 1 auto;border:0;background:transparent;border-radius:7px;padding:6px 7px;font-size:12.5px;font-weight:700;color:#AAACB0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+  .ws-seg button.ws-on{background:rgba(255,255,255,.12);color:#FFFFFF}
+  .ws-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c)}
+  .ws-c-n{--c:#CACBCE}.ws-c-e{--c:#46D6A6}.ws-c-t{--c:#DFE0E2}.ws-c-q{--c:#BAC1D1}
+  .ws-form textarea,.ws-form input,.ws-form select{display:block;width:100%;font-size:15px;color:#FFFFFF;background:#070707;border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:9px 11px;outline:none;resize:none;line-height:1.4}
+  .ws-form textarea:focus,.ws-form input:focus,.ws-form select:focus{border-color:#C8CBD0}
+  .ws-todo{display:grid;grid-template-columns:1fr 140px;gap:8px}
+  .ws-todo[hidden],.ws-agrow[hidden]{display:none}
+  .ws-agrow{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:12px;color:#AAACB0}
+  .ws-act{display:flex;align-items:center;gap:8px}
+  .ws-ctx{flex:1;min-width:0;font-size:11.5px;color:#AAACB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ws-act .ws-pri{flex:0 0 auto}
+  .ws-list{flex:1;min-height:0;overflow:auto;padding:4px 16px 12px}
+  .ws-leer{margin-top:14px;color:#8B8D91;font-size:13px;line-height:1.5}
+  .ws-grp{margin-top:12px}
+  .ws-grp-h{position:sticky;top:0;z-index:1;font-size:12px;font-weight:700;color:#AAACB0;padding:6px 0;background:#0C0C0D;display:flex;gap:6px;align-items:center}
+  .ws-grp.ws-cur .ws-grp-h{color:#FFFFFF}
+  .ws-grp.ws-cur .ws-grp-h::before{content:"";width:6px;height:6px;border-radius:50%;background:#C8CBD0}
+  .ws-e{position:relative;display:grid;grid-template-columns:auto 1fr;gap:2px 9px;padding:8px 10px 8px 11px;border-radius:10px;margin-top:5px;background:rgba(255,255,255,.04);border-left:3px solid var(--c)}
+  .ws-e.ws-neu{animation:ws-pop .45s ease}
+  .ws-e.ws-edit{box-shadow:0 0 0 2px #C8CBD0}
+  .ws-e-time{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:#8B8D91;padding-top:2px}
+  .ws-e-type{font-size:11.5px;font-weight:700;color:var(--c);padding-top:1px}
+  .ws-e-txt{grid-column:1 / -1;font-size:15px;line-height:1.42;color:#FFFFFF;white-space:pre-wrap;word-break:break-word}
+  .ws-e-meta{grid-column:1 / -1;font-size:12.5px;color:#CACBCF}
+  .ws-e-tools{position:absolute;top:5px;right:5px;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+  .ws-e:hover .ws-e-tools,.ws-e:focus-within .ws-e-tools{opacity:1}
+  .ws-e-tools button{border:0;background:rgba(255,255,255,.1);color:#CACBCF;border-radius:6px;font-size:11px;font-weight:700;padding:3px 7px;cursor:pointer}
+  .ws-sum{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .ws-sum button{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;background:rgba(255,255,255,.05);color:#FFFFFF;border-radius:10px;padding:9px 11px;font-size:13px;font-weight:700;cursor:pointer;text-align:left}
+  .ws-sum button:hover{background:rgba(255,255,255,.1)}
+  .ws-sum span{color:#AAACB0;font-weight:500;font-size:12px;white-space:nowrap}
+  .ws-f{padding:11px 16px 14px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:7px}
+  .ws-frow{display:flex;gap:8px}
+  .ws-frow.ws-klein{justify-content:space-between}
+  .ws-lnk{border:0;background:none;color:#AAACB0;font-size:12px;cursor:pointer}
+  .ws-lnk:hover{color:#C8CBD0}
+  .ws-msg{font-size:12px;color:#AAACB0;min-height:1.2em}
+  .ws-name{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#AAACB0}
+  .ws-name input{flex:1;min-width:0;font-size:13px;color:#FFFFFF;background:#070707;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:6px 9px;outline:none}
+  .ws-name input:focus{border-color:#C8CBD0}
+  .ws-offen-box{margin-top:12px;padding:10px 11px;border-radius:10px;background:rgba(223,224,226,.08);border:1px solid rgba(223,224,226,.35);display:flex;flex-direction:column;gap:5px}
+  .ws-offen-box b{font-size:12.5px;color:#DFE0E2}
+  .ws-offen-box button{border:0;background:none;color:#FFFFFF;text-align:left;font-size:13px;cursor:pointer;padding:2px 0}
+  .ws-offen-box button::before{content:"→ ";color:#DFE0E2}
+  .ws-log{margin-top:6px;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.04);font-size:13px;display:flex;flex-direction:column;gap:2px}
+  .ws-msg b{color:#FFFFFF}
+  @keyframes ws-pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @keyframes ws-puls{50%{opacity:.35}}
+  @media print{.ws-ui{display:none!important}html.ws-open body{transform:none;width:auto!important}}
+  /* Bausteine auf den Folien: bewusst schwache Spezifität, das Folien-CSS darf alles überschreiben */
+  :where([data-ws-liste]){list-style:none;margin:0;padding:0;counter-reset:ws;--ws-fs:1em}
+  :where([data-ws-liste][data-dichte="2"]){--ws-fs:.86em}
+  :where([data-ws-liste][data-dichte="3"]){--ws-fs:.76em;columns:2;column-gap:1.6em}
+  :where([data-ws-liste]>li){counter-increment:ws;display:grid;grid-template-columns:1.8em minmax(0,1fr);gap:.1em .3em;font-size:var(--ws-fs);line-height:1.35;padding:.45em 0;border-top:1px solid rgba(127,127,127,.25);break-inside:avoid;animation:ws-pop .45s ease}
+  :where([data-ws-liste]>li:first-child){border-top:0}
+  :where([data-ws-liste]>li)::before{content:counter(ws);opacity:.5;font-variant-numeric:tabular-nums;font-weight:700}
+  :where([data-ws-liste]>li .ws-li-m){grid-column:2;font-size:.82em;opacity:.75}
+  :where([data-ws-liste]>li.ws-li-leer){display:block;opacity:.5;border:0;animation:none}
+  :where([data-ws-liste]>li.ws-li-leer)::before{content:none}
+  :where(textarea[data-ws-feld],input[data-ws-feld]){display:block;width:100%;font:inherit;color:inherit;background:rgba(0,0,0,.22);border:1px solid rgba(127,127,127,.35);border-radius:.6em;padding:.55em .75em;outline:none;resize:none}
+  :where(textarea[data-ws-feld]:focus,input[data-ws-feld]:focus){border-color:currentColor}
+  :where(button[data-ws-feld]){font:inherit;color:inherit;cursor:pointer;border:1px solid rgba(127,127,127,.45);background:transparent;border-radius:999px;padding:.5em 1.4em}
+  :where(button[data-ws-feld].ws-gewaehlt){background:rgba(127,127,127,.32);border-color:currentColor;font-weight:700}
+  :where([data-ws-anzeige].ws-offen){opacity:.55}
+  :where([data-ws-entscheidung]){display:flex;flex-direction:column;gap:.7em}
+  :where(.ws-ent-opt){display:flex;flex-wrap:wrap;gap:.5em}
+  :where(.ws-ent-opt button){font:inherit;color:inherit;cursor:pointer;border:1px solid rgba(127,127,127,.45);background:transparent;border-radius:999px;padding:.5em 1.3em}
+  :where(.ws-ent-opt button.ws-gewaehlt){background:rgba(127,127,127,.32);border-color:currentColor;font-weight:700}
+  :where(.ws-ent-opt button.ws-vorgemerkt){border-color:currentColor;border-style:dashed;font-weight:700}
+  :where(.ws-ent-beg){display:block;width:100%;font:inherit;font-size:.85em;color:inherit;background:rgba(0,0,0,.22);border:1px solid rgba(127,127,127,.35);border-radius:.6em;padding:.55em .75em;outline:none;resize:none}
+  :where(.ws-ent-act){display:flex;align-items:center;gap:.8em;flex-wrap:wrap}
+  :where(.ws-ent-ok){font:inherit;font-size:.85em;font-weight:700;color:inherit;cursor:pointer;border:1px solid currentColor;background:transparent;border-radius:.6em;padding:.45em 1em}
+  :where(.ws-ent-status){font-size:.8em;opacity:.75}
+  :where(.ws-ent-status.ws-fehler){color:#9DA7BE;opacity:1}
+  :where(.ws-ent-reset){font:inherit;font-size:.75em;color:inherit;opacity:.6;background:none;border:0;cursor:pointer;text-decoration:underline}
+  :where([data-ws-zeitplan]){display:flex;flex-direction:column;gap:.5em}
+  :where(.ws-zp-tag){font-size:.78em;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.65;margin-top:.5em}
+  :where(.ws-zp-t){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.3em .8em;align-items:center;text-align:left;font:inherit;color:inherit;cursor:pointer;
+    background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.22);border-radius:.7em;padding:.6em .9em}
+  :where(.ws-zp-t:hover){border-color:rgba(127,127,127,.5)}
+  :where(.ws-zp-zeit){font-variant-numeric:tabular-nums;opacity:.75}
+  :where(.ws-zp-titel){font-weight:700;min-width:0;overflow-wrap:anywhere}
+  :where(.ws-zp-info){font-size:.8em;opacity:.7;text-align:right}
+  :where(.ws-zp-t.ws-zp-live){border-color:#627092;box-shadow:0 0 0 1px #627092}
+  :where(.ws-zp-t.ws-zp-live) .ws-zp-info{opacity:1;color:#9DA7BE;font-weight:700}
+  :where(.ws-zp-t.ws-zp-fertig){opacity:.6}
+  `;
+
+  // ---------------------------------------------------------------- Panel
+  const style = document.createElement('style');
+  style.id = 'ws-style'; style.className = 'ws-ui'; style.textContent = CSS;
+  document.head.appendChild(style);
+  const tab = document.createElement('div');
+  tab.className = 'ws-ui ws-tab'; tab.textContent = 'Workshop'; tab.title = 'Workshop-Modus (Taste W)';
+  const panel = document.createElement('aside');
+  panel.className = 'ws-ui ws-panel'; panel.setAttribute('aria-label', 'Workshop-Modus');
+  const personen = Array.isArray(cfg.personen) ? cfg.personen : [];
+  panel.innerHTML = `
+    <div class="ws-h"><div class="ws-ttl"><span class="ws-k">Workshop-Modus</span><span class="ws-term"></span></div>
+      <button class="ws-x" type="button" title="Schließen (W)" aria-label="Schließen">×</button></div>
+    <button type="button" class="ws-jetzt"><i></i><span></span></button>
+    <div class="ws-run">
+      <div class="ws-times"><span>Start <b data-r="start">–</b></span><span>Ende <b data-r="end">–</b></span></div>
+      <div class="ws-runbtns"><button type="button" class="ws-b ws-go" data-a="start">Termin starten</button><button type="button" class="ws-b" data-a="end" disabled>Termin beenden</button></div>
+      <p class="ws-hint" hidden></p>
+    </div>
+    <form class="ws-form" autocomplete="off">
+      <div class="ws-seg" role="group" aria-label="Eintragstyp">${TYPES.map((t, i) => `<button type="button" data-type="${t}" title="Taste ${i + 1}"><i class="ws-dot ws-c-${TCLS[t]}"></i>${t === 'Offene Frage' ? 'Frage' : t}</button>`).join('')}</div>
+      <textarea rows="2" data-r="txt"></textarea>
+      <div class="ws-todo" hidden><input data-r="wer" list="ws-personen" placeholder="Wer"><input data-r="bis" type="date" title="Bis wann"></div>
+      <div class="ws-agrow" hidden><label>Agendapunkt</label><select data-r="ag"></select></div>
+      <div class="ws-act"><span class="ws-ctx"></span><button type="button" class="ws-b ws-ghost" data-a="cancel" hidden>Abbrechen</button><button type="submit" class="ws-b ws-pri" data-a="submit">Hinzufügen</button></div>
+      <datalist id="ws-personen">${personen.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
+    </form>
+    <div class="ws-list"></div>
+    <div class="ws-f">
+      <button type="button" class="ws-b ws-pri" data-a="save">HTML speichern (mit allen Einträgen)</button>
+      <div class="ws-frow"><button type="button" class="ws-b" data-a="md">Markdown · Termin</button><button type="button" class="ws-b" data-a="md-all">Markdown · alle</button></div>
+      <div class="ws-frow ws-klein"><button type="button" class="ws-lnk" data-a="json-out">Sicherung (JSON) exportieren</button><button type="button" class="ws-lnk" data-a="json-in">importieren</button><input type="file" accept="application/json,.json" hidden></div>
+      <label class="ws-name">Ihr Name <input type="text" data-r="name" placeholder="steht an jedem Eintrag (optional)"></label>
+      <button type="button" class="ws-lnk" data-a="log"></button>
+      <div class="ws-msg" aria-live="polite"></div>
+    </div>`;
+  document.documentElement.append(tab, panel);
+  // Mit Bearbeiten-Modus: Reiter direkt unter dessen Reiter setzen
+  const tabPlatz = () => {
+    const ed = document.querySelector('.ss-tab'); if (!ed) return;
+    const r = ed.getBoundingClientRect(); if (!r.height) return;
+    tab.style.top = (r.bottom + 10) + 'px'; tab.style.transform = 'none';
+  };
+  requestAnimationFrame(tabPlatz); addEventListener('resize', tabPlatz);
+  const P = s => panel.querySelector(s);
+  const form = P('.ws-form'), txt = P('[data-r="txt"]'), wer = P('[data-r="wer"]'), bis = P('[data-r="bis"]'), agSel = P('[data-r="ag"]');
+  ['keydown', 'keyup', 'keypress', 'click', 'pointerdown', 'wheel', 'touchstart', 'touchend'].forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
+  ['click', 'pointerdown'].forEach(ev => tab.addEventListener(ev, e => e.stopPropagation()));
+
+  let type = 'Notiz', editId = null, lastAdded = null, msgT;
+  const msg = h => { P('.ws-msg').innerHTML = h; clearTimeout(msgT); msgT = setTimeout(() => { P('.ws-msg').innerHTML = ''; }, 9000); };
+  const isOpen = () => document.documentElement.classList.contains('ws-open');
+  function setType(t) {
+    type = t;
+    panel.querySelectorAll('.ws-seg button').forEach(b => b.classList.toggle('ws-on', b.dataset.type === t));
+    P('.ws-todo').hidden = t !== 'To-do';
+    txt.placeholder = { 'Notiz': 'Notiz erfassen', 'Entscheidung': 'Entscheidung festhalten', 'To-do': 'Was ist zu tun?', 'Offene Frage': 'Offene Frage notieren' }[t] + ' · Enter speichert';
+  }
+  function open(on) {
+    if (on && document.documentElement.classList.contains('ss-open') && window.SlideStudioEditor) window.SlideStudioEditor.open(false);
+    document.documentElement.classList.toggle('ws-open', on);
+    try { localStorage.setItem(UIKEY, on ? '1' : '0'); } catch (e) { /* egal */ }
+    if (on) { cur = currentIndex(); renderNotes(); if (curTermin()) txt.focus({ preventScroll: true }); }
+    else if (panel.contains(document.activeElement)) document.activeElement.blur();
+  }
+  function stopEdit() {
+    editId = null; form.reset(); setType(type);
+    P('[data-a="submit"]').textContent = 'Hinzufügen';
+    P('[data-a="cancel"]').hidden = true; P('.ws-agrow').hidden = true;
+    renderNotes();
+  }
+  function startEdit(id) {
+    const e = S.entries.find(x => x.id === id); if (!e) return;
+    editId = id; setType(e.type);
+    txt.value = e.text; wer.value = e.wer || ''; bis.value = e.bis || '';
+    agSel.innerHTML = [...new Set(slidesOf(e.termin).map(agendaOf).concat(e.agenda))].map(a => `<option${a === e.agenda ? ' selected' : ''}>${esc(a)}</option>`).join('');
+    P('.ws-agrow').hidden = false;
+    P('[data-a="submit"]').textContent = 'Aktualisieren';
+    P('[data-a="cancel"]').hidden = false;
+    renderNotes(); txt.focus();
+  }
+  form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const text = txt.value.trim(); if (!text) { txt.focus(); return; }
+    const ts = Date.now();
+    const extra = { wer: type === 'To-do' ? wer.value.trim() : '', bis: type === 'To-do' ? bis.value : '' };
+    if (editId) {
+      const e = S.entries.find(x => x.id === editId);
+      if (e) {
+        const vorher = e.type + ': ' + e.text + (e.wer || e.bis ? ' (' + [e.wer, e.bis && dmy(e.bis)].filter(Boolean).join(', ') + ')' : '');
+        Object.assign(e, { type, text, ...extra, agenda: agSel.value || e.agenda, mod: ts });
+        logAdd('Eintrag geändert', e.agenda, '„' + vorher + '“ → „' + type + ': ' + text + (extra.wer || extra.bis ? ' (' + [extra.wer, extra.bis && dmy(extra.bis)].filter(Boolean).join(', ') + ')' : '') + '“');
+      }
+      persist(); stopEdit(); renderAll(); msg('Eintrag aktualisiert.');
+      return;
+    }
+    const t = curTermin(); if (!t) return;
+    const e = { id: uid(), termin: t, agenda: agendaOf(curSlide()), type, text, ...extra, autor: nameGet(), time: hms(now()), ts, mod: ts };
+    S.entries.push(e); lastAdded = e.id;
+    persist();
+    txt.value = ''; wer.value = ''; bis.value = '';
+    renderAll(); txt.focus();
+  });
+  txt.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+  [wer, bis].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); form.requestSubmit(); } }));
+  panel.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { if (editId) stopEdit(); else if (e.target.closest('input,textarea,select')) e.target.blur(); else open(false); e.preventDefault(); }
+    else if (e.altKey && /^Digit[1-4]$/.test(e.code)) { e.preventDefault(); setType(TYPES[+e.code.slice(-1) - 1]); txt.focus(); }
+    else if (/^[1-4]$/.test(e.key) && !e.target.closest('input,textarea,select')) { e.preventDefault(); setType(TYPES[+e.key - 1]); txt.focus(); }
+    else if ((e.key === 'w' || e.key === 'W') && !e.target.closest('input,textarea,select') && !e.metaKey && !e.ctrlKey) open(false);
+  });
+  P('[data-a="cancel"]').addEventListener('click', stopEdit);
+  panel.querySelectorAll('.ws-seg button').forEach(b => b.addEventListener('click', () => { setType(b.dataset.type); txt.focus(); }));
+  P('.ws-x').addEventListener('click', () => open(false));
+  tab.addEventListener('click', () => open(true));
+  P('.ws-jetzt').addEventListener('click', () => { const g = P('.ws-jetzt').dataset.go; if (g) goTermin(g); });
+  const nameFeld = P('[data-r="name"]'); nameFeld.value = nameGet();
+  nameFeld.addEventListener('focus', () => { nameFeld.value = nameGet(); });
+  nameFeld.addEventListener('input', () => nameSet(nameFeld.value.trim()));
+  P('[data-a="log"]').addEventListener('click', () => { zeigeLog = !zeigeLog; renderNotes(); });
+
+  P('.ws-list').addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.go) { goTermin(b.dataset.go); return; }
+    if (b.dataset.ent) { const el = $(`[data-ws-entscheidung="${b.dataset.ent}"]`), sl = el && el.closest('.slide, .page'); if (sl) goSlide(slides.indexOf(sl)); return; }
+    const box = b.closest('[data-id]'), id = box && box.dataset.id;
+    if (b.dataset.a === 'edit') startEdit(id);
+    else if (b.dataset.a === 'del') {
+      const e = S.entries.find(x => x.id === id); if (!e) return;
+      if (e.eid) { entscheidungZuruecksetzen(e.eid); return; }
+      if (!confirm('Eintrag löschen?\n\n' + e.text)) return;
+      e.del = true; e.mod = Date.now();
+      logAdd('Eintrag gelöscht', e.agenda, e.type + ': ' + e.text);
+      if (e.fid) S.fields[e.fid] = { v: '', mod: e.mod };
+      if (editId === id) stopEdit();
+      persist(); renderAll(); msg('Eintrag gelöscht.');
+    }
+  });
+
+  // Termin starten / beenden
+  P('[data-a="start"]').addEventListener('click', () => {
+    const t = curTermin(); if (!t) return;
+    const o = S.termine[t];
+    if (o && o.start && !confirm('Der Termin wurde bereits um ' + o.start + ' gestartet. Startzeit neu setzen?')) return;
+    S.termine[t] = { start: hms(now()), end: '', datum: ymd(now()), mod: Date.now() };
+    logAdd('Termin gestartet', tTitel(t), hms(now()).slice(0, 5));
+    persist(); renderAll(); msg('Termin gestartet.' + (cfg.startHinweis ? ' <b>' + esc(cfg.startHinweis) + '</b>' : ''));
+  });
+  P('[data-a="end"]').addEventListener('click', () => {
+    const t = curTermin(), o = S.termine[t]; if (!o || !o.start) return;
+    if (o.end && !confirm('Der Termin wurde bereits um ' + o.end + ' beendet. Endzeit neu setzen?')) return;
+    S.termine[t] = { ...o, end: hms(now()), mod: Date.now() };
+    logAdd('Termin beendet', tTitel(t), hms(now()).slice(0, 5));
+    persist(); renderAll(); msg('Termin beendet, Endzeit gespeichert.');
+  });
+
+  // ---------------------------------------------------------------- Felder auf den Folien
+  const fieldVal = (fid, el) => (fid in S.fields ? S.fields[fid].v : (el && el.dataset.wsStandard) || '');
+  function renderFields() {
+    $$('[data-ws-feld]').forEach(el => {
+      const fid = el.dataset.wsFeld, v = fieldVal(fid, el);
+      if (el.matches('input,textarea')) { if (document.activeElement !== el && el.value !== v) el.value = v; el.classList.toggle('ws-gefuellt', !!v); }
+      else { const on = v === el.dataset.wsWert; el.classList.toggle('ws-gewaehlt', on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    });
+    $$('[data-ws-anzeige]').forEach(el => {
+      const fid = el.dataset.wsAnzeige, src = $(`[data-ws-feld="${fid}"]`);
+      const v = fid in S.fields ? S.fields[fid].v : (src && src.dataset.wsStandard) || '';
+      el.textContent = v || el.dataset.wsLeer || '';
+      el.classList.toggle('ws-offen', !v);
+    });
+  }
+  function setField(el, v) {
+    const fid = el.dataset.wsFeld, slide = el.closest('.slide, .page') || slides[0];
+    if (v === fieldVal(fid, el)) return;
+    const ts = Date.now();
+    S.fields[fid] = { v, mod: ts };
+    const termin = terminOf(slide) || ALLE, agenda = agendaOf(slide);
+    const text = el.dataset.wsText && el.dataset.wsWert === v ? el.dataset.wsText : (el.dataset.wsLabel || fid) + ': ' + v;
+    const e = S.entries.find(x => x.fid === fid && !x.del);
+    if (!v) { if (e) { e.del = true; e.mod = ts; } }
+    else if (e) Object.assign(e, { text, agenda, termin, time: hms(now()), mod: ts });
+    else S.entries.push({ id: uid(), fid, termin, agenda, type: TYPES.includes(el.dataset.wsTyp) ? el.dataset.wsTyp : 'Notiz', text, wer: '', bis: '', autor: nameGet(), time: hms(now()), ts, mod: ts });
+    persist(); renderAll();
+  }
+  function initFields() {
+    $$('[data-ws-feld]').forEach(el => {
+      el.setAttribute('data-interactive', '');
+      ['keydown', 'click', 'pointerdown', 'touchstart', 'touchend', 'wheel'].forEach(ev => el.addEventListener(ev, e => { if (ev !== 'click' || el.matches('input,textarea')) e.stopPropagation(); }));
+      if (el.matches('input,textarea')) {
+        el.addEventListener('input', () => {
+          el.classList.toggle('ws-gefuellt', !!el.value.trim());
+          $$(`[data-ws-feld="${el.dataset.wsFeld}"]`).forEach(o => { if (o !== el && o.matches('input,textarea')) o.value = el.value; });
+        });
+        el.addEventListener('change', () => setField(el, el.value.trim()));
+        el.addEventListener('keydown', e => { if (e.key === 'Escape' || (e.key === 'Enter' && el.tagName === 'INPUT')) { e.preventDefault(); el.blur(); } });
+      } else {
+        el.addEventListener('click', e => { e.stopPropagation(); setField(el, fieldVal(el.dataset.wsFeld, el) === el.dataset.wsWert ? '' : el.dataset.wsWert); });
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------- Entscheidungen mit Optionen auf den Folien
+  function initEntscheidungen() {
+    $$('[data-ws-entscheidung]').forEach(el => {
+      const id = el.dataset.wsEntscheidung, slide = el.closest('.slide, .page') || slides[0];
+      const frage = el.dataset.wsFrage || ((slide.querySelector('h2,h1') || {}).textContent || id).replace(/\s+/g, ' ').trim();
+      const optionen = String(el.dataset.wsOptionen || 'Ja|Nein').split('|').map(o => o.trim()).filter(Boolean);
+      const pflicht = el.dataset.wsBegruendung === 'pflicht';
+      DEFS[id] = { frage, optionen, pflicht, termin: terminOf(slide) || ALLE, agenda: agendaOf(slide) };
+      const d = S.entscheidungen[id];
+      S.entscheidungen[id] = Object.assign({ wahl: '', begruendung: '', von: '', zeit: '', mod: 0 }, d || {}, { frage, optionen, termin: DEFS[id].termin, agenda: DEFS[id].agenda });
+      el.setAttribute('data-interactive', ''); el.setAttribute('data-no-edit', '');
+      el.innerHTML = `<div class="ws-ent-opt" role="group" aria-label="${esc(frage)}">${optionen.map(o => `<button type="button" data-wahl="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+        <textarea class="ws-ent-beg" rows="2" placeholder="Begründung${pflicht ? ' (Pflicht)' : ' (optional)'}"></textarea>
+        <div class="ws-ent-act"><button type="button" class="ws-ent-ok">Entscheidung festhalten</button><span class="ws-ent-status"></span><button type="button" class="ws-ent-reset" hidden>zurücksetzen</button></div>`;
+      ['keydown', 'click', 'pointerdown', 'touchstart', 'touchend', 'wheel'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
+      el.querySelectorAll('[data-wahl]').forEach(b => b.addEventListener('click', () => { el.dataset.wsVorgemerkt = b.dataset.wahl; renderEntscheidungen(); }));
+      el.querySelector('.ws-ent-ok').addEventListener('click', () => entscheidungFesthalten(id, el));
+      el.querySelector('.ws-ent-reset').addEventListener('click', () => entscheidungZuruecksetzen(id));
+    });
+  }
+  function entscheidungFesthalten(id, el) {
+    const D = DEFS[id], d = S.entscheidungen[id], st = el.querySelector('.ws-ent-status');
+    const wahl = el.dataset.wsVorgemerkt || d.wahl, beg = el.querySelector('.ws-ent-beg').value.trim();
+    if (!wahl) { st.textContent = 'Bitte eine Option wählen.'; st.classList.add('ws-fehler'); return; }
+    if (D.pflicht && beg.length < 3) { st.textContent = 'Bitte eine Begründung angeben.'; st.classList.add('ws-fehler'); el.querySelector('.ws-ent-beg').focus(); return; }
+    if (wahl === d.wahl && beg === d.begruendung) { st.textContent = 'Keine Änderung.'; return; }
+    const ts = Date.now(), alt = d.wahl;
+    Object.assign(d, { wahl, begruendung: beg, von: nameGet(), zeit: hms(now()), datum: ymd(now()), mod: ts });
+    delete el.dataset.wsVorgemerkt;
+    const text = D.frage + ' → ' + wahl;
+    const e = S.entries.find(x => x.eid === id && !x.del);
+    if (e) Object.assign(e, { text, begruendung: beg, autor: nameGet(), time: hms(now()), mod: ts });
+    else S.entries.push({ id: uid(), eid: id, termin: D.termin, agenda: D.agenda, type: 'Entscheidung', text, begruendung: beg, wer: '', bis: '', autor: nameGet(), time: hms(now()), ts, mod: ts });
+    logAdd(alt ? 'Entscheidung geändert' : 'Entscheidung festgehalten', D.frage, (alt ? '„' + alt + '“ → ' : '') + '„' + wahl + '“' + (beg ? ' · Begründung: ' + beg : ''));
+    if (el.contains(document.activeElement)) document.activeElement.blur();   // Tastenkürzel wieder frei
+    persist(); renderAll(); msg('Entscheidung festgehalten: <b>' + esc(wahl) + '</b>');
+  }
+  function entscheidungZuruecksetzen(id) {
+    const d = S.entscheidungen[id]; if (!d || !d.wahl) return;
+    if (!confirm('Entscheidung zurücksetzen?\n\n' + d.frage + ' → ' + d.wahl)) return;
+    const ts = Date.now(), alt = d.wahl;
+    Object.assign(d, { wahl: '', begruendung: '', von: '', zeit: '', mod: ts });
+    S.entries.filter(x => x.eid === id && !x.del).forEach(x => { x.del = true; x.mod = ts; });
+    logAdd('Entscheidung zurückgesetzt', d.frage, 'war „' + alt + '“');
+    persist(); renderAll(); msg('Entscheidung zurückgesetzt, sie ist wieder offen.');
+  }
+  function renderEntscheidungen() {
+    $$('[data-ws-entscheidung]').forEach(el => {
+      const id = el.dataset.wsEntscheidung, d = S.entscheidungen[id]; if (!d) return;
+      const vor = el.dataset.wsVorgemerkt || '';
+      el.classList.toggle('ws-entschieden', !!d.wahl);
+      el.querySelectorAll('[data-wahl]').forEach(b => {
+        b.classList.toggle('ws-gewaehlt', b.dataset.wahl === d.wahl && !vor);
+        b.classList.toggle('ws-vorgemerkt', b.dataset.wahl === vor);
+        b.setAttribute('aria-pressed', b.dataset.wahl === (vor || d.wahl) ? 'true' : 'false');
+      });
+      const ta = el.querySelector('.ws-ent-beg');
+      if (document.activeElement !== ta && !vor) ta.value = d.begruendung || '';
+      const st = el.querySelector('.ws-ent-status'); st.classList.remove('ws-fehler');
+      st.textContent = d.wahl ? 'Entschieden' + (d.von ? ' von ' + d.von : '') + (d.zeit ? ' um ' + d.zeit.slice(0, 5) : '') + (vor && vor !== d.wahl ? ' · neue Wahl noch nicht festgehalten' : '') : 'Offen';
+      el.querySelector('.ws-ent-ok').textContent = d.wahl ? 'Entscheidung ändern' : 'Entscheidung festhalten';
+      el.querySelector('.ws-ent-reset').hidden = !d.wahl;
+    });
+    $$('[data-ws-offen]').forEach(el => {
+      const own = el.closest('.slide, .page');
+      const n = offeneEntscheidungen(el.dataset.wsTermin || (own && own.dataset.termin) || '*').length;
+      el.textContent = String(n); el.classList.toggle('ws-keine', !n);
+    });
+  }
+
+  // ---------------------------------------------------------------- Live-Listen, Anzahlen, Zeitplan auf den Folien
+  function scope(el) {
+    const own = el.closest('.slide, .page');
+    const t = el.dataset.wsTermin || (own && own.dataset.termin) || '*';
+    const a = el.dataset.wsAgenda || '';
+    const kinds = String(el.dataset.wsListe || el.dataset.wsAnzahl || '').split('|').map(s => s.trim()).filter(Boolean);
+    return live(t).filter(e => (!kinds.length || kinds.includes(e.type)) && (!a || e.agenda === a));
+  }
+  function listHTML(items) {
+    if (!items.length) return '<li class="ws-li-leer">Noch nichts festgehalten.</li>';
+    return items.map(e => {
+      const meta = e.type === 'To-do' && (e.wer || e.bis) ? `<span class="ws-li-m">${e.wer ? '<b>' + esc(e.wer) + '</b>' : ''}${e.wer && e.bis ? ' · ' : ''}${e.bis ? 'bis ' + esc(dmy(e.bis)) : ''}</span>`
+        : e.begruendung ? `<span class="ws-li-m">Begründung: ${esc(e.begruendung)}</span>` : '';
+      return `<li><span>${esc(e.text)}</span>${meta}</li>`;
+    }).join('');
+  }
+  function renderSlides() {
+    $$('[data-ws-liste]').forEach(ol => {
+      const items = scope(ol), html = listHTML(items);
+      if (ol.dataset.wsSig !== html) { ol.innerHTML = html; ol.dataset.wsSig = html; }
+      ol.dataset.dichte = items.length > 12 ? 3 : items.length > 6 ? 2 : 1;
+    });
+    $$('[data-ws-anzahl]').forEach(el => { const n = scope(el).length; el.textContent = n ? String(n) : ''; });
+    renderZeitplan();
+  }
+  function renderZeitplan() {
+    const boxes = $$('[data-ws-zeitplan]'); if (!boxes.length || !HAS_T) return;
+    const n = now(), byDay = new Map();
+    Object.keys(TERMINE).forEach(id => { const d = TERMINE[id].datum || ''; if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(id); });
+    const html = [...byDay.entries()].map(([d, ids]) => {
+      const dt = d ? new Date(d + 'T12:00:00') : null;
+      const kopf = dt ? `<div class="ws-zp-tag">${WTAGE[dt.getDay()]} ${dmy(d)}</div>` : '';
+      return kopf + ids.map(id => {
+        const T = TERMINE[id], a = tStart(id), b = tEnde(id), o = S.termine[id] || {}, cnt = live(id).length;
+        const lauf = a && b && n >= a && n < b, fertig = !!o.end || (b && n >= b);
+        const info = lauf ? 'läuft · noch ' + Math.max(0, Math.round((b - n) / 60000)) + ' Min.' : (cnt ? cnt + ' Einträge' : '');
+        return `<button type="button" class="ws-zp-t${lauf ? ' ws-zp-live' : fertig ? ' ws-zp-fertig' : ''}" data-ws-go="${esc(id)}"><span class="ws-zp-zeit">${esc(T.von || '')}${T.bis ? '–' + esc(T.bis) : ''}</span><span class="ws-zp-titel">${esc(T.titel || id)}</span><span class="ws-zp-info">${esc(info)}</span></button>`;
+      }).join('');
+    }).join('');
+    boxes.forEach(b => { if (b.dataset.wsSig !== html) { b.innerHTML = html; b.dataset.wsSig = html; } });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-ws-go]');
+    if (!b) return;
+    e.stopPropagation(); e.preventDefault(); goTermin(b.dataset.wsGo);
+  }, true);
+
+  // ---------------------------------------------------------------- Liste im Panel
+  function entryHTML(e) {
+    const meta = e.type === 'To-do' ? `<span class="ws-e-meta">Wer: <b>${esc(e.wer || '–')}</b> · Bis: <b>${esc(e.bis ? dmy(e.bis) : '–')}</b></span>`
+      : e.begruendung ? `<span class="ws-e-meta">Begründung: ${esc(e.begruendung)}</span>` : '';
+    const tools = e.eid ? `<button type="button" data-ent="${esc(e.eid)}">Zur Folie</button><button type="button" data-a="del">Zurücksetzen</button>`
+      : '<button type="button" data-a="edit">Bearbeiten</button><button type="button" data-a="del">Löschen</button>';
+    return `<div class="ws-e ws-c-${TCLS[e.type] || 'n'}${e.id === lastAdded ? ' ws-neu' : ''}${e.id === editId ? ' ws-edit' : ''}" data-id="${e.id}">
+      <span class="ws-e-time">${esc((e.time || '').slice(0, 5))}${e.autor ? ' · ' + esc(e.autor) : ''}</span><span class="ws-e-type">${esc(e.type)}</span>
+      <span class="ws-e-txt">${esc(e.text)}</span>${meta}
+      <span class="ws-e-tools">${tools}</span></div>`;
+  }
+  function renderJetzt() {
+    const pill = P('.ws-jetzt');
+    const ids = Object.keys(TERMINE).filter(id => tStart(id) && tEnde(id));
+    if (!ids.length) { pill.classList.remove('ws-an'); return; }
+    const n = now(), lauf = ids.find(id => n >= tStart(id) && n < tEnde(id)), next = ids.filter(id => tStart(id) > n).sort((a, b) => tStart(a) - tStart(b))[0];
+    pill.classList.add('ws-an'); pill.classList.toggle('ws-live', !!lauf);
+    const sp = pill.querySelector('span');
+    if (lauf) { pill.dataset.go = lauf; sp.textContent = 'Jetzt · ' + tTitel(lauf) + ' · noch ' + Math.max(0, Math.round((tEnde(lauf) - n) / 60000)) + ' Min.'; }
+    else if (next) { const d = tStart(next); pill.dataset.go = next; sp.textContent = 'Als Nächstes · ' + tTitel(next) + ' · ' + WTAGE[d.getDay()] + ' ' + pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '. ' + TERMINE[next].von; }
+    else { delete pill.dataset.go; sp.textContent = 'Alle Termine sind vorbei'; }
+  }
+  let zeigeLog = false;
+  const zeitText = iso => { const d = new Date(iso); return isNaN(d) ? '' : pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '. ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  function offenBox(t) {
+    const ids = offeneEntscheidungen(t); if (!ids.length) return '';
+    return `<div class="ws-offen-box"><b>${ids.length === 1 ? 'Eine Entscheidung ist offen' : ids.length + ' Entscheidungen sind offen'}</b>${ids.map(id => `<button type="button" data-ent="${esc(id)}">${esc(DEFS[id].frage)}</button>`).join('')}</div>`;
+  }
+  function renderNotes() {
+    renderJetzt();
+    P('[data-a="log"]').textContent = zeigeLog ? '← zurück zur Mitschrift' : 'Änderungsprotokoll (' + S.log.length + ')';
+    if (!isOpen()) return;
+    const t = curTermin(), list = P('.ws-list');
+    if (zeigeLog) {
+      list.innerHTML = '<div class="ws-grp-h">Änderungsprotokoll</div>' + (S.log.length ? S.log.slice().reverse().map(l =>
+        `<div class="ws-log"><span class="ws-e-time">${esc(zeitText(l.zeit))}${l.wer ? ' · ' + esc(l.wer) : ''}</span><b>${esc(l.aktion)}</b> · ${esc(l.ziel)}<span class="ws-e-meta">${esc(l.detail)}</span></div>`).join('')
+        : '<p class="ws-leer">Noch keine Änderungen. Hier steht, wer wann Einträge geändert oder gelöscht, Entscheidungen festgehalten oder Termine gestartet hat.</p>');
+      return;
+    }
+    if (!t) {
+      P('.ws-term').textContent = TITEL;
+      P('.ws-run').hidden = true;
+      form.classList.add('ws-aus');
+      P('.ws-ctx').textContent = 'Zum Erfassen eine Folie eines Termins öffnen';
+      P('[data-a="md"]').disabled = true;
+      list.innerHTML = offenBox('*') + '<p class="ws-leer">Diese Folie gehört zu keinem Termin. Einträge werden je Termin und Agendapunkt gesammelt.</p><div class="ws-sum">' +
+        Object.entries(TERMINE).map(([id, T]) => {
+          const n = live(id).length, o = S.termine[id];
+          return `<button type="button" data-go="${esc(id)}">${esc(T.titel || id)}<span>${n ? n + ' Einträge' : 'leer'}${o && o.start ? ' · ' + o.start.slice(0, 5) : ''}</span></button>`;
+        }).join('') + '</div>';
+      return;
+    }
+    const o = S.termine[t] || {};
+    P('.ws-term').textContent = tTitel(t);
+    P('.ws-run').hidden = false;
+    P('[data-r="start"]').textContent = o.start ? o.start.slice(0, 5) : '–';
+    P('[data-r="end"]').textContent = o.end ? o.end.slice(0, 5) : '–';
+    const bs = P('[data-a="start"]');
+    bs.textContent = o.start ? 'Neu starten' : 'Termin starten'; bs.classList.toggle('ws-go', !o.start);
+    P('[data-a="end"]').disabled = !o.start;
+    const hint = P('.ws-hint'); hint.hidden = !cfg.startHinweis || !!o.start; hint.textContent = cfg.startHinweis || '';
+    form.classList.remove('ws-aus');
+    P('[data-a="md"]').disabled = false;
+    if (!editId) P('.ws-ctx').textContent = 'Agendapunkt: ' + agendaOf(curSlide());
+    const items = live(t);
+    if (!items.length) { list.innerHTML = offenBox(t) + '<p class="ws-leer">Noch keine Einträge. Typ wählen (Tasten 1 bis 4), schreiben, Enter.</p>'; return; }
+    const order = [...new Set(slidesOf(t).map(agendaOf).concat(items.map(e => e.agenda)))];
+    list.innerHTML = offenBox(t) + order.map(a => {
+      const es = items.filter(e => e.agenda === a); if (!es.length) return '';
+      return `<div class="ws-grp${a === agendaOf(curSlide()) ? ' ws-cur' : ''}"><div class="ws-grp-h">${esc(a)}</div>${es.map(entryHTML).join('')}</div>`;
+    }).join('');
+    const neu = lastAdded && list.querySelector(`[data-id="${lastAdded}"]`);
+    if (neu) { neu.scrollIntoView({ block: 'nearest' }); lastAdded = null; }
+    else { const g = list.querySelector('.ws-grp.ws-cur'); if (g && !editId) g.scrollIntoView({ block: 'nearest' }); }
+  }
+  function renderAll() { renderFields(); renderEntscheidungen(); renderSlides(); renderNotes(); }
+
+  // ---------------------------------------------------------------- Export
+  function download(name, content, mime) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  const oneLine = s => String(s || '').replace(/\s*\n+\s*/g, ' / ').trim();
+  function markdown(t) {
+    const T = TERMINE[t] || {}, o = S.termine[t] || {}, items = live(t);
+    const datum = T.datum || o.datum || '';
+    const out = [`# ${HAS_T ? TITEL + ': ' + tTitel(t) : TITEL}`, `Datum: ${datum ? dmy(datum) : '–'} · Start: ${o.start || '–'} · Ende: ${o.end || '–'}`];
+    const order = [...new Set(slidesOf(t).map(agendaOf).concat(items.map(e => e.agenda)))];
+    order.forEach(a => {
+      const es = items.filter(e => e.agenda === a).sort((x, y) => String(x.time).localeCompare(String(y.time)));
+      if (!es.length) return;
+      out.push('', '## Agendapunkt: ' + a);
+      const von = e => (e.autor ? ` (${oneLine(e.autor)})` : '');
+      es.forEach(e => out.push(e.type === 'To-do'
+        ? `- ${e.time} [To-do] Was: ${oneLine(e.text)} | Wer: ${oneLine(e.wer) || '–'} | Bis: ${e.bis ? dmy(e.bis) : '–'}${von(e)}`
+        : `- ${e.time} [${e.type}] ${oneLine(e.text)}${e.begruendung ? ' | Begründung: ' + oneLine(e.begruendung) : ''}${von(e)}`));
+    });
+    const offen = offeneEntscheidungen(t);
+    if (offen.length) { out.push('', '## Offene Entscheidungen'); offen.forEach(id => out.push(`- ${oneLine(DEFS[id].frage)} (Optionen: ${DEFS[id].optionen.join(', ')})`)); }
+    if (!items.length && !offen.length) out.push('', '_Keine Einträge._');
+    return out.join('\n') + '\n';
+  }
+  const stempel = () => { const d = new Date(); return ymd(d) + '_' + pad(d.getHours()) + pad(d.getMinutes()); };
+  P('[data-a="md"]').addEventListener('click', () => {
+    const t = curTermin(); if (!t) return;
+    const name = `Notizen_${slug(TITEL)}${HAS_T ? '_' + slug(tTitel(t)) : ''}__${stempel()}.md`;
+    download(name, markdown(t), 'text/markdown;charset=utf-8'); msg('Gespeichert: <b>' + esc(name) + '</b> (Download-Ordner)');
+  });
+  P('[data-a="md-all"]').addEventListener('click', () => {
+    const name = `Notizen_${slug(TITEL)}_alle__${stempel()}.md`;
+    download(name, tIds().map(markdown).join('\n'), 'text/markdown;charset=utf-8'); msg('Gespeichert: <b>' + esc(name) + '</b> (Download-Ordner)');
+  });
+  P('[data-a="json-out"]').addEventListener('click', () => {
+    const name = `Notizen_${slug(TITEL)}_Sicherung__${stempel()}.json`;
+    download(name, JSON.stringify(S, null, 2), 'application/json'); msg('Gespeichert: <b>' + esc(name) + '</b> (Download-Ordner)');
+  });
+  const fileIn = P('input[type="file"]');
+  P('[data-a="json-in"]').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    try { S = merge(S, JSON.parse(await f.text())); logAdd('Sicherung importiert', f.name, ''); persist(); renderAll(); msg('Sicherung übernommen.'); }
+    catch (e) { alert('Die Datei ist keine gültige Sicherung.'); }
+    ev.target.value = '';
+  });
+
+  // HTML speichern: neue Datei mit allen Einträgen (und, falls aktiv, den Änderungen aus dem Bearbeiten-Modus)
+  function buildHTML() {
+    persist();
+    if (window.SlideStudioEditor && window.SlideStudioEditor.html) return window.SlideStudioEditor.html();
+    const doc = PRISTINE.cloneNode(true), body = doc.querySelector('body');
+    doc.querySelectorAll('#ws-data, .ws-ui, .ss-ui').forEach(n => n.remove());
+    for (let n = SCRIPT.nextSibling; n; n = n.nextSibling) {
+      if (n.nodeType === 1 && n.tagName !== 'SCRIPT') continue;
+      body.appendChild(n.cloneNode(true));
+    }
+    doc.classList.remove('ws-open', 'ss-open');
+    return '<!DOCTYPE html>\n' + doc.outerHTML + '\n';
+  }
+  P('[data-a="save"]').addEventListener('click', async () => {
+    const html = buildHTML(), name = THEMA + '__' + stempel() + '.html';
+    const fertig = (n, dl) => msg(`Gespeichert als <b>${esc(n)}</b>${dl ? ' (im Download-Ordner)' : ''}.<br>Protokoll in Claude Code: <b>„Mach mir aus ${esc(n)} ein Protokoll“</b>`);
+    try {
+      if (window.showSaveFilePicker) {
+        const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'HTML', accept: { 'text/html': ['.html'] } }] });
+        const w = await h.createWritable(); await w.write(html); await w.close();
+        fertig(h.name || name); return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    download(name, html, 'text/html'); fertig(name, true);
+  });
+
+  // ---------------------------------------------------------------- Bedienung
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'w' || e.key === 'W') { e.preventDefault(); open(!isOpen()); }
+    else if (/^[1-4]$/.test(e.key) && isOpen() && curTermin()) { e.preventDefault(); setType(TYPES[+e.key - 1]); txt.focus(); }
+  });
+  addEventListener('storage', ev => {
+    if (ev.key === KEY && ev.newValue) { try { S = merge(S, JSON.parse(ev.newValue)); if (dataNode) dataNode.textContent = json(); renderAll(); } catch (e) { /* egal */ } }
+  });
+  // Folienwechsel und Uhrzeit beobachten (funktioniert mit jedem Deck, ohne dessen Code zu kennen)
+  setInterval(() => {
+    const i = currentIndex();
+    if (i !== cur) { cur = i; if (!editId) renderNotes(); }
+    if (isOpen() && document.documentElement.classList.contains('ss-open')) open(false);
+  }, 400);
+  setInterval(() => { renderJetzt(); renderZeitplan(); }, 20000);
+
+  // ---------------------------------------------------------------- Start
+  function init() {
+    // Einträge aus der Datei (nach „HTML speichern“) und aus dem Browser zusammenführen
+    const nodes = $$('script#ws-data');
+    let fromFiles = blank(), fromLocal = blank();
+    nodes.forEach(n => { try { fromFiles = merge(fromFiles, JSON.parse(n.textContent || '{}')); } catch (e) { /* leer */ } });
+    try { fromLocal = JSON.parse(localStorage.getItem(KEY) || 'null') || blank(); } catch (e) { /* leer */ }
+    S = merge(fromFiles, fromLocal);
+    nodes.slice(1).forEach(n => n.remove());
+    dataNode = nodes[0] || Object.assign(document.createElement('script'), { type: 'application/json', id: 'ws-data' });
+    document.body.appendChild(dataNode);   // immer als letztes Element, damit „HTML speichern“ es mitnimmt
+    dataNode.textContent = json();
+    initFields();
+    initEntscheidungen();
+    setType('Notiz');
+    cur = currentIndex();
+    let on = false; try { on = localStorage.getItem(UIKEY) === '1'; } catch (e) { /* egal */ }
+    if (on) open(true);
+    renderAll();
+    window.SlideStudioWorkshop = { daten: () => JSON.parse(JSON.stringify(S)), markdown: t => (t ? markdown(t) : tIds().map(markdown).join('\n')), html: buildHTML, open };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<!-- SLIDE-STUDIO-WORKSHOP:END -->
+<!-- SLIDE-STUDIO-PRAESENTATION:BEGIN · Präsentieren: Referentenansicht (P), Laserpointer (L), Spotlight (S), Zeichnen (Z), Schwarzbild (B), Handout (H), Hilfe (?) -->
+<!--
+  Präsentationsmodul von Slide Studio. Funktioniert mit jedem Deck aus Folien (.slide), am besten mit templates/deck.html
+  (window.SlideStudioDeck und das Ereignis „slidestudio:folie“). Ohne Server, auch per Doppelklick.
+  - P  Referentenansicht in einem zweiten Fenster: aktuelle und nächste Folie, Sprechernotizen (data-notes), Uhr, Gesamtzeit,
+       Zeit auf der Folie. Blättern dort steuert die Präsentation; bei aktivem Laser zeigt die Maus über der Vorschau auf die Leinwand.
+  - L  Laserpointer · S Spotlight (+/− Größe) · Z Zeichnen (C löscht die Folie) · B Schwarzbild · Esc alles aus · ? Tastenhilfe
+  - H  Handout zum Nachschicken: alle Folien mit Notizen auf A4 (drei je Seite), druckt direkt bzw. „Als PDF sichern“.
+  - Zeichnungen gelten je Folie und bleiben beim Blättern erhalten (nur bis zum Neuladen, sie werden nicht gespeichert).
+-->
+<script id="ss-praesentation">
+(() => {
+  'use strict';
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const slides = $$('.slide').filter(x => !x.parentElement || !x.parentElement.closest('.slide'));
+  if (!slides.length) return;
+  const pad = n => String(n).padStart(2, '0');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------------------------------------------------------------- Folien
+  function currentIndex() {
+    const api = window.SlideStudioDeck;
+    if (api && typeof api.current === 'function') return Math.max(0, Math.min(slides.length - 1, api.current()));
+    const act = slides.findIndex(s => s.classList.contains('is-active') || s.classList.contains('active'));
+    if (act >= 0) return act;
+    let best = 0, area = -1;
+    slides.forEach((s, i) => {
+      const r = s.getBoundingClientRect();
+      const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+      if (w * h > area) { area = w * h; best = i; }
+    });
+    return best;
+  }
+  function blaettern(d) {
+    const api = window.SlideStudioDeck;
+    if (api && typeof api.go === 'function') { api.go(currentIndex() + d); return; }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: d > 0 ? 'ArrowRight' : 'ArrowLeft', bubbles: true }));
+  }
+  const gehe = n => { const api = window.SlideStudioDeck; if (api && api.go) api.go(n); };
+  const folieRect = () => slides[currentIndex()].getBoundingClientRect();
+
+  // ---------------------------------------------------------------- Aussehen
+  const style = document.createElement('style');
+  style.className = 'ss-pr-ui';
+  style.textContent = `
+  .ss-pr-ui{all:initial;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#FFFFFF;box-sizing:border-box}
+  .ss-pr-laser{position:fixed;z-index:2147482900;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;display:none;
+    background:radial-gradient(circle,#FFFFFF 0 18%,#818EAB 30%,rgba(129,142,171,.55) 55%,rgba(129,142,171,0) 72%);box-shadow:0 0 18px 6px rgba(129,142,171,.55)}
+  .ss-pr-spot{position:fixed;inset:0;z-index:2147482890;pointer-events:none;display:none;--x:50%;--y:50%;--r:15vmin;
+    background:radial-gradient(circle var(--r) at var(--x) var(--y),transparent 0 92%,rgba(0,0,0,.78) 100%)}
+  .ss-pr-schwarz{position:fixed;inset:0;z-index:2147482950;background:#000000;display:none}
+  .ss-pr-canvas{position:fixed;z-index:2147482880;pointer-events:none;touch-action:none}
+  html.ss-pr-zeichnen .ss-pr-canvas{pointer-events:auto;cursor:crosshair}
+  html.ss-pr-laser-an .slide,html.ss-pr-spot-an .slide{cursor:none}
+  .ss-pr-pill{position:fixed;left:16px;bottom:16px;z-index:2147482960;padding:7px 12px;border-radius:999px;background:rgba(12,12,13,.86);
+    border:1px solid rgba(255,255,255,.14);font-size:12px;font-weight:600;letter-spacing:.02em;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none}
+  .ss-pr-pill.ss-an{opacity:1;transform:none}
+  .ss-pr-hilfe{position:fixed;inset:0;z-index:2147482970;display:none;place-items:center;background:rgba(0,0,0,.55)}
+  .ss-pr-hilfe.ss-an{display:grid}
+  .ss-pr-hilfe div{background:#0D0D0E;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:22px 26px;min-width:min(440px,90vw);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .ss-pr-hilfe h3{font-size:15px;font-weight:700;margin:0 0 12px}
+  .ss-pr-hilfe table{border-collapse:collapse;font-size:13.5px}
+  .ss-pr-hilfe td{padding:4px 14px 4px 0;color:#CACBCF;vertical-align:top}
+  .ss-pr-hilfe kbd{display:inline-block;min-width:22px;text-align:center;font:600 12px system-ui;color:#FFFFFF;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 6px}
+  @media print{.ss-pr-ui{display:none!important}}`;
+  document.head.appendChild(style);
+  const mk = (cls, tag = 'div') => { const e = document.createElement(tag); e.className = 'ss-pr-ui ' + cls; document.documentElement.appendChild(e); return e; };
+  const laser = mk('ss-pr-laser'), spot = mk('ss-pr-spot'), schwarz = mk('ss-pr-schwarz'), pill = mk('ss-pr-pill');
+  const canvas = mk('ss-pr-canvas', 'canvas'), ctx = canvas.getContext('2d');
+  const hilfe = mk('ss-pr-hilfe');
+  const TASTEN = [['P', 'Referentenansicht (zweites Fenster)'], ['L', 'Laserpointer'], ['S', 'Spotlight · + / − Größe'], ['Z', 'Zeichnen · C löscht die Folie'],
+    ['B', 'Schwarzbild'], ['H', 'Handout drucken (A4, Folien mit Notizen)'], ['Esc', 'Werkzeuge aus'], ['← →', 'blättern'], ['F', 'Vollbild'], ['?', 'diese Hilfe']];
+  hilfe.innerHTML = `<div><h3>Präsentieren</h3><table>${TASTEN.map(([k, t]) => `<tr><td><kbd>${k}</kbd></td><td>${t}</td></tr>`).join('')}</table></div>`;
+  hilfe.addEventListener('click', () => hilfe.classList.remove('ss-an'));
+
+  let pillT;
+  const zeige = text => { pill.textContent = text; pill.classList.add('ss-an'); clearTimeout(pillT); pillT = setTimeout(() => pill.classList.remove('ss-an'), 1800); };
+
+  // ---------------------------------------------------------------- Werkzeuge
+  let werkzeug = '';   // '' | 'laser' | 'spot' | 'zeichnen'
+  const NAMEN = { laser: 'Laserpointer', spot: 'Spotlight', zeichnen: 'Zeichnen' };
+  function setWerkzeug(w) {
+    werkzeug = werkzeug === w ? '' : w;
+    const h = document.documentElement;
+    h.classList.toggle('ss-pr-laser-an', werkzeug === 'laser');
+    h.classList.toggle('ss-pr-spot-an', werkzeug === 'spot');
+    h.classList.toggle('ss-pr-zeichnen', werkzeug === 'zeichnen');
+    laser.style.display = 'none'; spot.style.display = werkzeug === 'spot' ? 'block' : 'none';
+    if (werkzeug === 'zeichnen') leinwand();
+    zeige(werkzeug ? NAMEN[werkzeug] + ' an · Esc aus' : 'Werkzeuge aus');
+    referentSync();
+  }
+  // Zeiger auf Bildschirm-Koordinaten (vom Mauszeiger oder aus der Referentenansicht)
+  function zeiger(x, y, quelle) {
+    if (werkzeug === 'laser') { laser.style.display = 'block'; laser.style.left = x + 'px'; laser.style.top = y + 'px'; }
+    if (werkzeug === 'spot') { spot.style.setProperty('--x', x + 'px'); spot.style.setProperty('--y', y + 'px'); }
+    if (quelle !== 'referent') letzteMaus = Date.now();
+  }
+  let letzteMaus = 0;
+  addEventListener('pointermove', e => zeiger(e.clientX, e.clientY), { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { if (werkzeug === 'laser') laser.style.display = 'none'; });
+
+  // Zeichnen: Striche je Folie in Folienkoordinaten (0…1), damit sie bei jeder Fenstergröße passen
+  const striche = new Map();
+  let strich = null;
+  function leinwand() {
+    const r = folieRect(), dpr = devicePixelRatio || 1;
+    Object.assign(canvas.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    malen();
+  }
+  function malen() {
+    const w = parseFloat(canvas.style.width) || 0, h = parseFloat(canvas.style.height) || 0;
+    ctx.clearRect(0, 0, w, h);
+    const farbe = getComputedStyle(slides[currentIndex()]).getPropertyValue('--highlight').trim() || '#DFE0E2';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = farbe; ctx.lineWidth = Math.max(2, w * 0.0035);
+    (striche.get(currentIndex()) || []).forEach(p => {
+      if (p.length < 2) return;
+      ctx.beginPath(); ctx.moveTo(p[0][0] * w, p[0][1] * h);
+      for (let k = 1; k < p.length - 1; k++) { const mx = (p[k][0] + p[k + 1][0]) / 2, my = (p[k][1] + p[k + 1][1]) / 2; ctx.quadraticCurveTo(p[k][0] * w, p[k][1] * h, mx * w, my * h); }
+      const l = p[p.length - 1]; ctx.lineTo(l[0] * w, l[1] * h); ctx.stroke();
+    });
+  }
+  const rel = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  canvas.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); canvas.setPointerCapture(e.pointerId);
+    const n = currentIndex(); if (!striche.has(n)) striche.set(n, []);
+    strich = [rel(e)]; striche.get(n).push(strich);
+  });
+  canvas.addEventListener('pointermove', e => { if (!strich) return; strich.push(rel(e)); malen(); });
+  ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { strich = null; referentSync(); }));
+  ['click', 'touchstart', 'touchend'].forEach(t => canvas.addEventListener(t, e => e.stopPropagation()));
+  const loeschen = () => { striche.delete(currentIndex()); malen(); zeige('Zeichnung gelöscht'); };
+
+  // ---------------------------------------------------------------- Tastatur
+  function taste(k, e) {
+    if (k === 'p' || k === 'P') { referentOeffnen(); return true; }
+    if (k === 'l' || k === 'L') { setWerkzeug('laser'); return true; }
+    if (k === 's' || k === 'S') { setWerkzeug('spot'); return true; }
+    if (k === 'z' || k === 'Z') { setWerkzeug('zeichnen'); return true; }
+    if ((k === 'c' || k === 'C') && werkzeug === 'zeichnen') { loeschen(); return true; }
+    if (k === 'b' || k === 'B') { const an = schwarz.style.display !== 'block'; schwarz.style.display = an ? 'block' : 'none'; zeige(an ? 'Schwarzbild · B zurück' : 'Schwarzbild aus'); referentSync(); return true; }
+    if ((k === '+' || k === '-') && werkzeug === 'spot') { const r = parseFloat(spot.style.getPropertyValue('--r')) || 15; spot.style.setProperty('--r', Math.min(45, Math.max(6, r + (k === '+' ? 3 : -3))) + 'vmin'); return true; }
+    if (k === 'h' || k === 'H') { handout(); return true; }
+    if (k === '?') { hilfe.classList.toggle('ss-an'); return true; }
+    if (k === 'Escape' && (werkzeug || hilfe.classList.contains('ss-an') || schwarz.style.display === 'block')) {
+      if (werkzeug) setWerkzeug(werkzeug); hilfe.classList.remove('ss-an'); schwarz.style.display = 'none'; if (e) e.stopImmediatePropagation(); return true;
+    }
+    return false;
+  }
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable],.ws-ui,.ss-ui')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (taste(e.key, e)) e.preventDefault();
+  }, true);
+
+  // ---------------------------------------------------------------- Referentenansicht
+  let ref = null, start = Date.now(), pause = 0, pausiertSeit = 0, folieSeit = Date.now(), aktuell = -1;
+  const dauer = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60); };
+  const REF_CSS = `
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#080808;color:#EDEEF0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .rf{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:16px;height:100%;padding:16px}
+  .rf-kopf{grid-column:1/-1;display:flex;align-items:center;gap:18px}
+  .rf-uhr{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .rf-zeit{display:flex;gap:16px;font-size:13px;color:#AAACB0}
+  .rf-zeit b{display:block;font-size:22px;color:#FFFFFF;font-variant-numeric:tabular-nums}
+  .rf-sp{flex:1}
+  .rf button{font:inherit;font-size:13px;font-weight:600;color:#FFFFFF;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:7px 12px;cursor:pointer}
+  .rf button:hover{background:rgba(255,255,255,.14)}
+  .rf button.an{background:#48536C;border-color:transparent}
+  .rf-zaehler{font-size:14px;color:#AAACB0;font-variant-numeric:tabular-nums}
+  .rf-links{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .rf-rechts{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .rf-k{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#C8CBD0}
+  .rf-bild{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000000;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+  .rf-jetzt{max-height:calc(100% - 26px)}
+  .rf-bild > .slide{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;margin:0!important;
+    opacity:1!important;visibility:visible!important;transform:none!important;transition:none!important;border-radius:0!important;box-shadow:none!important;pointer-events:none}
+  .rf-bild .rv{animation:none!important;opacity:1!important;transform:none!important}
+  .rf-bild *{animation:none!important;transition:none!important}
+  .rf-ende{position:absolute;inset:0;display:grid;place-items:center;color:#8B8D91;font-size:14px}
+  .rf-notiz{flex:1;min-height:0;overflow:auto;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px 16px;font-size:20px;line-height:1.5;white-space:pre-wrap}
+  .rf-notiz i{color:#8B8D91;font-size:15px}
+  .rf-fuss{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#8B8D91}
+  .rf-fuss kbd{font:600 11px system-ui;color:#FFFFFF;background:rgba(255,255,255,.1);border-radius:5px;padding:1px 6px}
+  .rf-laser{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#818EAB;box-shadow:0 0 12px 4px rgba(129,142,171,.6);pointer-events:none;display:none}`;
+  function referentOeffnen() {
+    if (ref && !ref.closed) { ref.focus(); return; }
+    ref = window.open('', 'ss-referent', 'width=1280,height=780');
+    if (!ref) { zeige('Referentenansicht blockiert: Pop-ups für diese Datei erlauben'); return; }
+    const d = ref.document;
+    d.open();
+    d.write('<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Referentenansicht · ' + esc(document.title) + '</title></head><body><\/body><\/html>');
+    d.close();
+    // Stile der Präsentation übernehmen (Schriften, Tokens, Logos), damit die Vorschauen echt aussehen
+    $$('link[rel="stylesheet"], link[rel="preconnect"], style').forEach(n => { if (!n.classList.contains('ss-pr-ui')) d.head.appendChild(d.importNode(n, true)); });
+    const st = d.createElement('style'); st.textContent = REF_CSS; d.head.appendChild(st);
+    d.body.innerHTML = `<div class="rf">
+      <div class="rf-kopf"><div class="rf-uhr" data-r="uhr"></div>
+        <div class="rf-zeit"><div>Gesamt<b data-r="gesamt"></b></div><div>Diese Folie<b data-r="folie"></b></div></div>
+        <button type="button" data-a="pause">Pause</button><button type="button" data-a="null">Zeit zurücksetzen</button>
+        <span class="rf-sp"></span>
+        <button type="button" data-a="laser">Laser (L)</button><button type="button" data-a="schwarz">Schwarz (B)</button>
+        <button type="button" data-a="zurueck">‹</button><span class="rf-zaehler" data-r="zaehler"></span><button type="button" data-a="weiter">›</button></div>
+      <div class="rf-links"><div class="rf-k">Jetzt</div><div class="rf-bild rf-jetzt" data-r="jetzt"></div></div>
+      <div class="rf-rechts"><div class="rf-k">Als Nächstes</div><div class="rf-bild" data-r="naechste"></div><div class="rf-k">Notizen</div><div class="rf-notiz" data-r="notiz"></div></div>
+      <div class="rf-fuss"><kbd>←</kbd><kbd>→</kbd> blättern · <kbd>L</kbd> Laser: Maus über „Jetzt“ zeigt auf der Leinwand · <kbd>B</kbd> Schwarzbild · <kbd>S</kbd> Spotlight · <kbd>Z</kbd> Zeichnen (auf der Leinwand) · Uhr startet beim Öffnen</div></div>`;
+    const R = s => d.querySelector(`[data-r="${s}"]`), A = s => d.querySelector(`[data-a="${s}"]`);
+    A('weiter').onclick = () => blaettern(1); A('zurueck').onclick = () => blaettern(-1);
+    A('laser').onclick = () => setWerkzeug('laser');
+    A('schwarz').onclick = () => taste('b');
+    A('pause').onclick = () => { if (pausiertSeit) { pause += Date.now() - pausiertSeit; pausiertSeit = 0; } else pausiertSeit = Date.now(); referentSync(); };
+    A('null').onclick = () => { start = Date.now(); pause = 0; pausiertSeit = 0; folieSeit = Date.now(); referentSync(); };
+    d.addEventListener('keydown', e => {
+      if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); blaettern(1); }
+      else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); blaettern(-1); }
+      else if (taste(e.key, null)) e.preventDefault();
+    });
+    // Laser aus der Referentenansicht: Position über der Vorschau auf die Leinwand übertragen
+    const jetzt = R('jetzt');
+    jetzt.addEventListener('pointermove', e => {
+      if (werkzeug !== 'laser' && werkzeug !== 'spot') return;
+      const r = jetzt.getBoundingClientRect(), f = folieRect();
+      zeiger(f.left + (e.clientX - r.left) / r.width * f.width, f.top + (e.clientY - r.top) / r.height * f.height, 'referent');
+    });
+    jetzt.addEventListener('pointerleave', () => { if (werkzeug === 'laser') laser.style.display = 'none'; });
+    start = Date.now(); pause = 0; pausiertSeit = 0; folieSeit = Date.now(); aktuell = -1;
+    referentSync(true);
+    zeige('Referentenansicht geöffnet');
+  }
+  function vorschau(box, n) {
+    box.textContent = '';
+    if (n >= slides.length) { box.innerHTML = '<div class="rf-ende">Ende der Präsentation</div>'; return; }
+    const c = endzustand(slides[n]);
+    box.appendChild(ref.document.importNode(c, true));
+  }
+  function referentSync(voll) {
+    if (!ref || ref.closed) return;
+    const d = ref.document, R = s => d.querySelector(`[data-r="${s}"]`); if (!R('uhr')) return;
+    const n = currentIndex();
+    if (n !== aktuell) { aktuell = n; folieSeit = Date.now(); voll = true; }
+    if (voll) {
+      vorschau(R('jetzt'), n); vorschau(R('naechste'), n + 1);
+      const l = d.createElement('div'); l.className = 'rf-laser'; l.dataset.r = 'laser'; R('jetzt').appendChild(l);
+      const notiz = slides[n].dataset.notes;
+      R('notiz').innerHTML = notiz ? esc(notiz) : '<i>Keine Notizen für diese Folie.</i>';
+      R('zaehler').textContent = pad(n + 1) + ' / ' + pad(slides.length);
+    }
+    const jetztMs = pausiertSeit || Date.now();
+    const z = new Date(); R('uhr').textContent = pad(z.getHours()) + ':' + pad(z.getMinutes());
+    R('gesamt').textContent = dauer(jetztMs - start - pause);
+    R('folie').textContent = dauer(Date.now() - folieSeit);
+    d.querySelector('[data-a="pause"]').textContent = pausiertSeit ? 'Weiter' : 'Pause';
+    d.querySelector('[data-a="laser"]').classList.toggle('an', werkzeug === 'laser');
+    d.querySelector('[data-a="schwarz"]').classList.toggle('an', schwarz.style.display === 'block');
+  }
+  // Laser der Leinwand in der Vorschau spiegeln (wenn er über die Maus der Leinwand geführt wird)
+  setInterval(() => {
+    referentSync();
+    if (!ref || ref.closed) return;
+    const l = ref.document.querySelector('[data-r="laser"]'); if (!l) return;
+    const sichtbar = werkzeug === 'laser' && laser.style.display === 'block';
+    l.style.display = sichtbar ? 'block' : 'none';
+    if (sichtbar) { const f = folieRect(); l.style.left = ((parseFloat(laser.style.left) - f.left) / f.width * 100) + '%'; l.style.top = ((parseFloat(laser.style.top) - f.top) / f.height * 100) + '%'; }
+  }, 250);
+  setInterval(() => { if (ref && !ref.closed) referentSync(true); }, 4000);   // Live-Inhalte (z. B. Workshop-Listen) nachziehen
+  addEventListener('beforeunload', () => { if (ref && !ref.closed) ref.close(); });
+
+  // ---------------------------------------------------------------- Handout (Leave-behind zum Drucken)
+  const HO_CSS = `
+  @page{size:A4 portrait;margin:14mm 14mm 16mm}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#FFFFFF;color:#101111;font:10.5pt/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ho{max-width:182mm;margin:0 auto;padding:10mm 0}
+  .ho-kopf{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #101111;padding-bottom:3mm;margin-bottom:6mm}
+  .ho-kopf h1{font-size:15pt;margin:0}
+  .ho-kopf span{font-size:9pt;color:#666666}
+  .ho-f{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6mm;align-items:start;break-inside:avoid;page-break-inside:avoid;margin-bottom:7mm}
+  .ho-bild{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:2mm;box-shadow:0 0 0 .3mm #CCCCCC}
+  .ho-bild > .slide{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;margin:0!important;
+    opacity:1!important;visibility:visible!important;transform:none!important;transition:none!important;border-radius:0!important;box-shadow:none!important}
+  .ho-bild .rv{animation:none!important;opacity:1!important;transform:none!important}
+  .ho-bild *{animation:none!important;transition:none!important}
+  .ho-n b{display:block;font-size:8pt;letter-spacing:.12em;text-transform:uppercase;color:#888888;margin-bottom:1.5mm}
+  .ho-n p{margin:0;white-space:pre-wrap}
+  .ho-n p.leer{color:#AAAAAA}
+  .ho-hinweis{font-size:9pt;color:#666666;margin:-3mm 0 6mm}
+  @media screen{body{background:#E9E8EE}.ho{background:#FFFFFF;padding:12mm 14mm;margin:8mm auto;box-shadow:0 4px 30px rgba(0,0,0,.15)}}
+  @media print{.ho-hinweis{display:none}}`;
+  const ohneIds = el => { el.removeAttribute('id'); el.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); return el; };
+  // Kopie einer Folie im Endzustand: hochzählende Zahlen mit ihrem Zielwert, keine laufenden Animationen
+  function endzustand(sl) {
+    const c = ohneIds(sl.cloneNode(true)); c.classList.add('is-active');
+    const live = [...sl.querySelectorAll('[data-zaehlen]')], kopie = [...c.querySelectorAll('[data-zaehlen]')];
+    kopie.forEach((e, k) => { const z = live[k] && live[k]._ziel; if (z && z.endtext) e.textContent = z.endtext; });
+    return c;
+  }
+  function handout() {
+    const w = window.open('', 'ss-handout', 'width=900,height=1000');
+    if (!w) { zeige('Handout blockiert: Pop-ups für diese Datei erlauben'); return; }
+    const d = w.document;
+    d.open(); d.write('<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Handout · ' + esc(document.title) + '</title></head><body><\/body><\/html>'); d.close();
+    $$('link[rel="stylesheet"], link[rel="preconnect"], style').forEach(n => { if (!n.classList.contains('ss-pr-ui')) d.head.appendChild(d.importNode(n, true)); });
+    const st = d.createElement('style'); st.textContent = HO_CSS; d.head.appendChild(st);
+    const heute = new Date(), datum = pad(heute.getDate()) + '.' + pad(heute.getMonth() + 1) + '.' + heute.getFullYear();
+    const titel = (document.title || 'Präsentation').split(/ [—–|] /)[0];
+    const box = d.createElement('div'); box.className = 'ho';
+    box.innerHTML = `<div class="ho-kopf"><h1>${esc(titel)}</h1><span>Handout · ${datum} · ${slides.length} Folien</span></div>
+      <p class="ho-hinweis">Druckt gleich automatisch. Für eine PDF im Druckdialog „Als PDF sichern“ wählen.</p>`;
+    slides.forEach((sl, n) => {
+      const f = d.createElement('div'); f.className = 'ho-f';
+      const b = d.createElement('div'); b.className = 'ho-bild';
+      const c = endzustand(sl);
+      b.appendChild(d.importNode(c, true));
+      const notiz = sl.dataset.notes || '';
+      const nt = d.createElement('div'); nt.className = 'ho-n';
+      nt.innerHTML = `<b>Folie ${n + 1}${sl.dataset.title ? ' · ' + esc(sl.dataset.title) : ''}</b><p class="${notiz ? '' : 'leer'}">${notiz ? esc(notiz) : 'Platz für eigene Notizen'}</p>`;
+      f.append(b, nt); box.appendChild(f);
+    });
+    d.body.appendChild(box);
+    const drucken = () => { try { w.focus(); w.print(); } catch (e) { /* Nutzer druckt selbst */ } };
+    (d.fonts && d.fonts.ready ? d.fonts.ready : Promise.resolve()).then(() => setTimeout(drucken, 400));
+    zeige('Handout geöffnet');
+  }
+
+  // ---------------------------------------------------------------- Folienwechsel
+  let zuletzt = currentIndex();
+  const wechsel = () => {
+    const n = currentIndex(); if (n === zuletzt) return;
+    zuletzt = n; laser.style.display = 'none';
+    if (werkzeug === 'zeichnen' || striche.size) leinwand(); else malen();
+    referentSync(true);
+  };
+  addEventListener('slidestudio:folie', () => requestAnimationFrame(wechsel));
+  setInterval(wechsel, 400);
+  addEventListener('resize', () => { if (striche.size || werkzeug === 'zeichnen') leinwand(); });
+  // Zeichnungen sichtbar halten, auch wenn das Zeichnen-Werkzeug aus ist
+  setInterval(() => { if (striche.has(currentIndex())) { const r = folieRect(); if (Math.abs(parseFloat(canvas.style.left) - r.left) > 1 || Math.abs(parseFloat(canvas.style.width) - r.width) > 1) leinwand(); } }, 1000);
+  window.SlideStudioPraesentation = { referent: referentOeffnen, handout, werkzeug: setWerkzeug, taste: k => taste(k, null) };
+})();
+</script>
+<!-- SLIDE-STUDIO-PRAESENTATION:END -->
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const progress = document.getElementById('progress');
+  const counter = document.getElementById('counter');
+  let i = 0;
+
+  function show(n, push = true) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('is-active', k === i));
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+    counter.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    if (push) try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) { /* z. B. eingebettete Vorschau */ }
+    const notiz = slides[i].dataset.notes;
+    document.getElementById('notes').innerHTML = '<b>Notizen · Folie ' + (i + 1) + '</b>' + (notiz ? notiz.replace(/</g, '&lt;') : '<i>Keine Notizen.</i>');
+  }
+  const overview = on => {
+    document.body.classList.toggle('overview', on);
+    if (!on) show(i); else slides[i].scrollIntoView({ block: 'center' });
+  };
+
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const ov = document.body.classList.contains('overview');
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'o' || e.key === 'O' || (e.key === 'Escape' && ov)) overview(!ov);
+    else if (e.key === 'n' || e.key === 'N') document.body.classList.toggle('show-notes');
+    else if (e.key === 'f' || e.key === 'F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+    }
+  });
+
+  // Klick: Übersicht → Folie öffnen; sonst linke/rechte Hälfte blättert (interaktive Elemente ausgenommen)
+  document.getElementById('deck').addEventListener('click', e => {
+    const s = e.target.closest('.slide');
+    if (document.body.classList.contains('overview')) { if (s) { i = slides.indexOf(s); overview(false); } return; }
+    if (!s || e.target.closest('a,button,input,textarea,label,select,[data-interactive]')) return;
+    const r = s.getBoundingClientRect();
+    show(e.clientX - r.left > r.width * 0.35 ? i + 1 : i - 1);
+  });
+
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.target.closest && e.target.closest('input,textarea,select,[data-interactive]') ? null : e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) show(dx < 0 ? i + 1 : i - 1);
+    x0 = null;
+  });
+
+  const fromHash = () => parseInt(location.hash.slice(1), 10) - 1;
+  addEventListener('hashchange', () => { if (!isNaN(fromHash())) show(fromHash(), false); });
+  show(isNaN(fromHash()) ? 0 : fromHash(), false);
+  // Schnittstelle für Bearbeiten- und Workshop-Modus (Folie anspringen, aktuelle Folie)
+  window.SlideStudioDeck = { go: n => show(n), current: () => i, count: () => slides.length };
+})();
+</script>
+</body>
+</html>

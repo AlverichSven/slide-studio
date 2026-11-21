@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Slide Studio">
+  <title>Slide Studio · Sven Friederichs</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2A1A44"/><stop offset=".55" stop-color="#170E25"/><stop offset="1" stop-color="#0B0712"/>
+    </linearGradient>
+    <radialGradient id="glowR" cx=".88" cy=".08" r=".62"><stop offset="0" stop-color="#A01441" stop-opacity=".75"/><stop offset="1" stop-color="#A01441" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowB" cx=".05" cy="1" r=".6"><stop offset="0" stop-color="#769CFF" stop-opacity=".35"/><stop offset="1" stop-color="#769CFF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sig" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#412C65"/><stop offset=".55" stop-color="#A01441"/><stop offset="1" stop-color="#769CFF"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".05"/></linearGradient>
+    <clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <rect width="512" height="512" fill="url(#glowR)"/>
+    <rect width="512" height="512" fill="url(#glowB)"/>
+    <!-- Viertelkreis-Signatur unten rechts -->
+    <path d="M512 300 A212 212 0 0 0 300 512 L512 512 Z" fill="url(#sig)" opacity=".28"/>
+  </g>
+  <!-- gestapelte 16:9-Folien -->
+  <rect x="150" y="104" width="252" height="142" rx="16" fill="none" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="6"/>
+  <rect x="126" y="140" width="268" height="151" rx="17" fill="#1E1330" stroke="#FFFFFF" stroke-opacity=".38" stroke-width="6"/>
+  <g>
+    <rect x="96" y="182" width="300" height="169" rx="19" fill="#1B1029"/>
+    <rect x="96" y="182" width="300" height="169" rx="19" fill="url(#glass)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="7"/>
+    <circle cx="128" cy="214" r="9" fill="#A01441"/>
+    <rect x="146" y="207" width="70" height="14" rx="7" fill="#FFFFFF" fill-opacity=".55"/>
+    <rect x="124" y="242" width="198" height="22" rx="11" fill="#FFFFFF"/>
+    <rect x="124" y="274" width="140" height="22" rx="11" fill="#769CFF"/>
+    <rect x="124" y="314" width="244" height="12" rx="6" fill="url(#sig)"/>
+  </g>
+  <!-- Funke: Qualität -->
+  <path d="M398 150 L407 177 L434 186 L407 195 L398 222 L389 195 L362 186 L389 177 Z" fill="#FFBE0F"/>
+</svg>

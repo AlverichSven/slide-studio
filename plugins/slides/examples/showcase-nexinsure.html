@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- SLIDE-STUDIO-BEISPIEL
+     Format: Einzelfolie 16:9
+     Design: msg/nexinsure (Standard · nexinsure Premium Dark)
+     Zeigt: Das Standarddesign in voller Stärke: Lila-Schwarz-Bühne mit Glows in msg-Rot, Lila und Blau, offizielles weißes msg-nexinsure-Logo oben rechts, Key Visual „Divided Circle“ im Hero, Viertelkreis-Form im Signatur-Verlauf Lila → Rot, animierte 4-Schritt-Pipeline mit Nummern-Kreisen in msg-Rot und drei gleich große Glas-Karten.
+     Techniken: Container-Query-Skalierung (cqw), offizielle Logo- und Key-Visual-Blöcke aus designs/msg/nexinsure/logos.html, Pipeline-Rail mit CSS-Flow-Animation (Lila → Rot → Blau), Orbit-Ring um das Key Visual, Two-Dots-Marker im Footer, Karten-Raster repeat(3,1fr) + height:100%, gestaffelte Entrance-Animation (.rv/.d1–.d7), prefers-reduced-motion
+-->
+<!-- DESIGN: msg/nexinsure (Standard) · Schrift: Open Sans (Google Fonts) · Logo: LOGO-NEXINSURE-NEGATIV · Key Visual: KEYVISUAL-DIVIDED-CIRCLE -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Von der PowerPoint zur Premium-Folie — ohne Design-Know-how · Showcase nexinsure Premium Dark · Slide Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#140C20; --bg-2:#1E1330; --stage:#0B0712;
+    --panel:rgba(255,255,255,.045); --panel-line:rgba(255,255,255,.10);
+    --accent:#A01441; --purple:#412C65; --blue:#769CFF; --highlight:#FFBE0F; --grey-light:#C7C7C7;
+    --text:#FFFFFF; --text-muted:#BDB6CB; --text-subtle:#8A8399; --ok:#6DA000;
+    --grad-signatur:linear-gradient(135deg,#412C65,#A01441);
+    --font-display:'Open Sans',Arial,sans-serif; --font-body:'Open Sans',Arial,sans-serif; --font-label:'Open Sans',Arial,sans-serif;
+    --r-card:1.6cqw; --r-panel:2.6cqw;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--stage);font-family:var(--font-body);color:var(--text);display:grid;place-items:center;overflow:hidden;-webkit-font-smoothing:antialiased}
+  .stage{width:100%;height:100vh;display:grid;place-items:center;padding:14px}
+
+  .slide{
+    position:relative;width:min(100%, calc(100vh * 16 / 9 - 28px));aspect-ratio:16/9;
+    container-type:size;border-radius:18px;overflow:hidden;
+    background:
+      radial-gradient(110% 85% at 92% -12%, rgba(160,20,65,.50) 0%, rgba(160,20,65,0) 46%),
+      radial-gradient(80% 70% at -6% 112%, rgba(118,156,255,.14) 0%, rgba(118,156,255,0) 52%),
+      radial-gradient(140% 120% at 55% 45%, rgba(65,44,101,.64) 0%, var(--bg) 52%, #0D0816 100%);
+    box-shadow:0 40px 120px -30px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .slide::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;mix-blend-mode:overlay;z-index:3;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .slide::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:5.5cqw 5.5cqw;
+    -webkit-mask-image:radial-gradient(120% 120% at 50% 40%,#000 30%,transparent 78%);mask-image:radial-gradient(120% 120% at 50% 40%,#000 30%,transparent 78%)}
+
+  /* Signatur: Viertelkreis-Form im Verlauf Lila → Rot (eine große runde Ecke) */
+  .quarter{position:absolute;right:0;top:12.5cqw;width:26cqw;height:23cqw;background:var(--grad-signatur);border-top-left-radius:100% 100%;opacity:.5;pointer-events:none;z-index:1;
+    -webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 100%);mask-image:linear-gradient(180deg,#000 40%,transparent 100%)}
+  .quarter-2{position:absolute;left:-7cqw;bottom:-10cqw;width:22cqw;height:22cqw;background:linear-gradient(135deg,#769CFF,#412C65);border-top-right-radius:100%;opacity:.12;pointer-events:none;z-index:1}
+
+  .frame{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:2.7cqw 3.6cqw 2.5cqw}
+
+  /* HEADER: links Pills, rechts offizielles Logo */
+  .head{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+  .pills{display:flex;gap:1cqw;align-items:center;flex-wrap:wrap;min-width:0}
+  .pill{display:flex;align-items:center;gap:.7cqw;font-family:var(--font-label);font-weight:700;font-size:.85cqw;letter-spacing:.1em;color:var(--text);background:var(--panel);border:1px solid var(--panel-line);padding:.65cqw 1.1cqw;border-radius:999px;text-transform:uppercase;white-space:nowrap}
+  .pill.alt{color:var(--highlight);border-color:rgba(255,190,15,.35);background:rgba(255,190,15,.08)}
+  .pill .dot{width:.6cqw;height:.6cqw;border-radius:50%;background:var(--ok);box-shadow:0 0 .9cqw rgba(109,160,0,.9)}
+  .logo{display:block;flex:0 0 auto;height:auto}
+  .logo--nexinsure{width:9.5cqw}
+
+  /* HERO */
+  .hero{margin-top:1.3cqw;display:flex;justify-content:space-between;align-items:center;gap:2cqw}
+  .hero-txt{flex:1 1 auto;min-width:0}
+  .eyebrow{font-family:var(--font-label);font-weight:700;font-size:.95cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1cqw;display:flex;align-items:center;gap:.8cqw;white-space:nowrap}
+  .eyebrow::before{content:"";width:.75cqw;height:.75cqw;border-radius:50%;background:var(--accent);box-shadow:0 0 1cqw rgba(160,20,65,.9)}
+  h1{font-family:var(--font-display);font-weight:800;font-size:3.65cqw;line-height:1.07;letter-spacing:-.015em;max-width:62cqw}
+  h1 .accent{color:transparent;background:linear-gradient(95deg,var(--text) 10%,var(--blue) 70%);-webkit-background-clip:text;background-clip:text}
+  .lead{margin-top:1.15cqw;font-size:1.36cqw;line-height:1.48;color:var(--text-muted);max-width:56cqw;font-weight:400}
+  .lead b{color:var(--text);font-weight:600}
+
+  /* Key Visual „Divided Circle“ (offiziell, nicht umgefärbt) mit Orbit */
+  .kv{flex:0 0 auto;position:relative;width:19cqw;height:19cqw;margin-right:2.2cqw;display:grid;place-items:center}
+  .kv::before{content:"";position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(circle,rgba(160,20,65,.42) 0%,rgba(65,44,101,.30) 40%,transparent 68%);filter:blur(.4cqw)}
+  .kv .keyvisual{position:relative;width:13.6cqw;height:auto;display:block;animation:kvIn 1.4s cubic-bezier(.2,.7,.2,1) .35s backwards}
+  @keyframes kvIn{from{opacity:0;transform:rotate(-90deg) scale(.86)}}
+  .orbit{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(118,156,255,.32);animation:spin 38s linear infinite}
+  .orbit::after{content:"";position:absolute;top:50%;left:-.45cqw;width:.9cqw;height:.9cqw;margin-top:-.45cqw;border-radius:50%;background:var(--blue);box-shadow:0 0 1.2cqw rgba(118,156,255,.95)}
+  .orbit-2{position:absolute;inset:-9%;border-radius:50%;border:1px solid rgba(255,255,255,.06)}
+  .orbit-2::after{content:"";position:absolute;bottom:14%;right:6%;width:.55cqw;height:.55cqw;border-radius:50%;background:var(--accent);box-shadow:0 0 .9cqw rgba(160,20,65,.95)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* PIPELINE */
+  .pipe-wrap{margin-top:1.3cqw}
+  .pipe-label{display:flex;align-items:center;gap:1cqw;font-family:var(--font-label);font-weight:700;font-size:.82cqw;letter-spacing:.14em;text-transform:uppercase;color:var(--text-subtle);margin-bottom:1.1cqw;white-space:nowrap}
+  .pipe-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--panel-line),transparent)}
+  .pipe{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:1.5cqw}
+  .rail{position:absolute;top:1.4cqw;left:12.5%;right:12.5%;height:2px;margin-top:-1px;border-radius:2px;overflow:hidden;background:linear-gradient(90deg,rgba(65,44,101,.9),rgba(160,20,65,.7),rgba(118,156,255,.6))}
+  .rail::after{content:"";position:absolute;inset:0;width:34%;background:linear-gradient(90deg,transparent,#A01441,#769CFF,#FFFFFF,transparent);filter:blur(.5px);animation:flow 3.2s linear infinite}
+  @keyframes flow{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+  .step{position:relative;text-align:center;display:flex;flex-direction:column;align-items:center;min-width:0}
+  .node{width:2.8cqw;height:2.8cqw;border-radius:50%;display:grid;place-items:center;position:relative;z-index:2;
+    background:var(--accent);font-family:var(--font-display);font-weight:800;font-size:1.15cqw;color:#fff;
+    box-shadow:0 0 0 .38cqw rgba(20,12,32,.95),0 0 0 calc(.38cqw + 1px) rgba(255,255,255,.12),0 0 2.4cqw rgba(160,20,65,.65)}
+  .node::after{content:"";position:absolute;inset:-.38cqw;border-radius:50%;border:1px solid rgba(160,20,65,.9);animation:ping 3.2s ease-out infinite;opacity:0}
+  .s2 .node::after{animation-delay:.8s}.s3 .node::after{animation-delay:1.6s}.s4 .node::after{animation-delay:2.4s}
+  @keyframes ping{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(1.7);opacity:0}}
+  .step h3{margin-top:.8cqw;font-family:var(--font-display);font-weight:700;font-size:1.2cqw;letter-spacing:-.01em;line-height:1.1;white-space:nowrap}
+  .tag{margin-top:.4cqw;font-family:var(--font-label);font-weight:600;font-size:.8cqw;letter-spacing:.02em;color:var(--blue);white-space:nowrap}
+  .s4 .tag{color:var(--ok)}
+
+  /* KARTEN */
+  .grid3{margin-top:auto;padding-top:1.3cqw;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6cqw;align-items:stretch}
+  .card{height:100%;background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--r-card);padding:1.3cqw 1.6cqw 1.35cqw;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);position:relative;overflow:hidden;display:flex;flex-direction:column}
+  .card::before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:var(--grad-signatur)}
+  .card::after{content:"";position:absolute;right:-3.2cqw;top:-3.2cqw;width:6.4cqw;height:6.4cqw;border-bottom-left-radius:100%;background:var(--grad-signatur);opacity:.16;pointer-events:none}
+  .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:1cqw;margin-bottom:.65cqw;position:relative;z-index:1}
+  .card-h .t{font-family:var(--font-display);font-weight:700;font-size:1.36cqw;letter-spacing:-.01em;line-height:1.16;flex:1 1 auto;min-width:0}
+  .card-h .k{font-family:var(--font-label);font-weight:700;font-size:.75cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);flex:0 0 auto;white-space:nowrap}
+  .card p{font-size:1.04cqw;line-height:1.45;color:var(--text-muted);position:relative;z-index:1}
+  .card p b{color:var(--text);font-weight:600}
+  .card .bottom{margin-top:auto;padding-top:.85cqw;min-height:3.4cqw;display:flex;align-items:flex-end;gap:.6cqw}
+  .big{font-family:var(--font-display);font-weight:800;font-size:2.7cqw;line-height:.9;letter-spacing:-.03em;color:var(--text)}
+  .unit{font-family:var(--font-label);font-weight:700;font-size:.8cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);padding-bottom:.2cqw;white-space:nowrap}
+  .sw{display:flex;gap:.45cqw;align-items:center;padding-bottom:.15cqw}
+  .sw i{display:block;width:1.5cqw;height:1.5cqw;border-radius:50%;border:1px solid rgba(255,255,255,.2)}
+  .chips{display:flex;flex-wrap:wrap;gap:.45cqw}
+  .chip{font-family:var(--font-label);font-weight:600;font-size:.78cqw;color:var(--text);background:rgba(109,160,0,.10);border:1px solid rgba(109,160,0,.45);padding:.36cqw .7cqw;border-radius:999px;white-space:nowrap;display:flex;align-items:center;gap:.4cqw}
+  .chip::before{content:"";width:.45cqw;height:.45cqw;border-radius:50%;background:var(--ok)}
+
+  /* FOOTER mit Two-Dots-Marker */
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:2cqw;margin-top:1.1cqw;padding-top:.95cqw;border-top:1px solid var(--panel-line)}
+  .foot-pills{display:flex;gap:1.6cqw;flex-wrap:wrap;min-width:0}
+  .fp{font-size:.88cqw;color:var(--text-muted);display:flex;align-items:center;gap:.6cqw;white-space:nowrap}
+  .fp::before{content:"";flex:0 0 auto;width:.56cqw;height:1.2cqw;
+    background:
+      radial-gradient(circle at 50% .28cqw, var(--accent) .22cqw, transparent .24cqw),
+      radial-gradient(circle at 50% .92cqw, transparent .17cqw, rgba(255,255,255,.75) .18cqw, rgba(255,255,255,.75) .23cqw, transparent .25cqw)}
+  .closing{font-family:var(--font-display);font-weight:700;font-size:1.15cqw;letter-spacing:-.005em;color:var(--text);flex:0 0 auto;white-space:nowrap}
+  .closing span{color:var(--blue)}
+
+  /* Entrance (Endzustand ohne Animation lesbar: reduced motion + Druck) */
+  .rv{opacity:0;transform:translateY(14px);animation:rv .8s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rv{to{opacity:1;transform:none}}
+  .d1{animation-delay:.05s}.d2{animation-delay:.18s}.d3{animation-delay:.32s}.d4{animation-delay:.46s}.d5{animation-delay:.6s}.d6{animation-delay:.74s}.d7{animation-delay:.88s}
+  @media (prefers-reduced-motion:reduce){
+    .rv{animation:none;opacity:1;transform:none}
+    .rail::after,.orbit,.node::after,.kv .keyvisual{animation:none}
+  }
+  @media print{.rv{animation:none!important;opacity:1!important;transform:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="slide">
+    <div class="quarter" aria-hidden="true"></div>
+    <div class="quarter-2" aria-hidden="true"></div>
+    <div class="frame">
+
+      <!-- HEADER -->
+      <div class="head rv d1">
+        <div class="pills">
+          <div class="pill alt">Plugin für Claude Code</div>
+          <div class="pill"><span class="dot"></span>Pre-Flight geprüft</div>
+        </div>
+        <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+      </div>
+
+      <!-- HERO -->
+      <div class="hero rv d2">
+        <div class="hero-txt">
+          <div class="eyebrow">Slide Studio · Claude Code</div>
+          <h1>Von der PowerPoint<br>zur Premium-Folie —<br><span class="accent">ohne <span style="white-space:nowrap">Design-Know-how.</span></span></h1>
+          <p class="lead"><b>Sie legen Ihr Material ab und nennen das gewünschte Design.</b> Claude baut daraus eine eigenständige HTML-Folie, die auf jedem Bildschirm gestochen scharf skaliert.</p>
+        </div>
+        <div class="kv" aria-hidden="true">
+          <div class="orbit-2"></div>
+          <div class="orbit"></div>
+          <!-- BEGIN:KEYVISUAL-NEUTRAL (Platzhalter, frei verwendbar) --><svg class="keyvisual" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 137.3 137.4" aria-hidden="true"><circle cx="68.65" cy="68.7" r="60" fill="none" stroke="#C7C7C7" stroke-width="6" stroke-dasharray="6 10"/><circle cx="68.65" cy="68.7" r="34" fill="var(--accent, #6E56CF)"/></svg><!-- END:KEYVISUAL-NEUTRAL -->
+        </div>
+      </div>
+
+      <!-- PIPELINE -->
+      <div class="pipe-wrap rv d3">
+        <div class="pipe-label">So entsteht Ihre Folie — ein Durchlauf, ohne Folienbau von Hand</div>
+        <div class="pipe">
+          <div class="rail"></div>
+          <div class="step s1"><div class="node">1</div><h3>Material ablegen</h3><span class="tag">Input · PPTX, PDF, Notizen</span></div>
+          <div class="step s2"><div class="node">2</div><h3>Design nennen</h3><span class="tag">„im Design von …“</span></div>
+          <div class="step s3"><div class="node">3</div><h3>Pre-Flight prüfen</h3><span class="tag">Überlauf · Kartengrößen</span></div>
+          <div class="step s4"><div class="node">4</div><h3>Folie öffnen</h3><span class="tag">Eine HTML-Datei · datiert</span></div>
+        </div>
+      </div>
+
+      <!-- KARTEN -->
+      <div class="grid3">
+        <div class="card rv d4">
+          <div class="card-h"><div class="t">PowerPoint, PDF oder Notizen</div><div class="k">Input</div></div>
+          <p>Bestehende Folien werden <b>nicht abgepaust</b>, sondern auf eine Kernbotschaft verdichtet und neu gebaut.</p>
+          <div class="bottom"><span class="big">1</span><span class="unit">Ordner genügt</span></div>
+        </div>
+        <div class="card rv d5">
+          <div class="card-h"><div class="t">88 Designs + Ihre eigenen</div><div class="k">Design</div></div>
+          <p>Hausdesign, Kundenfarben, <b>Marken als Inspiration</b> und Mischungen wie „Porsche × Apple“.</p>
+          <div class="bottom">
+            <div class="sw" aria-hidden="true">
+              <i style="background:var(--grad-signatur)"></i>
+              <i style="background:#769CFF"></i>
+              <i style="background:#002B5C"></i>
+              <i style="background:#68A2B9"></i>
+              <i style="background:#F5F5F7"></i>
+              <i style="background:#111111"></i>
+            </div>
+            <span class="unit">+ Ihre eigenen</span>
+          </div>
+        </div>
+        <div class="card rv d6">
+          <div class="card-h"><div class="t">Geprüft vor Abgabe</div><div class="k">Qualität</div></div>
+          <p>Nichts abgeschnitten, Karten gleich groß, eine Botschaft pro Folie. <b>Jede Version wird datiert abgelegt.</b></p>
+          <div class="bottom">
+            <div class="chips"><span class="chip">0 Überläufe</span><span class="chip">gleich groß</span><span class="chip">datiert</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="foot rv d7">
+        <div class="foot-pills">
+          <span class="fp">Eine Datei · Doppelklick genügt</span>
+          <span class="fp">Skaliert vom Laptop bis zum Beamer</span>
+          <span class="fp">Nur Claude Code</span>
+        </div>
+        <div class="closing">Gute Folien sind kein Zufall. — <span>Sondern ein System.</span></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

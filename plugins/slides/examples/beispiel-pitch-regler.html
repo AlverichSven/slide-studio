@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- SLIDE-STUDIO-BEISPIEL
+     Format: Einzelfolie 16:9
+     Design: nexinsure Premium Dark (designs/slide-studio/noir)
+     Zeigt: Klassische Pitchfolie (Header, Hero, 4-Schritt-Pipeline, zwei Karten, Footer) mit einem stufenlosen Regler, der die Arbeitsteilung Anbieter vs. Kunde live verschiebt (fiktives Szenario: Solarbetrieb „Sonnwerk“). Wiederverwenden, wenn eine Wahlmöglichkeit oder ein Anteil im Gespräch interaktiv gezeigt werden soll.
+     Techniken: stufenloser Regler (Pointer Events + Tastatur), stufenweise Textwechsel bei kontinuierlichem Splitbalken, CSS-Flow-Animation auf der Pipeline-Rail, Container-Query-Skalierung (cqw), gestaffelte Entrance-Animation (.rv/.d1–.d7), offizielles Logo als Block aus designs/slide-studio/noir/logos.html
+-->
+<!-- DESIGN: slide-studio/noir (Standard) -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solaranlage nach Wahl — Beispiel · Slide Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0C0C0D; --bg-2:#121213; --stage:#070707;
+    --panel:rgba(255,255,255,.045); --panel-line:rgba(255,255,255,.10);
+    --accent:#48536C; --purple:#414550; --blue:#C8CBD0; --highlight:#DFE0E2; --grey-light:#C7C7C7;
+    --text:#FFFFFF; --text-muted:#BEBFC3; --text-subtle:#8B8D91; --ok:#6DA000;
+    --grad-signatur:linear-gradient(135deg,#414550,#48536C);
+    --kunde:#323847; --kunde-light:#4B556D;   /* Kundenfarbe (Muster Wohnbau) */
+    --font-display:'Inter',Arial,sans-serif; --font-body:'Inter',Arial,sans-serif; --font-label:'Inter',Arial,sans-serif;
+    --r-card:1.6cqw; --r-panel:2.6cqw;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--stage);
+    font-family:var(--font-body);
+    color:var(--text);
+    display:grid;
+    place-items:center;
+    overflow:hidden;
+  }
+  .stage{width:100%;height:100vh;display:grid;place-items:center;padding:14px}
+
+  .slide{
+    position:relative;
+    width:min(100%, calc(100vh * 16 / 9 - 28px));
+    aspect-ratio:16/9;
+    container-type:size;
+    border-radius:18px;
+    overflow:hidden;
+    background:
+      radial-gradient(110% 85% at 92% -12%, rgba(72,83,108,.48) 0%, rgba(72,83,108,0) 46%),
+      radial-gradient(80% 70% at -6% 112%, rgba(200,203,208,.13) 0%, rgba(200,203,208,0) 52%),
+      radial-gradient(140% 120% at 55% 45%, rgba(65,69,80,.62) 0%, var(--bg) 52%, #080809 100%);
+    box-shadow:0 40px 120px -30px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  /* grain */
+  .slide::after{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* maskiertes Raster */
+  .slide::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:5.5cqw 5.5cqw;
+    -webkit-mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%);
+            mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%);
+  }
+
+  .frame{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:2.7cqw 3.6cqw 2.6cqw}
+
+  /* ---------- HEADER: links Pills, rechts offizielles Logo ---------- */
+  .head{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+  .pills{display:flex;gap:1cqw;align-items:center;flex-wrap:wrap;min-width:0}
+  .pill{
+    display:flex;align-items:center;gap:.7cqw;font-family:var(--font-label);font-weight:700;font-size:.85cqw;letter-spacing:.1em;
+    color:var(--text);background:var(--panel);border:1px solid var(--panel-line);padding:.65cqw 1.1cqw;border-radius:999px;text-transform:uppercase;white-space:nowrap;
+  }
+  .pill .dot{width:.6cqw;height:.6cqw;border-radius:50%;background:var(--ok);box-shadow:0 0 .9cqw rgba(109,160,0,.9)}
+  .pill.alt{color:var(--highlight);border-color:rgba(223,224,226,.35);background:rgba(223,224,226,.08)}
+  .logo{display:block;flex:0 0 auto;height:auto}
+  .logo--nexinsure{width:9.5cqw}
+  .logo--msg{width:7cqw}
+
+  /* ---------- HERO ---------- */
+  .hero{margin-top:1.1cqw;display:flex;justify-content:space-between;align-items:flex-end;gap:2cqw}
+  .eyebrow{font-family:var(--font-label);font-weight:700;font-size:.9cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--text-muted);margin-bottom:.9cqw;display:flex;align-items:center;gap:.8cqw}
+  .eyebrow::before{content:"";flex:0 0 auto;width:.75cqw;height:.75cqw;border-radius:50%;background:var(--accent)}
+  h1{
+    font-family:var(--font-display);font-weight:800;font-size:3.3cqw;line-height:1.08;letter-spacing:-.015em;max-width:72cqw;
+  }
+  h1 .accent{color:transparent;background:linear-gradient(95deg,var(--text) 15%,var(--blue));-webkit-background-clip:text;background-clip:text}
+  .lead{margin-top:1cqw;font-size:1.25cqw;line-height:1.45;color:var(--text-muted);max-width:66cqw;font-weight:400}
+  .lead b{color:var(--text);font-weight:600}
+  .heroglyph{flex:0 0 auto;align-self:flex-start;margin-top:.2cqw}
+
+  /* ---------- PIPELINE ---------- */
+  .pipe-wrap{margin-top:1.2cqw}
+  .pipe-label{display:flex;align-items:center;gap:1cqw;font-family:var(--font-label);font-weight:700;font-size:.85cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--text-subtle);margin-bottom:1.2cqw}
+  .pipe-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--panel-line),transparent)}
+  .pipe{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:1.5cqw}
+  .rail{position:absolute;top:1.55cqw;left:8%;right:8%;height:2px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.08)}
+  .rail::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,var(--purple),var(--accent),var(--blue),transparent);filter:blur(.5px);animation:flow 3.4s linear infinite}
+  @keyframes flow{0%{transform:translateX(-120%)}100%{transform:translateX(360%)}}
+  .step{position:relative;text-align:center;display:flex;flex-direction:column;align-items:center}
+  .node{
+    width:3.1cqw;height:3.1cqw;border-radius:50%;display:grid;place-items:center;position:relative;z-index:2;
+    background:var(--accent);
+    font-family:var(--font-display);font-weight:800;font-size:1.3cqw;color:var(--text);
+    box-shadow:0 0 0 5px rgba(12,12,13,.9),0 0 2.4cqw rgba(72,83,108,.45);
+  }
+  .step h3{margin-top:.9cqw;font-family:var(--font-display);font-weight:700;font-size:1.3cqw;letter-spacing:-.01em;line-height:1.12}
+  .step p{margin-top:.4cqw;font-size:.92cqw;line-height:1.36;color:var(--text-muted);max-width:17cqw}
+  .agent{margin-top:.55cqw;font-family:var(--font-label);font-weight:700;font-size:.74cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);display:inline-flex;align-items:center;gap:.4cqw;white-space:nowrap}
+  .agent::before{content:"◇";font-size:.7cqw}
+
+  /* ---------- BOTTOM CARDS ---------- */
+  .grid2{margin-top:auto;padding-top:1.1cqw;display:grid;grid-template-columns:repeat(2,1fr);gap:1.9cqw;align-items:stretch}
+  .card{height:100%;background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--r-card);padding:1.25cqw 1.6cqw 1.35cqw;backdrop-filter:blur(6px);position:relative;overflow:hidden}
+  .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:1cqw;margin-bottom:.8cqw}
+  .card-h .t{font-family:var(--font-display);font-weight:700;font-size:1.25cqw;letter-spacing:-.01em;line-height:1.16;flex:1 1 auto;min-width:0}
+  .card-h .k{font-family:var(--font-label);font-weight:700;font-size:.75cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);flex:0 0 auto;white-space:nowrap}
+
+  /* dial */
+  .dial{margin:.1cqw 0 .9cqw}
+  .ticks{display:flex;justify-content:space-between;margin-bottom:.85cqw}
+  .tick{font-family:var(--font-label);font-size:.88cqw;letter-spacing:.02em;color:var(--text-subtle);cursor:pointer;transition:color .25s;font-weight:600;text-align:center;flex:1}
+  .tick:first-child{text-align:left}.tick:last-child{text-align:right}
+  .tick.active{color:var(--text)}
+  .track{position:relative;height:.7cqw;border-radius:999px;background:linear-gradient(90deg,rgba(72,83,108,.85),rgba(65,69,80,.85) 50%,rgba(200,203,208,.6));cursor:pointer}
+  .track .glowline{position:absolute;inset:0;border-radius:999px;box-shadow:inset 0 0 .6cqw rgba(255,255,255,.25)}
+  .handle{position:absolute;top:50%;width:1.9cqw;height:1.9cqw;border-radius:50%;background:var(--text);transform:translate(-50%,-50%);box-shadow:0 0 0 .35cqw rgba(255,255,255,.18),0 .3cqw 1cqw rgba(0,0,0,.5);cursor:grab;z-index:3}
+  .handle:active{cursor:grabbing}
+  .handle:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+  .desc{font-size:.98cqw;line-height:1.4;color:var(--text);min-height:2.75cqw;margin-bottom:.8cqw}
+  .desc b{color:var(--blue);font-weight:700}
+  .split{display:flex;height:1.5cqw;border-radius:.5cqw;overflow:hidden;border:1px solid var(--panel-line)}
+  .seg-msg{background:var(--accent);display:grid;place-items:center;overflow:hidden}
+  .seg-you{background:linear-gradient(90deg,var(--kunde),var(--kunde-light));display:grid;place-items:center;overflow:hidden}
+  .seg-msg span,.seg-you span{font-family:var(--font-label);font-size:.76cqw;font-weight:700;letter-spacing:.04em;white-space:nowrap;color:#FFFFFF;opacity:.95;transition:opacity .2s ease}
+
+  /* knowledge */
+  .card.kb{display:flex;flex-direction:column}
+  .kb-bg{position:absolute;inset:0;z-index:0;opacity:.55;pointer-events:none}
+  .kb-bg svg{width:100%;height:100%;display:block}
+  .kb-content{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;padding-bottom:.3cqw}
+  .kb-body{font-size:.96cqw;line-height:1.42;color:var(--text-muted)}
+  .kb-body b{color:var(--text);font-weight:600}
+  .kb-content .chips{margin-top:auto;padding-top:.8cqw}
+  .chips{display:flex;flex-wrap:wrap;gap:.55cqw}
+  .chip{font-family:var(--font-label);font-weight:600;font-size:.8cqw;letter-spacing:.02em;color:var(--text);background:rgba(223,224,226,.08);border:1px solid rgba(223,224,226,.32);padding:.42cqw .8cqw;border-radius:999px;white-space:nowrap}
+
+  /* ---------- FOOTER ---------- */
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:2cqw;margin-top:1cqw;padding-top:.9cqw;border-top:1px solid var(--panel-line)}
+  .foot-pills{display:flex;gap:1.6cqw;flex-wrap:wrap;min-width:0}
+  .fp{font-size:.88cqw;color:var(--text-muted);display:flex;align-items:center;gap:.55cqw;white-space:nowrap}
+  .fp::before{content:"";width:.5cqw;height:.5cqw;border-radius:50%;background:var(--accent)}
+  .closing{font-family:var(--font-display);font-weight:700;font-size:1.15cqw;letter-spacing:-.01em;color:var(--text);flex:0 0 auto;white-space:nowrap}
+  .closing span{color:var(--blue)}
+
+  /* entrance (Endzustand ohne Animation lesbar: reduced motion + Druck) */
+  .rv{opacity:0;transform:translateY(14px);animation:rv .8s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rv{to{opacity:1;transform:none}}
+  .d1{animation-delay:.05s}.d2{animation-delay:.18s}.d3{animation-delay:.32s}.d4{animation-delay:.46s}.d5{animation-delay:.6s}.d6{animation-delay:.74s}.d7{animation-delay:.88s}
+  @media (prefers-reduced-motion:reduce){.rv{animation:none;opacity:1;transform:none}.rail::after{animation:none}}
+  @media print{.rv{animation:none!important;opacity:1!important;transform:none!important}}
+
+/* Slide Studio Noir: Apple-nahe Typografie und ruhige Flächen */
+h1,h2,h3,.h1,.h2{letter-spacing:-.022em !important;font-weight:700 !important}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"cv11","ss01"}
+/* Akzentwörter in Überschriften: metallischer Silberverlauf */
+:is(h1,h2,h3) :is(.accent,.grad-text){background:linear-gradient(100deg,#FFFFFF 0%,#C4C9D1 26%,#F2F3F5 48%,#8F96A1 74%,#DADDE2 100%) !important;
+  -webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;-webkit-text-fill-color:transparent !important;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="slide">
+    <div class="frame">
+
+      <!-- HEADER -->
+      <div class="head rv d1">
+        <div class="pills">
+          <div class="pill alt">Für die Muster Wohnbau</div>
+          <div class="pill"><span class="dot"></span>Geprüfte Statik · Garantie</div>
+        </div>
+        <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+      </div>
+
+      <!-- HERO -->
+      <div class="hero rv d2">
+        <div>
+          <div class="eyebrow">Solarprojekt 2.0 — fachkundig begleitet von Anfang an</div>
+          <h1>Von der Beratung bis zur Wartung — <span class="accent">durchgängig aus einer Hand.</span></h1>
+          <p class="lead"><b>Die Muster Wohnbau</b> entscheidet selbst: <b>Sie wählen, wie viel Sie montieren</b> — von „Sonnwerk macht alles" bis „Sie montieren selbst mit unserem Bausatz". Die geprüfte Planung <b>und Ihr wachsendes Anlagenprotokoll</b> bekommen Sie in jedem Fall.</p>
+        </div>
+        <div class="heroglyph">
+          <svg width="170" height="120" viewBox="0 0 170 120" style="width:13cqw;height:auto">
+            <defs>
+              <radialGradient id="g" cx="50%" cy="40%"><stop offset="0%" stop-color="#48536C" stop-opacity=".6"/><stop offset="100%" stop-color="#48536C" stop-opacity="0"/></radialGradient>
+            </defs>
+            <circle cx="85" cy="55" r="55" fill="url(#g)"/>
+            <g stroke="rgba(200,203,208,.6)" stroke-width="1" fill="none">
+              <path d="M30 80 L70 35 L120 50 L140 25"/>
+              <path d="M30 80 L85 70 L120 50"/>
+              <path d="M70 35 L85 70 L140 25"/>
+            </g>
+            <g fill="#FFFFFF">
+              <circle cx="30" cy="80" r="3.4"/><circle cx="70" cy="35" r="3.4"/><circle cx="120" cy="50" r="3.4"/><circle cx="140" cy="25" r="3.4"/><circle cx="85" cy="70" r="4.6" fill="#C8CBD0"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- PIPELINE -->
+      <div class="pipe-wrap rv d3">
+        <div class="pipe-label">Zentral gesteuert über Ihr persönliches Projektportal — ab dem ersten Beratungstermin</div>
+        <div class="pipe">
+          <div class="rail"></div>
+          <div class="step">
+            <div class="node">1</div>
+            <h3>Beratung &amp; Planung</h3>
+            <p>Wir prüfen Dach, Verbrauch und Ausrichtung vor Ort.</p>
+            <span class="agent">Dachcheck</span>
+          </div>
+          <div class="step">
+            <div class="node">2</div>
+            <h3>Material &amp; Statik</h3>
+            <p>Tragfähigkeit früh geklärt — bevor es teuer wird.</p>
+            <span class="agent">Statik-Check</span>
+          </div>
+          <div class="step">
+            <div class="node">3</div>
+            <h3>Montage</h3>
+            <p>Profi-Team oder Bausatz mit klarer Anleitung.</p>
+            <span class="agent">Montageteam</span>
+          </div>
+          <div class="step">
+            <div class="node">4</div>
+            <h3>Abnahme &amp; Wartung</h3>
+            <p>Gemessen und dokumentiert bis zum Netzanschluss.</p>
+            <span class="agent">Messprotokoll</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM -->
+      <div class="grid2">
+        <!-- DIAL CARD -->
+        <div class="card rv d4">
+          <div class="card-h">
+            <div class="t">Arbeitsteilung der Muster Wohnbau — frei wählbar</div>
+            <div class="k" id="modeKey">Gemeinsam</div>
+          </div>
+          <div class="dial">
+            <div class="ticks">
+              <div class="tick" data-i="0">Komplettpaket</div>
+              <div class="tick active" data-i="1">Gemeinsam</div>
+              <div class="tick" data-i="2">Eigenmontage</div>
+            </div>
+            <div class="track" id="track">
+              <div class="glowline"></div>
+              <div class="handle" id="handle" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1" aria-label="Arbeitsteilung"></div>
+            </div>
+          </div>
+          <div class="desc" id="desc"></div>
+          <div class="split">
+            <div class="seg-msg" id="segMsg"><span>Sonnwerk</span></div>
+            <div class="seg-you" id="segYou"><span>Ihr Team</span></div>
+          </div>
+        </div>
+
+        <!-- KNOWLEDGE CARD -->
+        <div class="card kb rv d5">
+          <div class="kb-bg">
+            <svg viewBox="0 0 100 50" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="cg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#48536C"/><stop offset="1" stop-color="#C8CBD0"/></linearGradient>
+                <linearGradient id="cf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8CBD0" stop-opacity=".35"/><stop offset="1" stop-color="#414550" stop-opacity="0"/></linearGradient>
+              </defs>
+              <path d="M0 44 C35 42 55 30 100 5 L100 50 L0 50 Z" fill="url(#cf)"/>
+              <path d="M0 44 C35 42 55 30 100 5" fill="none" stroke="url(#cg)" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="kb-content">
+            <div class="card-h">
+              <div class="t">Das Anlagenprotokoll der Muster Wohnbau — Ihr Langzeit-Wert</div>
+              <div class="k">Jahr für Jahr</div>
+            </div>
+            <p class="kb-body">Jeder Messwert, jede Entscheidung, jede Wartung wird zu <b>dauerhaftem, nachvollziehbarem Wissen</b>. Jedes Jahr macht die Anlage effizienter — und sichert Ihren Ertrag auf lange Sicht.</p>
+            <div class="chips">
+              <span class="chip">Messwerte</span>
+              <span class="chip">Pläne</span>
+              <span class="chip">Prüfberichte</span>
+              <span class="chip">Entscheidungen</span>
+              <span class="chip">Ihr Eigentum</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="foot rv d6">
+        <div class="foot-pills">
+          <span class="fp">Statik &amp; Netz geprüft</span>
+          <span class="fp">Ein Ansprechpartner je Projekt</span>
+          <span class="fp">Ihr Strom bleibt bei Ihnen</span>
+        </div>
+        <div class="closing">Ihr Vorsprung beginnt mit dem <span>ersten Modul.</span></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  const MODES = [
+    { key:"Komplettpaket",
+      desc:"<b>Sonnwerk plant und montiert alles.</b> Sie entscheiden — wir liefern schlüsselfertig, inkl. Wartung." },
+    { key:"Gemeinsam",
+      desc:"<b>Wir montieren gemeinsam.</b> Ein Team, geteilte Handgriffe — Sie übernehmen Schritt für Schritt mehr." },
+    { key:"Eigenmontage",
+      desc:"<b>Sie montieren selbst — mit unserem Bausatz.</b> Wir liefern Material, Anleitung und Telefon-Hotline." }
+  ];
+  const REP = [8, 50, 92];   // representative handle position per tick
+  let curP = 50;
+
+  const handle = document.getElementById('handle');
+  const track  = document.getElementById('track');
+  const desc   = document.getElementById('desc');
+  const segMsg = document.getElementById('segMsg');
+  const segYou = document.getElementById('segYou');
+  const segMsgLbl = segMsg.querySelector('span');
+  const segYouLbl = segYou.querySelector('span');
+  const modeKey= document.getElementById('modeKey');
+  const ticks  = [...document.querySelectorAll('.tick')];
+
+  const modeOf = p => p < 27 ? 0 : p > 73 ? 2 : 1;
+
+  function setP(p, animate){
+    curP = Math.max(0, Math.min(100, p));
+    const anim = animate ? '.3s cubic-bezier(.34,1.4,.5,1)' : 'none';
+    handle.style.transition = animate ? 'left ' + anim : 'none';
+    segMsg.style.transition = animate ? 'width .3s ease' : 'none';
+    segYou.style.transition = animate ? 'width .3s ease' : 'none';
+
+    // colours shift continuously (Sonnwerk share shrinks 88% -> 12% as the handle moves right)
+    const msgPct = 88 - 0.76 * curP;
+    handle.style.left = curP + '%';
+    segMsg.style.width = msgPct + '%';
+    segYou.style.width = (100 - msgPct) + '%';
+    const m = Math.round(msgPct), y = 100 - Math.round(msgPct);
+    segMsgLbl.textContent = 'Sonnwerk · ' + m + '%';
+    segYouLbl.textContent = 'Ihr Team · ' + y + '%';
+    segMsgLbl.style.opacity = msgPct < 26 ? 0 : .95;
+    segYouLbl.style.opacity = (100 - msgPct) < 26 ? 0 : .95;
+
+    // text switches in stages
+    const i = modeOf(curP);
+    desc.innerHTML = MODES[i].desc;
+    modeKey.textContent = MODES[i].key;
+    handle.setAttribute('aria-valuenow', Math.round(curP));
+    ticks.forEach(t => t.classList.toggle('active', +t.dataset.i === i));
+  }
+
+  const pFromX = clientX => {
+    const r = track.getBoundingClientRect();
+    return (clientX - r.left) / r.width * 100;
+  };
+
+  let dragging = false;
+  handle.addEventListener('pointerdown', e => { dragging = true; handle.setPointerCapture(e.pointerId); e.stopPropagation(); });
+  track.addEventListener('pointerdown', e => { dragging = true; setP(pFromX(e.clientX), true); });
+  window.addEventListener('pointermove', e => { if(dragging) setP(pFromX(e.clientX), false); });
+  window.addEventListener('pointerup', () => dragging = false);
+
+  ticks.forEach(t => t.addEventListener('click', () => setP(REP[+t.dataset.i], true)));
+  handle.addEventListener('keydown', e => {
+    if(e.key==='ArrowRight'||e.key==='ArrowUp'){ setP(curP + 3, false); e.preventDefault(); }
+    if(e.key==='ArrowLeft' ||e.key==='ArrowDown'){ setP(curP - 3, false); e.preventDefault(); }
+  });
+
+  setP(50, false);
+</script>
+</body>
+</html>

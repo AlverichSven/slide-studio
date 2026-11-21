@@ -1,0 +1,16 @@
+# Drittanbieter-Hinweise / Third-party notices
+
+## Marken-Designs / brand designs
+`plugins/slides/designs/marken/*/DESIGN.md` stammen aus https://github.com/VoltAgent/awesome-design-md
+(Copyright © 2026 VoltAgent, MIT-Lizenz, siehe `plugins/slides/designs/marken/LICENSE-awesome-design-md.txt`).
+`plugins/slides/designs/marken-ergaenzt/` und `plugins/slides/designs/msg/` sind im Slide Studio ergänzte Profile im selben Stil.
+
+Alle Profile beschreiben die öffentlich sichtbare Gestaltung (Farben, Schriftcharakter, Raster, Tonalität) und dienen **nur als
+Inspiration**. Marken, Logos und Schriften gehören ihren jeweiligen Inhabern und sind nicht enthalten. Das gilt auch für msg,
+msg nexinsure und m3: Deren Logos, Key Visuals und lizenzierte Hausschriften sind in dieser öffentlichen Fassung bewusst nicht enthalten.
+
+All profiles describe the publicly visible look of brands and are **inspiration only**. Trademarks, logos and fonts belong to their
+owners and are not included.
+
+## Google Fonts
+Folien laden Schriften von Google Fonts (SIL Open Font License / Apache 2.0).

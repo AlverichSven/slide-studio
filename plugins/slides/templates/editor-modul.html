@@ -1,0 +1,416 @@
+<!-- SLIDE-STUDIO-EDITOR:BEGIN · Bearbeiten-Modus: Texte und Schriftgrößen im Browser ändern und speichern. Wird mit /slides:final entfernt. -->
+<style id="ss-editor-style">
+  .ss-ui{all:initial;font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ECEAF2;box-sizing:border-box}
+  .ss-ui *{box-sizing:border-box;font:inherit;color:inherit}
+  .ss-tab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;cursor:pointer;
+    writing-mode:vertical-rl;padding:16px 9px;border-radius:10px 0 0 10px;background:#412C65;border:1px solid rgba(255,255,255,.18);border-right:0;
+    font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;box-shadow:-8px 0 30px rgba(0,0,0,.35);transition:background .2s,opacity .2s;opacity:.88}
+  .ss-tab:hover{background:#A01441;opacity:1}
+  .ss-panel{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);z-index:2147483001;display:flex;flex-direction:column;
+    background:#17121F;border-left:1px solid rgba(255,255,255,.12);box-shadow:-24px 0 70px rgba(0,0,0,.55);transform:translateX(102%);transition:transform .3s ease}
+  html.ss-open .ss-panel{transform:none}
+  html.ss-open .ss-tab{opacity:0;pointer-events:none}
+  /* Die Seite rückt neben das Menü: transform macht den <body> zum Bezugsrahmen auch für position:fixed. */
+  html.ss-open body{transform:translateZ(0);width:calc(100% - min(420px,94vw))!important;min-height:100vh}
+  .ss-head{padding:16px 18px 12px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:10px}
+  .ss-head h2{margin:0;font-size:15px;font-weight:700;flex:1}
+  .ss-head .ss-where{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#A9A2B8}
+  .ss-x{background:none;border:0;cursor:pointer;font-size:20px!important;line-height:1;padding:2px 6px;color:#A9A2B8!important}
+  .ss-body{flex:1;overflow:auto;padding:10px 18px 18px}
+  .ss-note{margin:8px 0 4px;padding:9px 11px;border-radius:8px;background:rgba(118,156,255,.12);border:1px solid rgba(118,156,255,.3);font-size:12px}
+  .ss-sec{margin:14px 0 6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#769CFF}
+  .ss-grp{margin:0 0 10px;padding:10px 11px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);transition:border-color .15s}
+  .ss-grp.ss-on{border-color:#769CFF}
+  .ss-grp-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .ss-role{flex:1 1 auto;min-width:0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#A9A2B8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ss-fs{flex:0 0 auto;display:flex;align-items:center;gap:4px;font-size:11px;color:#A9A2B8}
+  .ss-fs button{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer;line-height:1;padding:0}
+  .ss-fs span{min-width:38px;text-align:center}
+  .ss-in{display:block;width:100%;margin:4px 0 0;padding:7px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:#0F0B16;resize:vertical;outline:none}
+  .ss-in:focus{border-color:#769CFF}
+  .ss-in.ss-chg{border-color:#FFBE0F}
+  .ss-sub{display:block;margin-top:6px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8A8399}
+  .ss-foot{padding:12px 18px 16px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px}
+  .ss-row{display:flex;gap:8px}
+  .ss-btn{flex:1;padding:10px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer;font-weight:600!important;text-align:center}
+  .ss-btn.ss-pri{background:linear-gradient(135deg,#412C65,#A01441);border-color:transparent}
+  .ss-btn:disabled{opacity:.45;cursor:default}
+  .ss-msg{font-size:12px;color:#A9A2B8;min-height:1.2em}
+  .ss-msg b{color:#ECEAF2}
+  .ss-hl{outline:2px solid #769CFF!important;outline-offset:3px!important}
+  .ss-name{display:flex;align-items:center;gap:8px;font-size:11px;color:#A9A2B8}
+  .ss-name input{flex:1;min-width:0;padding:6px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:#0F0B16;outline:none}
+  .ss-name input:focus{border-color:#769CFF}
+  .ss-link{background:none;border:0;cursor:pointer;color:#A9A2B8!important;font-size:12px!important;text-align:left;padding:2px 0}
+  .ss-link:hover{color:#769CFF!important}
+  .ss-log{margin:0 0 8px;padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:12px}
+  .ss-log b{color:#ECEAF2}
+  .ss-log .ss-alt{color:#A9A2B8;text-decoration:line-through}
+  .ss-log .ss-meta{display:block;font-size:11px;color:#8A8399;margin-bottom:3px}
+  .ss-log.ss-neu{border-color:rgba(255,190,15,.45)}
+  html.ss-open .ss-pick{cursor:text}
+  @media print{.ss-ui{display:none!important}}
+</style>
+<script id="ss-editor">
+(() => {
+  'use strict';
+  // Bearbeiten-Modus von Slide Studio. Dieses Script muss NACH dem gesamten Folien-Markup und VOR allen anderen
+  // Scripten im <body> stehen (scripts/editor_einbauen.sh sorgt dafür). Dann ist der unten geklonte Stand unverändert.
+  const SCRIPT = document.currentScript;
+  const PRISTINE = document.documentElement.cloneNode(true);
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'TITLE']);
+  const KEY = 'ss-edit:' + location.pathname;
+
+  // ---------- Struktur: Flächen (Folien/Seiten) und ihre Textknoten ----------
+  const surfacesOf = root => {
+    let s = [...root.querySelectorAll('.slide, .page')].filter(x => !x.parentElement || !x.parentElement.closest('.slide, .page'));
+    return s.length ? s : [root.querySelector('body') || root];
+  };
+  const textNodesOf = surface => {
+    const out = [];
+    const w = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        for (let p = n.parentElement; p && p !== surface.parentElement; p = p.parentElement) {
+          if (SKIP.has(p.tagName) || p.hasAttribute('data-no-edit') || p.hasAttribute('data-var') || p.classList.contains('ss-ui')) return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (w.nextNode()) out.push(w.currentNode);
+    return out;
+  };
+  const isInline = el => /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|BR|tspan)$/.test(el.tagName) && getComputedStyle(el).display.startsWith('inline');
+  const blockOf = (node, surface) => {
+    let el = node.parentElement;
+    while (el && el !== surface && isInline(el)) el = el.parentElement;
+    return el || surface;
+  };
+
+  const surfaces = surfacesOf(document).map(el => {
+    const nodes = textNodesOf(el);
+    const blocks = [];
+    const items = nodes.map(n => {
+      const b = blockOf(n, el);
+      let bi = blocks.indexOf(b);
+      if (bi < 0) { blocks.push(b); bi = blocks.length - 1; }
+      return { node: n, orig: n.nodeValue, block: bi };
+    });
+    return { el, items, blocks };
+  });
+  const signature = surfaces.map(s => s.items.length).join('.');
+  const vars = [...new Set([...document.querySelectorAll('[data-var]')].map(e => e.dataset.var))];
+  const varOrig = Object.fromEntries(vars.map(v => [v, (document.querySelector(`[data-var="${v}"]`).textContent || '').trim()]));
+
+  // ---------- Zustand ----------
+  let state = { t: {}, fs: {}, v: {} };   // t: "s:i" → Text · fs: "s:b" → {f, css} · v: Name → Wert
+  const keep = (orig, val) => orig.match(/^\s*/)[0] + val + orig.match(/\s*$/)[0];
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ sig: signature, state })); } catch (e) { /* privat */ } };
+  const dirty = () => Object.keys(state.t).length + Object.keys(state.fs).length + Object.keys(state.v).length > 0;
+
+  function applyText(si, ii, val) {
+    const it = surfaces[si].items[ii];
+    if (val === it.orig.trim()) delete state.t[si + ':' + ii]; else state.t[si + ':' + ii] = val;
+    it.node.nodeValue = keep(it.orig, val);
+  }
+  function applyVar(name, val) {
+    if (val === varOrig[name]) delete state.v[name]; else state.v[name] = val;
+    document.querySelectorAll(`[data-var="${name}"]`).forEach(e => { e.textContent = val; });
+  }
+  const baseCache = new Map();
+  function applySize(si, bi, f) {
+    const s = surfaces[si], el = s.blocks[bi], k = si + ':' + bi;
+    if (!baseCache.has(k)) {
+      const px = parseFloat(getComputedStyle(el).fontSize), w = s.el.getBoundingClientRect().width;
+      const cq = /size/.test(getComputedStyle(s.el).containerType || '');
+      baseCache.set(k, cq && w ? { v: px / w * 100, u: 'cqw' } : { v: px, u: 'px' });
+    }
+    const b = baseCache.get(k);
+    if (Math.abs(f - 1) < 0.001) { delete state.fs[k]; el.style.fontSize = ''; return; }
+    const css = (b.v * f).toFixed(b.u === 'cqw' ? 3 : 1) + b.u;
+    state.fs[k] = { f, css };
+    el.style.fontSize = css;
+  }
+
+  // ---------- Änderungsprotokoll: wer hat wann was geändert (steht nach dem Speichern in #ss-aenderungen) ----------
+  const NAMEKEY = 'ss-name';   // gemeinsam mit dem Workshop-Modus
+  const nameGet = () => { try { return localStorage.getItem(NAMEKEY) || ''; } catch (e) { return ''; } };
+  const nameSet = v => { try { localStorage.setItem(NAMEKEY, v); } catch (e) { /* egal */ } };
+  let logAlt = [];   // gespeicherter Verlauf; der Datenblock steht am Dateiende und wird nach dem Laden gelesen (logLaden)
+  let gemeldet = { t: {}, fs: {}, v: {} };   // Stand, der schon im Protokoll steht (kein Doppel-Eintrag bei mehrfachem Speichern)
+  const pct = f => Math.round((f || 1) * 100) + ' %';
+  function offeneAenderungen() {
+    const out = [], zeit = new Date().toISOString(), wer = nameGet();
+    const titel = si => (surfaces[si].el.dataset.title || (surfaces[si].el.querySelector('h1,h2') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+    const add = (si, was, alt, neu) => out.push({ zeit, wer, folie: si + 1, titel: titel(si), was, alt, neu });
+    new Set([...Object.keys(state.t), ...Object.keys(gemeldet.t)]).forEach(k => {
+      const [si, ii] = k.split(':').map(Number), it = surfaces[si] && surfaces[si].items[ii]; if (!it) return;
+      const neu = state.t[k] ?? it.orig.trim(), alt = gemeldet.t[k] ?? it.orig.trim();
+      if (neu !== alt) add(si, ROLE(surfaces[si].blocks[it.block]), alt, neu);
+    });
+    new Set([...Object.keys(state.fs), ...Object.keys(gemeldet.fs)]).forEach(k => {
+      const [si, bi] = k.split(':').map(Number); if (!surfaces[si] || !surfaces[si].blocks[bi]) return;
+      const neu = state.fs[k] ? state.fs[k].f : 1, alt = gemeldet.fs[k] ? gemeldet.fs[k].f : 1;
+      if (neu !== alt) add(si, 'Schriftgröße · ' + ROLE(surfaces[si].blocks[bi]), pct(alt), pct(neu));
+    });
+    new Set([...Object.keys(state.v), ...Object.keys(gemeldet.v)]).forEach(k => {
+      const neu = state.v[k] ?? varOrig[k], alt = gemeldet.v[k] ?? varOrig[k];
+      if (neu !== alt) out.push({ zeit, wer, folie: 0, titel: 'alle Folien', was: 'Wert für alle Folien · ' + k, alt, neu });
+    });
+    return out;
+  }
+
+  // Ungespeicherte Änderungen aus dem Browser wiederherstellen
+  let restored = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && saved.sig === signature && saved.state) {
+      Object.entries(saved.state.t || {}).forEach(([k, v]) => { const [si, ii] = k.split(':').map(Number); if (surfaces[si] && surfaces[si].items[ii]) applyText(si, ii, v); });
+      Object.entries(saved.state.v || {}).forEach(([k, v]) => { if (vars.includes(k)) applyVar(k, v); });
+      state.fs = saved.state.fs || {};
+      Object.entries(state.fs).forEach(([k, o]) => { const [si, bi] = k.split(':').map(Number); if (surfaces[si] && surfaces[si].blocks[bi]) surfaces[si].blocks[bi].style.fontSize = o.css; });
+      restored = dirty();
+    }
+  } catch (e) { /* ignorieren */ }
+
+  // ---------- Oberfläche ----------
+  const tab = document.createElement('button');
+  tab.className = 'ss-ui ss-tab'; tab.type = 'button'; tab.textContent = '✎ Bearbeiten'; tab.title = 'Bearbeiten-Modus (Taste E)';
+  const panel = document.createElement('aside');
+  panel.className = 'ss-ui ss-panel'; panel.setAttribute('aria-label', 'Bearbeiten');
+  panel.innerHTML = `
+    <div class="ss-head"><div style="flex:1"><h2>Inhalte bearbeiten</h2><div class="ss-where"></div></div><button class="ss-x" type="button" aria-label="Schließen">×</button></div>
+    <div class="ss-body"></div>
+    <div class="ss-foot">
+      <div class="ss-msg"></div>
+      <label class="ss-name">Ihr Name <input type="text" data-a="name" placeholder="für das Änderungsprotokoll (optional)"></label>
+      <div class="ss-row"><button class="ss-btn ss-pri" type="button" data-a="save">HTML speichern</button></div>
+      <div class="ss-row"><button class="ss-btn" type="button" data-a="reset">Änderungen verwerfen</button></div>
+      <button class="ss-link" type="button" data-a="log"></button>
+    </div>`;
+  document.documentElement.append(tab, panel);   // außerhalb des <body>, damit das Menü nicht mitrückt
+  const $ = s => panel.querySelector(s);
+  const msg = html => { $('.ss-msg').innerHTML = html; };
+  const ROLE = el => {
+    const c = typeof el.className === 'string' ? el.className : (el.className && el.className.baseVal) || '';
+    const card = el.closest('.card');
+    const pre = card ? 'Karte ' + ([...card.parentElement.children].filter(x => x.classList.contains('card')).indexOf(card) + 1) + ' · ' : '';
+    if (/eyebrow|kicker/.test(c)) return pre + 'Eyebrow';
+    if (/lead/.test(c)) return pre + 'Lead';
+    if (/pill|chip|badge|tag/.test(c)) return pre + 'Label';
+    if (el.tagName === 'H1') return pre + 'Headline';
+    if (el.tagName === 'H2') return pre + 'Überschrift';
+    if (/^H[3-6]$/.test(el.tagName) || /(^|\s)t(\s|$)|title|titel/.test(c)) return pre + 'Titel';
+    if (/(^|\s)k(\s|$)|label|key/.test(c)) return pre + 'Kennung';
+    if (el.tagName === 'LI') return pre + 'Aufzählung';
+    if (/^(TD|TH)$/.test(el.tagName)) return 'Tabelle';
+    if (el.tagName === 'BUTTON' || el.tagName === 'A') return pre + 'Schaltfläche/Link';
+    if (el.namespaceURI === 'http://www.w3.org/2000/svg') return 'Grafik-Text';
+    if (/big|num|kpi|zahl/.test(c)) return pre + 'Zahl';
+    if (/foot|claim|closing/.test(c) || el.closest('.foot,footer')) return 'Footer';
+    return pre + 'Text';
+  };
+
+  let cur = -1;
+  const current = () => {
+    let best = 0, area = -1;
+    surfaces.forEach((s, i) => {
+      const cs = getComputedStyle(s.el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return;   // Deckfolien: aktive Folie ist sichtbar (Opazität ist während Übergängen unzuverlässig)
+      const r = s.el.getBoundingClientRect();
+      const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+      if (w * h > area) { area = w * h; best = i; }
+    });
+    const act = surfaces.findIndex(s => s.el.classList.contains('is-active') || s.el.classList.contains('active'));
+    return act >= 0 && area <= 0 ? act : best;
+  };
+  const hl = (el, on) => el && el.classList && el.classList.toggle('ss-hl', on);
+
+  let zeigeLog = false;
+  const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const zeitText = iso => { const d = new Date(iso), p = n => String(n).padStart(2, '0'); return isNaN(d) ? '' : p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+  function logKnopf() {
+    const offen = offeneAenderungen().length;
+    $('[data-a="log"]').textContent = zeigeLog ? '← zurück zu den Texten' : 'Änderungsprotokoll (' + logAlt.length + (logAlt.length === 1 ? ' Eintrag' : ' Einträge') + (offen ? ', ' + offen + ' ungespeichert' : '') + ')';
+  }
+  function renderLog() {
+    const body = $('.ss-body');
+    const eintrag = (e, neu) => `<div class="ss-log${neu ? ' ss-neu' : ''}"><span class="ss-meta">${neu ? 'noch nicht gespeichert' : esc(zeitText(e.zeit))}${e.wer ? ' · ' + esc(e.wer) : ''} · ${e.folie ? 'Folie ' + e.folie + (e.titel ? ' · ' + esc(e.titel) : '') : 'alle Folien'}</span><b>${esc(e.was)}:</b> <span class="ss-alt">${esc(e.alt)}</span> → ${esc(e.neu)}</div>`;
+    const offen = offeneAenderungen();
+    body.innerHTML = '<div class="ss-sec">Änderungsprotokoll</div>' +
+      (offen.length || logAlt.length ? '' : '<div class="ss-note">Noch keine Änderungen. Beim Speichern wird hier festgehalten, wer wann welchen Text geändert hat.</div>') +
+      offen.map(e => eintrag(e, true)).join('') + logAlt.slice().reverse().map(e => eintrag(e, false)).join('');
+    $('.ss-where').textContent = 'alle Folien';
+  }
+  function render(force) {
+    if (zeigeLog) { renderLog(); logKnopf(); return; }
+    const si = current();
+    if (si === cur && !force) { logKnopf(); return; }
+    cur = si;
+    const s = surfaces[si];
+    const t = s.el.dataset.title || (s.el.querySelector('h1,h2') || {}).textContent || '';
+    $('.ss-where').textContent = (surfaces.length > 1 ? (s.el.classList.contains('page') ? 'Seite ' : 'Folie ') + (si + 1) + ' / ' + surfaces.length : 'Folie') + (t ? ' · ' + t.trim().slice(0, 40) : '');
+    const body = $('.ss-body'); body.innerHTML = '';
+    if (restored) { body.insertAdjacentHTML('beforeend', '<div class="ss-note">Ungespeicherte Änderungen aus Ihrer letzten Sitzung wurden wiederhergestellt.</div>'); }
+    if (vars.length) {
+      body.insertAdjacentHTML('beforeend', '<div class="ss-sec">Für alle Folien</div>');
+      vars.forEach(v => {
+        const g = document.createElement('div'); g.className = 'ss-grp';
+        g.innerHTML = `<div class="ss-grp-h"><div class="ss-role">${v}</div></div>`;
+        const inp = document.createElement('input'); inp.className = 'ss-in'; inp.value = state.v[v] ?? varOrig[v];
+        inp.classList.toggle('ss-chg', v in state.v);
+        inp.addEventListener('input', () => { applyVar(v, inp.value); inp.classList.toggle('ss-chg', v in state.v); persist(); msg(''); });
+        g.appendChild(inp); body.appendChild(g);
+      });
+    }
+    body.insertAdjacentHTML('beforeend', '<div class="ss-sec">Texte auf dieser ' + (s.el.classList.contains('page') ? 'Seite' : 'Folie') + '</div>');
+    if (!s.items.some(it => it.node.isConnected)) body.insertAdjacentHTML('beforeend', '<div class="ss-note">Auf dieser Folie gibt es keine bearbeitbaren Texte.</div>');
+    // Texte, die ein Folien-Script zur Laufzeit ersetzt (z. B. Regler-Beschriftungen), sind nicht bearbeitbar.
+    const live = it => it.node.isConnected && s.el.contains(it.node);
+    s.blocks.forEach((blk, bi) => {
+      if (!s.items.some(it => it.block === bi && live(it))) return;
+      const g = document.createElement('div'); g.className = 'ss-grp'; g.dataset.b = bi;
+      const k = si + ':' + bi, f = state.fs[k] ? state.fs[k].f : 1;
+      g.innerHTML = `<div class="ss-grp-h"><div class="ss-role">${ROLE(blk)}</div>
+        <div class="ss-fs" title="Schriftgröße"><button type="button" data-d="-1" aria-label="kleiner">−</button><span>${Math.round(f * 100)} %</span><button type="button" data-d="1" aria-label="größer">+</button></div></div>`;
+      g.querySelectorAll('.ss-fs button').forEach(b => b.addEventListener('click', () => {
+        const nf = Math.min(2, Math.max(0.5, Math.round(((state.fs[k] ? state.fs[k].f : 1) + 0.05 * +b.dataset.d) * 100) / 100));
+        applySize(si, bi, nf); g.querySelector('.ss-fs span').textContent = Math.round(nf * 100) + ' %'; persist(); msg('');
+      }));
+      s.items.forEach((it, ii) => {
+        if (it.block !== bi || !live(it)) return;
+        const val = state.t[si + ':' + ii] ?? it.orig.trim();
+        if (it.node.parentElement !== blk) g.insertAdjacentHTML('beforeend', '<span class="ss-sub">' + (/^(B|STRONG)$/.test(it.node.parentElement.tagName) ? 'fett' : 'hervorgehoben') + '</span>');
+        const inp = document.createElement(val.length > 60 ? 'textarea' : 'input');
+        inp.className = 'ss-in'; inp.value = val; if (inp.tagName === 'TEXTAREA') inp.rows = Math.min(6, Math.ceil(val.length / 52));
+        inp.classList.toggle('ss-chg', (si + ':' + ii) in state.t);
+        inp.addEventListener('input', () => { applyText(si, ii, inp.value); inp.classList.toggle('ss-chg', (si + ':' + ii) in state.t); persist(); msg(''); });
+        g.appendChild(inp);
+      });
+      g.addEventListener('mouseenter', () => hl(blk, true));
+      g.addEventListener('mouseleave', () => hl(blk, false));
+      g.addEventListener('focusin', () => { hl(blk, true); g.classList.add('ss-on'); });
+      g.addEventListener('focusout', () => { hl(blk, false); g.classList.remove('ss-on'); });
+      body.appendChild(g);
+    });
+    logKnopf();
+  }
+
+  const open = on => {
+    document.documentElement.classList.toggle('ss-open', on);
+    surfaces.forEach(s => s.blocks.forEach(b => b.classList && b.classList.toggle('ss-pick', on)));
+    if (on) render(true);
+  };
+  tab.addEventListener('click', () => open(true));
+  $('.ss-x').addEventListener('click', () => open(false));
+  ['keydown', 'keyup', 'keypress', 'click', 'pointerdown', 'wheel', 'touchstart'].forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
+  ['click', 'pointerdown'].forEach(ev => tab.addEventListener(ev, e => e.stopPropagation()));
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if ((e.key === 'e' || e.key === 'E') && !e.metaKey && !e.ctrlKey && !e.altKey) { open(!document.documentElement.classList.contains('ss-open')); }
+  });
+  // Klick auf einen Text der Folie springt zum passenden Feld (nur bei offenem Menü)
+  document.addEventListener('click', e => {
+    if (!document.documentElement.classList.contains('ss-open') || e.target.closest('.ss-ui,input,button,select,textarea,label,a,[data-interactive]')) return;
+    render(false);
+    const s = surfaces[cur], bi = s.blocks.findIndex(b => b.contains(e.target));
+    if (bi < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    const g = $(`.ss-grp[data-b="${bi}"]`); if (!g) return;
+    g.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const inp = g.querySelector('.ss-in'); if (inp) inp.focus();
+  }, true);
+  let tmr; const later = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (document.documentElement.classList.contains('ss-open')) render(false); }, 520); };
+  ['keyup', 'click', 'scroll', 'hashchange', 'resize', 'wheel'].forEach(ev => addEventListener(ev, later, { passive: true, capture: true }));
+
+  // ---------- Speichern ----------
+  let wartend = [];
+  function protokollUebernehmen() {   // nach erfolgreichem Speichern: Einträge gelten als gespeichert
+    logAlt = logAlt.concat(wartend); wartend = [];
+    gemeldet = JSON.parse(JSON.stringify(state));
+    logKnopf();
+  }
+  function buildHTML(nurVorschau) {
+    const doc = PRISTINE.cloneNode(true);
+    const body = doc.querySelector('body');
+    // Alles nach diesem Script (die übrigen Scripte und Kommentare) aus der Seite übernehmen, Laufzeit-Elemente nicht.
+    for (let n = SCRIPT.nextSibling; n; n = n.nextSibling) {
+      if (n.nodeType === 1 && n.tagName !== 'SCRIPT') continue;
+      body.appendChild(n.cloneNode(true));
+    }
+    const cs = surfacesOf(doc).map(el => {
+      const nodes = textNodesOf(el), blocks = [];
+      nodes.forEach(n => { let b = n.parentElement; while (b && b !== el && /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|tspan)$/.test(b.tagName)) b = b.parentElement; if (!blocks.includes(b)) blocks.push(b); });
+      return { nodes, blocks };
+    });
+    Object.entries(state.t).forEach(([k, v]) => { const [si, ii] = k.split(':').map(Number); const n = cs[si] && cs[si].nodes[ii]; if (n) n.nodeValue = keep(n.nodeValue, v); });
+    Object.entries(state.fs).forEach(([k, o]) => {
+      const [si, bi] = k.split(':').map(Number);
+      // Blöcke im Klon über den Textknoten-Bezug finden (gleiche Reihenfolge wie live)
+      const it = surfaces[si] && surfaces[si].items.find(x => x.block === bi);
+      const n = it && cs[si].nodes[surfaces[si].items.indexOf(it)];
+      if (!n) return;
+      let b = n.parentElement; while (b && /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|tspan)$/.test(b.tagName) && b !== surfacesOf(doc)[si]) b = b.parentElement;
+      b.style.fontSize = o.css;
+    });
+    Object.entries(state.v).forEach(([name, v]) => doc.querySelectorAll(`[data-var="${name}"]`).forEach(e => { e.textContent = v; }));
+    doc.classList.remove('ss-open');
+    doc.querySelectorAll('.ss-hl,.ss-pick').forEach(e => e.classList.remove('ss-hl', 'ss-pick'));
+    // Änderungsprotokoll als letzter Datenblock
+    wartend = offeneAenderungen();
+    doc.querySelectorAll('#ss-aenderungen').forEach(n => n.remove());
+    const log = logAlt.concat(wartend);
+    if (log.length) {
+      const ln = document.createElement('script'); ln.type = 'application/json'; ln.id = 'ss-aenderungen';
+      ln.textContent = JSON.stringify(log).replace(/</g, '\\u003c');
+      body.appendChild(ln);
+    }
+    if (!nurVorschau) protokollUebernehmen();   // Aufruf durch den Workshop-Modus speichert direkt
+    return '<!DOCTYPE html>\n' + doc.outerHTML + '\n';
+  }
+  function fileName() {
+    const base = decodeURIComponent(location.pathname.split('/').pop() || 'folie.html').replace(/\.html?$/i, '');
+    const thema = base.replace(/__\d{4}-\d{2}-\d{2}_\d{4}.*$/, '').replace(/__inline$/, '') || 'folie';
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `${thema}__${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.html`;
+  }
+  async function save() {
+    const html = buildHTML(true), name = fileName();
+    try {
+      if (window.showSaveFilePicker) {
+        const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'HTML-Folie', accept: { 'text/html': ['.html'] } }] });
+        const w = await h.createWritable(); await w.write(html); await w.close();
+        done(h.name || name); return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    done(name, true);
+  }
+  function done(name, dl) {
+    try { localStorage.removeItem(KEY); } catch (e) { /* egal */ }
+    restored = false; protokollUebernehmen(); render(true);
+    msg(`Gespeichert als <b>${name}</b>${dl ? ' (im Download-Ordner)' : ''}.<br>Für die finale Version in Claude Code sagen: <b>„/slides:final ${name}“</b>`);
+  }
+  panel.querySelector('[data-a="save"]').addEventListener('click', save);
+  const nameFeld = $('[data-a="name"]'); nameFeld.value = nameGet();
+  nameFeld.addEventListener('focus', () => { nameFeld.value = nameGet(); });
+  nameFeld.addEventListener('input', () => nameSet(nameFeld.value.trim()));
+  $('[data-a="log"]').addEventListener('click', () => { zeigeLog = !zeigeLog; render(true); });
+  const logLaden = () => {
+    try { const n = document.getElementById('ss-aenderungen'); if (n) logAlt = JSON.parse(n.textContent || '[]') || []; } catch (e) { logAlt = []; }
+    logKnopf();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', logLaden); else logLaden();
+  window.SlideStudioEditor = { html: buildHTML, open };   // für Tests und Automatisierung
+  panel.querySelector('[data-a="reset"]').addEventListener('click', () => {
+    if (!dirty() || !confirm('Alle ungespeicherten Änderungen verwerfen?')) return;
+    surfaces.forEach(s => { s.items.forEach(it => { it.node.nodeValue = it.orig; }); s.blocks.forEach(b => { if (b.style) b.style.fontSize = ''; }); });
+    vars.forEach(v => applyVar(v, varOrig[v]));
+    state = { t: {}, fs: {}, v: {} }; baseCache.clear(); restored = false; persist(); render(true); msg('Änderungen verworfen.');
+  });
+  addEventListener('beforeunload', e => { if (dirty()) { persist(); } });
+})();
+</script>
+<!-- SLIDE-STUDIO-EDITOR:END -->

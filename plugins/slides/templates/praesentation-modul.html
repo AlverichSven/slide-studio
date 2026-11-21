@@ -1,0 +1,344 @@
+<!-- SLIDE-STUDIO-PRAESENTATION:BEGIN · Präsentieren: Referentenansicht (P), Laserpointer (L), Spotlight (S), Zeichnen (Z), Schwarzbild (B), Handout (H), Hilfe (?) -->
+<!--
+  Präsentationsmodul von Slide Studio. Funktioniert mit jedem Deck aus Folien (.slide), am besten mit templates/deck.html
+  (window.SlideStudioDeck und das Ereignis „slidestudio:folie“). Ohne Server, auch per Doppelklick.
+  - P  Referentenansicht in einem zweiten Fenster: aktuelle und nächste Folie, Sprechernotizen (data-notes), Uhr, Gesamtzeit,
+       Zeit auf der Folie. Blättern dort steuert die Präsentation; bei aktivem Laser zeigt die Maus über der Vorschau auf die Leinwand.
+  - L  Laserpointer · S Spotlight (+/− Größe) · Z Zeichnen (C löscht die Folie) · B Schwarzbild · Esc alles aus · ? Tastenhilfe
+  - H  Handout zum Nachschicken: alle Folien mit Notizen auf A4 (drei je Seite), druckt direkt bzw. „Als PDF sichern“.
+  - Zeichnungen gelten je Folie und bleiben beim Blättern erhalten (nur bis zum Neuladen, sie werden nicht gespeichert).
+-->
+<script id="ss-praesentation">
+(() => {
+  'use strict';
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const slides = $$('.slide').filter(x => !x.parentElement || !x.parentElement.closest('.slide'));
+  if (!slides.length) return;
+  const pad = n => String(n).padStart(2, '0');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------------------------------------------------------------- Folien
+  function currentIndex() {
+    const api = window.SlideStudioDeck;
+    if (api && typeof api.current === 'function') return Math.max(0, Math.min(slides.length - 1, api.current()));
+    const act = slides.findIndex(s => s.classList.contains('is-active') || s.classList.contains('active'));
+    if (act >= 0) return act;
+    let best = 0, area = -1;
+    slides.forEach((s, i) => {
+      const r = s.getBoundingClientRect();
+      const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+      if (w * h > area) { area = w * h; best = i; }
+    });
+    return best;
+  }
+  function blaettern(d) {
+    const api = window.SlideStudioDeck;
+    if (api && typeof api.go === 'function') { api.go(currentIndex() + d); return; }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: d > 0 ? 'ArrowRight' : 'ArrowLeft', bubbles: true }));
+  }
+  const gehe = n => { const api = window.SlideStudioDeck; if (api && api.go) api.go(n); };
+  const folieRect = () => slides[currentIndex()].getBoundingClientRect();
+
+  // ---------------------------------------------------------------- Aussehen
+  const style = document.createElement('style');
+  style.className = 'ss-pr-ui';
+  style.textContent = `
+  .ss-pr-ui{all:initial;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;box-sizing:border-box}
+  .ss-pr-laser{position:fixed;z-index:2147482900;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;display:none;
+    background:radial-gradient(circle,#fff 0 18%,#ff2d4a 30%,rgba(255,45,74,.55) 55%,rgba(255,45,74,0) 72%);box-shadow:0 0 18px 6px rgba(255,45,74,.55)}
+  .ss-pr-spot{position:fixed;inset:0;z-index:2147482890;pointer-events:none;display:none;--x:50%;--y:50%;--r:15vmin;
+    background:radial-gradient(circle var(--r) at var(--x) var(--y),transparent 0 92%,rgba(0,0,0,.78) 100%)}
+  .ss-pr-schwarz{position:fixed;inset:0;z-index:2147482950;background:#000;display:none}
+  .ss-pr-canvas{position:fixed;z-index:2147482880;pointer-events:none;touch-action:none}
+  html.ss-pr-zeichnen .ss-pr-canvas{pointer-events:auto;cursor:crosshair}
+  html.ss-pr-laser-an .slide,html.ss-pr-spot-an .slide{cursor:none}
+  .ss-pr-pill{position:fixed;left:16px;bottom:16px;z-index:2147482960;padding:7px 12px;border-radius:999px;background:rgba(20,18,28,.86);
+    border:1px solid rgba(255,255,255,.14);font-size:12px;font-weight:600;letter-spacing:.02em;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none}
+  .ss-pr-pill.ss-an{opacity:1;transform:none}
+  .ss-pr-hilfe{position:fixed;inset:0;z-index:2147482970;display:none;place-items:center;background:rgba(0,0,0,.55)}
+  .ss-pr-hilfe.ss-an{display:grid}
+  .ss-pr-hilfe div{background:#17121F;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:22px 26px;min-width:min(440px,90vw);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .ss-pr-hilfe h3{font-size:15px;font-weight:700;margin:0 0 12px}
+  .ss-pr-hilfe table{border-collapse:collapse;font-size:13.5px}
+  .ss-pr-hilfe td{padding:4px 14px 4px 0;color:#C9C3D6;vertical-align:top}
+  .ss-pr-hilfe kbd{display:inline-block;min-width:22px;text-align:center;font:600 12px system-ui;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 6px}
+  @media print{.ss-pr-ui{display:none!important}}`;
+  document.head.appendChild(style);
+  const mk = (cls, tag = 'div') => { const e = document.createElement(tag); e.className = 'ss-pr-ui ' + cls; document.documentElement.appendChild(e); return e; };
+  const laser = mk('ss-pr-laser'), spot = mk('ss-pr-spot'), schwarz = mk('ss-pr-schwarz'), pill = mk('ss-pr-pill');
+  const canvas = mk('ss-pr-canvas', 'canvas'), ctx = canvas.getContext('2d');
+  const hilfe = mk('ss-pr-hilfe');
+  const TASTEN = [['P', 'Referentenansicht (zweites Fenster)'], ['L', 'Laserpointer'], ['S', 'Spotlight · + / − Größe'], ['Z', 'Zeichnen · C löscht die Folie'],
+    ['B', 'Schwarzbild'], ['H', 'Handout drucken (A4, Folien mit Notizen)'], ['Esc', 'Werkzeuge aus'], ['← →', 'blättern'], ['F', 'Vollbild'], ['?', 'diese Hilfe']];
+  hilfe.innerHTML = `<div><h3>Präsentieren</h3><table>${TASTEN.map(([k, t]) => `<tr><td><kbd>${k}</kbd></td><td>${t}</td></tr>`).join('')}</table></div>`;
+  hilfe.addEventListener('click', () => hilfe.classList.remove('ss-an'));
+
+  let pillT;
+  const zeige = text => { pill.textContent = text; pill.classList.add('ss-an'); clearTimeout(pillT); pillT = setTimeout(() => pill.classList.remove('ss-an'), 1800); };
+
+  // ---------------------------------------------------------------- Werkzeuge
+  let werkzeug = '';   // '' | 'laser' | 'spot' | 'zeichnen'
+  const NAMEN = { laser: 'Laserpointer', spot: 'Spotlight', zeichnen: 'Zeichnen' };
+  function setWerkzeug(w) {
+    werkzeug = werkzeug === w ? '' : w;
+    const h = document.documentElement;
+    h.classList.toggle('ss-pr-laser-an', werkzeug === 'laser');
+    h.classList.toggle('ss-pr-spot-an', werkzeug === 'spot');
+    h.classList.toggle('ss-pr-zeichnen', werkzeug === 'zeichnen');
+    laser.style.display = 'none'; spot.style.display = werkzeug === 'spot' ? 'block' : 'none';
+    if (werkzeug === 'zeichnen') leinwand();
+    zeige(werkzeug ? NAMEN[werkzeug] + ' an · Esc aus' : 'Werkzeuge aus');
+    referentSync();
+  }
+  // Zeiger auf Bildschirm-Koordinaten (vom Mauszeiger oder aus der Referentenansicht)
+  function zeiger(x, y, quelle) {
+    if (werkzeug === 'laser') { laser.style.display = 'block'; laser.style.left = x + 'px'; laser.style.top = y + 'px'; }
+    if (werkzeug === 'spot') { spot.style.setProperty('--x', x + 'px'); spot.style.setProperty('--y', y + 'px'); }
+    if (quelle !== 'referent') letzteMaus = Date.now();
+  }
+  let letzteMaus = 0;
+  addEventListener('pointermove', e => zeiger(e.clientX, e.clientY), { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { if (werkzeug === 'laser') laser.style.display = 'none'; });
+
+  // Zeichnen: Striche je Folie in Folienkoordinaten (0…1), damit sie bei jeder Fenstergröße passen
+  const striche = new Map();
+  let strich = null;
+  function leinwand() {
+    const r = folieRect(), dpr = devicePixelRatio || 1;
+    Object.assign(canvas.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    malen();
+  }
+  function malen() {
+    const w = parseFloat(canvas.style.width) || 0, h = parseFloat(canvas.style.height) || 0;
+    ctx.clearRect(0, 0, w, h);
+    const farbe = getComputedStyle(slides[currentIndex()]).getPropertyValue('--highlight').trim() || '#FFBE0F';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = farbe; ctx.lineWidth = Math.max(2, w * 0.0035);
+    (striche.get(currentIndex()) || []).forEach(p => {
+      if (p.length < 2) return;
+      ctx.beginPath(); ctx.moveTo(p[0][0] * w, p[0][1] * h);
+      for (let k = 1; k < p.length - 1; k++) { const mx = (p[k][0] + p[k + 1][0]) / 2, my = (p[k][1] + p[k + 1][1]) / 2; ctx.quadraticCurveTo(p[k][0] * w, p[k][1] * h, mx * w, my * h); }
+      const l = p[p.length - 1]; ctx.lineTo(l[0] * w, l[1] * h); ctx.stroke();
+    });
+  }
+  const rel = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  canvas.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); canvas.setPointerCapture(e.pointerId);
+    const n = currentIndex(); if (!striche.has(n)) striche.set(n, []);
+    strich = [rel(e)]; striche.get(n).push(strich);
+  });
+  canvas.addEventListener('pointermove', e => { if (!strich) return; strich.push(rel(e)); malen(); });
+  ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { strich = null; referentSync(); }));
+  ['click', 'touchstart', 'touchend'].forEach(t => canvas.addEventListener(t, e => e.stopPropagation()));
+  const loeschen = () => { striche.delete(currentIndex()); malen(); zeige('Zeichnung gelöscht'); };
+
+  // ---------------------------------------------------------------- Tastatur
+  function taste(k, e) {
+    if (k === 'p' || k === 'P') { referentOeffnen(); return true; }
+    if (k === 'l' || k === 'L') { setWerkzeug('laser'); return true; }
+    if (k === 's' || k === 'S') { setWerkzeug('spot'); return true; }
+    if (k === 'z' || k === 'Z') { setWerkzeug('zeichnen'); return true; }
+    if ((k === 'c' || k === 'C') && werkzeug === 'zeichnen') { loeschen(); return true; }
+    if (k === 'b' || k === 'B') { const an = schwarz.style.display !== 'block'; schwarz.style.display = an ? 'block' : 'none'; zeige(an ? 'Schwarzbild · B zurück' : 'Schwarzbild aus'); referentSync(); return true; }
+    if ((k === '+' || k === '-') && werkzeug === 'spot') { const r = parseFloat(spot.style.getPropertyValue('--r')) || 15; spot.style.setProperty('--r', Math.min(45, Math.max(6, r + (k === '+' ? 3 : -3))) + 'vmin'); return true; }
+    if (k === 'h' || k === 'H') { handout(); return true; }
+    if (k === '?') { hilfe.classList.toggle('ss-an'); return true; }
+    if (k === 'Escape' && (werkzeug || hilfe.classList.contains('ss-an') || schwarz.style.display === 'block')) {
+      if (werkzeug) setWerkzeug(werkzeug); hilfe.classList.remove('ss-an'); schwarz.style.display = 'none'; if (e) e.stopImmediatePropagation(); return true;
+    }
+    return false;
+  }
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable],.ws-ui,.ss-ui')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (taste(e.key, e)) e.preventDefault();
+  }, true);
+
+  // ---------------------------------------------------------------- Referentenansicht
+  let ref = null, start = Date.now(), pause = 0, pausiertSeit = 0, folieSeit = Date.now(), aktuell = -1;
+  const dauer = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60); };
+  const REF_CSS = `
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0D0C11;color:#EDEAF3;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .rf{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:16px;height:100%;padding:16px}
+  .rf-kopf{grid-column:1/-1;display:flex;align-items:center;gap:18px}
+  .rf-uhr{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .rf-zeit{display:flex;gap:16px;font-size:13px;color:#A9A2B8}
+  .rf-zeit b{display:block;font-size:22px;color:#fff;font-variant-numeric:tabular-nums}
+  .rf-sp{flex:1}
+  .rf button{font:inherit;font-size:13px;font-weight:600;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:7px 12px;cursor:pointer}
+  .rf button:hover{background:rgba(255,255,255,.14)}
+  .rf button.an{background:#A01441;border-color:transparent}
+  .rf-zaehler{font-size:14px;color:#A9A2B8;font-variant-numeric:tabular-nums}
+  .rf-links{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .rf-rechts{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .rf-k{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8FB2FF}
+  .rf-bild{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+  .rf-jetzt{max-height:calc(100% - 26px)}
+  .rf-bild > .slide{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;margin:0!important;
+    opacity:1!important;visibility:visible!important;transform:none!important;transition:none!important;border-radius:0!important;box-shadow:none!important;pointer-events:none}
+  .rf-bild .rv{animation:none!important;opacity:1!important;transform:none!important}
+  .rf-bild *{animation:none!important;transition:none!important}
+  .rf-ende{position:absolute;inset:0;display:grid;place-items:center;color:#8A8399;font-size:14px}
+  .rf-notiz{flex:1;min-height:0;overflow:auto;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px 16px;font-size:20px;line-height:1.5;white-space:pre-wrap}
+  .rf-notiz i{color:#8A8399;font-size:15px}
+  .rf-fuss{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#8A8399}
+  .rf-fuss kbd{font:600 11px system-ui;color:#fff;background:rgba(255,255,255,.1);border-radius:5px;padding:1px 6px}
+  .rf-laser{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ff2d4a;box-shadow:0 0 12px 4px rgba(255,45,74,.6);pointer-events:none;display:none}`;
+  function referentOeffnen() {
+    if (ref && !ref.closed) { ref.focus(); return; }
+    ref = window.open('', 'ss-referent', 'width=1280,height=780');
+    if (!ref) { zeige('Referentenansicht blockiert: Pop-ups für diese Datei erlauben'); return; }
+    const d = ref.document;
+    d.open();
+    d.write('<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Referentenansicht · ' + esc(document.title) + '</title></head><body><\/body><\/html>');
+    d.close();
+    // Stile der Präsentation übernehmen (Schriften, Tokens, Logos), damit die Vorschauen echt aussehen
+    $$('link[rel="stylesheet"], link[rel="preconnect"], style').forEach(n => { if (!n.classList.contains('ss-pr-ui')) d.head.appendChild(d.importNode(n, true)); });
+    const st = d.createElement('style'); st.textContent = REF_CSS; d.head.appendChild(st);
+    d.body.innerHTML = `<div class="rf">
+      <div class="rf-kopf"><div class="rf-uhr" data-r="uhr"></div>
+        <div class="rf-zeit"><div>Gesamt<b data-r="gesamt"></b></div><div>Diese Folie<b data-r="folie"></b></div></div>
+        <button type="button" data-a="pause">Pause</button><button type="button" data-a="null">Zeit zurücksetzen</button>
+        <span class="rf-sp"></span>
+        <button type="button" data-a="laser">Laser (L)</button><button type="button" data-a="schwarz">Schwarz (B)</button>
+        <button type="button" data-a="zurueck">‹</button><span class="rf-zaehler" data-r="zaehler"></span><button type="button" data-a="weiter">›</button></div>
+      <div class="rf-links"><div class="rf-k">Jetzt</div><div class="rf-bild rf-jetzt" data-r="jetzt"></div></div>
+      <div class="rf-rechts"><div class="rf-k">Als Nächstes</div><div class="rf-bild" data-r="naechste"></div><div class="rf-k">Notizen</div><div class="rf-notiz" data-r="notiz"></div></div>
+      <div class="rf-fuss"><kbd>←</kbd><kbd>→</kbd> blättern · <kbd>L</kbd> Laser: Maus über „Jetzt“ zeigt auf der Leinwand · <kbd>B</kbd> Schwarzbild · <kbd>S</kbd> Spotlight · <kbd>Z</kbd> Zeichnen (auf der Leinwand) · Uhr startet beim Öffnen</div></div>`;
+    const R = s => d.querySelector(`[data-r="${s}"]`), A = s => d.querySelector(`[data-a="${s}"]`);
+    A('weiter').onclick = () => blaettern(1); A('zurueck').onclick = () => blaettern(-1);
+    A('laser').onclick = () => setWerkzeug('laser');
+    A('schwarz').onclick = () => taste('b');
+    A('pause').onclick = () => { if (pausiertSeit) { pause += Date.now() - pausiertSeit; pausiertSeit = 0; } else pausiertSeit = Date.now(); referentSync(); };
+    A('null').onclick = () => { start = Date.now(); pause = 0; pausiertSeit = 0; folieSeit = Date.now(); referentSync(); };
+    d.addEventListener('keydown', e => {
+      if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); blaettern(1); }
+      else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); blaettern(-1); }
+      else if (taste(e.key, null)) e.preventDefault();
+    });
+    // Laser aus der Referentenansicht: Position über der Vorschau auf die Leinwand übertragen
+    const jetzt = R('jetzt');
+    jetzt.addEventListener('pointermove', e => {
+      if (werkzeug !== 'laser' && werkzeug !== 'spot') return;
+      const r = jetzt.getBoundingClientRect(), f = folieRect();
+      zeiger(f.left + (e.clientX - r.left) / r.width * f.width, f.top + (e.clientY - r.top) / r.height * f.height, 'referent');
+    });
+    jetzt.addEventListener('pointerleave', () => { if (werkzeug === 'laser') laser.style.display = 'none'; });
+    start = Date.now(); pause = 0; pausiertSeit = 0; folieSeit = Date.now(); aktuell = -1;
+    referentSync(true);
+    zeige('Referentenansicht geöffnet');
+  }
+  function vorschau(box, n) {
+    box.textContent = '';
+    if (n >= slides.length) { box.innerHTML = '<div class="rf-ende">Ende der Präsentation</div>'; return; }
+    const c = endzustand(slides[n]);
+    box.appendChild(ref.document.importNode(c, true));
+  }
+  function referentSync(voll) {
+    if (!ref || ref.closed) return;
+    const d = ref.document, R = s => d.querySelector(`[data-r="${s}"]`); if (!R('uhr')) return;
+    const n = currentIndex();
+    if (n !== aktuell) { aktuell = n; folieSeit = Date.now(); voll = true; }
+    if (voll) {
+      vorschau(R('jetzt'), n); vorschau(R('naechste'), n + 1);
+      const l = d.createElement('div'); l.className = 'rf-laser'; l.dataset.r = 'laser'; R('jetzt').appendChild(l);
+      const notiz = slides[n].dataset.notes;
+      R('notiz').innerHTML = notiz ? esc(notiz) : '<i>Keine Notizen für diese Folie.</i>';
+      R('zaehler').textContent = pad(n + 1) + ' / ' + pad(slides.length);
+    }
+    const jetztMs = pausiertSeit || Date.now();
+    const z = new Date(); R('uhr').textContent = pad(z.getHours()) + ':' + pad(z.getMinutes());
+    R('gesamt').textContent = dauer(jetztMs - start - pause);
+    R('folie').textContent = dauer(Date.now() - folieSeit);
+    d.querySelector('[data-a="pause"]').textContent = pausiertSeit ? 'Weiter' : 'Pause';
+    d.querySelector('[data-a="laser"]').classList.toggle('an', werkzeug === 'laser');
+    d.querySelector('[data-a="schwarz"]').classList.toggle('an', schwarz.style.display === 'block');
+  }
+  // Laser der Leinwand in der Vorschau spiegeln (wenn er über die Maus der Leinwand geführt wird)
+  setInterval(() => {
+    referentSync();
+    if (!ref || ref.closed) return;
+    const l = ref.document.querySelector('[data-r="laser"]'); if (!l) return;
+    const sichtbar = werkzeug === 'laser' && laser.style.display === 'block';
+    l.style.display = sichtbar ? 'block' : 'none';
+    if (sichtbar) { const f = folieRect(); l.style.left = ((parseFloat(laser.style.left) - f.left) / f.width * 100) + '%'; l.style.top = ((parseFloat(laser.style.top) - f.top) / f.height * 100) + '%'; }
+  }, 250);
+  setInterval(() => { if (ref && !ref.closed) referentSync(true); }, 4000);   // Live-Inhalte (z. B. Workshop-Listen) nachziehen
+  addEventListener('beforeunload', () => { if (ref && !ref.closed) ref.close(); });
+
+  // ---------------------------------------------------------------- Handout (Leave-behind zum Drucken)
+  const HO_CSS = `
+  @page{size:A4 portrait;margin:14mm 14mm 16mm}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#fff;color:#1d1b22;font:10.5pt/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ho{max-width:182mm;margin:0 auto;padding:10mm 0}
+  .ho-kopf{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #1d1b22;padding-bottom:3mm;margin-bottom:6mm}
+  .ho-kopf h1{font-size:15pt;margin:0}
+  .ho-kopf span{font-size:9pt;color:#666}
+  .ho-f{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6mm;align-items:start;break-inside:avoid;page-break-inside:avoid;margin-bottom:7mm}
+  .ho-bild{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:2mm;box-shadow:0 0 0 .3mm #ccc}
+  .ho-bild > .slide{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;margin:0!important;
+    opacity:1!important;visibility:visible!important;transform:none!important;transition:none!important;border-radius:0!important;box-shadow:none!important}
+  .ho-bild .rv{animation:none!important;opacity:1!important;transform:none!important}
+  .ho-bild *{animation:none!important;transition:none!important}
+  .ho-n b{display:block;font-size:8pt;letter-spacing:.12em;text-transform:uppercase;color:#888;margin-bottom:1.5mm}
+  .ho-n p{margin:0;white-space:pre-wrap}
+  .ho-n p.leer{color:#aaa}
+  .ho-hinweis{font-size:9pt;color:#666;margin:-3mm 0 6mm}
+  @media screen{body{background:#e9e8ee}.ho{background:#fff;padding:12mm 14mm;margin:8mm auto;box-shadow:0 4px 30px rgba(0,0,0,.15)}}
+  @media print{.ho-hinweis{display:none}}`;
+  const ohneIds = el => { el.removeAttribute('id'); el.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); return el; };
+  // Kopie einer Folie im Endzustand: hochzählende Zahlen mit ihrem Zielwert, keine laufenden Animationen
+  function endzustand(sl) {
+    const c = ohneIds(sl.cloneNode(true)); c.classList.add('is-active');
+    const live = [...sl.querySelectorAll('[data-zaehlen]')], kopie = [...c.querySelectorAll('[data-zaehlen]')];
+    kopie.forEach((e, k) => { const z = live[k] && live[k]._ziel; if (z && z.endtext) e.textContent = z.endtext; });
+    return c;
+  }
+  function handout() {
+    const w = window.open('', 'ss-handout', 'width=900,height=1000');
+    if (!w) { zeige('Handout blockiert: Pop-ups für diese Datei erlauben'); return; }
+    const d = w.document;
+    d.open(); d.write('<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Handout · ' + esc(document.title) + '</title></head><body><\/body><\/html>'); d.close();
+    $$('link[rel="stylesheet"], link[rel="preconnect"], style').forEach(n => { if (!n.classList.contains('ss-pr-ui')) d.head.appendChild(d.importNode(n, true)); });
+    const st = d.createElement('style'); st.textContent = HO_CSS; d.head.appendChild(st);
+    const heute = new Date(), datum = pad(heute.getDate()) + '.' + pad(heute.getMonth() + 1) + '.' + heute.getFullYear();
+    const titel = (document.title || 'Präsentation').split(/ [—–|] /)[0];
+    const box = d.createElement('div'); box.className = 'ho';
+    box.innerHTML = `<div class="ho-kopf"><h1>${esc(titel)}</h1><span>Handout · ${datum} · ${slides.length} Folien</span></div>
+      <p class="ho-hinweis">Druckt gleich automatisch. Für eine PDF im Druckdialog „Als PDF sichern“ wählen.</p>`;
+    slides.forEach((sl, n) => {
+      const f = d.createElement('div'); f.className = 'ho-f';
+      const b = d.createElement('div'); b.className = 'ho-bild';
+      const c = endzustand(sl);
+      b.appendChild(d.importNode(c, true));
+      const notiz = sl.dataset.notes || '';
+      const nt = d.createElement('div'); nt.className = 'ho-n';
+      nt.innerHTML = `<b>Folie ${n + 1}${sl.dataset.title ? ' · ' + esc(sl.dataset.title) : ''}</b><p class="${notiz ? '' : 'leer'}">${notiz ? esc(notiz) : 'Platz für eigene Notizen'}</p>`;
+      f.append(b, nt); box.appendChild(f);
+    });
+    d.body.appendChild(box);
+    const drucken = () => { try { w.focus(); w.print(); } catch (e) { /* Nutzer druckt selbst */ } };
+    (d.fonts && d.fonts.ready ? d.fonts.ready : Promise.resolve()).then(() => setTimeout(drucken, 400));
+    zeige('Handout geöffnet');
+  }
+
+  // ---------------------------------------------------------------- Folienwechsel
+  let zuletzt = currentIndex();
+  const wechsel = () => {
+    const n = currentIndex(); if (n === zuletzt) return;
+    zuletzt = n; laser.style.display = 'none';
+    if (werkzeug === 'zeichnen' || striche.size) leinwand(); else malen();
+    referentSync(true);
+  };
+  addEventListener('slidestudio:folie', () => requestAnimationFrame(wechsel));
+  setInterval(wechsel, 400);
+  addEventListener('resize', () => { if (striche.size || werkzeug === 'zeichnen') leinwand(); });
+  // Zeichnungen sichtbar halten, auch wenn das Zeichnen-Werkzeug aus ist
+  setInterval(() => { if (striche.has(currentIndex())) { const r = folieRect(); if (Math.abs(parseFloat(canvas.style.left) - r.left) > 1 || Math.abs(parseFloat(canvas.style.width) - r.width) > 1) leinwand(); } }, 1000);
+  window.SlideStudioPraesentation = { referent: referentOeffnen, handout, werkzeug: setWerkzeug, taste: k => taste(k, null) };
+})();
+</script>
+<!-- SLIDE-STUDIO-PRAESENTATION:END -->

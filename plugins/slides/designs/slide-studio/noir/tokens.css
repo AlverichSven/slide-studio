@@ -1,0 +1,20 @@
+/* Slide Studio Noir — Design-Tokens (Hausdesign von Slide Studio, Apple-nahes Schwarz, Graphit, Silber) */
+:root{
+  --bg:#0C0C0D; --bg-2:#121213; --stage:#070707;
+  --panel:rgba(255,255,255,.045); --panel-line:rgba(255,255,255,.10);
+  --accent:#48536C;          /* Graphit-Stahl: Flächen, Nummern, Balken */
+  --purple:#414550;          /* zweite Flächenfarbe (Name aus dem Kit-Raster beibehalten) */
+  --blue:#C8CBD0;            /* Silber: Akzent auf Dunkel */
+  --highlight:#DFE0E2;       /* helles Silber, sparsam */
+  --grey-light:#C7C7C7;
+  --text:#FFFFFF; --text-muted:#BEBFC3; --text-subtle:#8B8D91;
+  --ok:#6DA000;
+  --grad-signatur:linear-gradient(135deg,#414550,#48536C);
+  --grad-silber:linear-gradient(100deg,#FFFFFF 0%,#C4C9D1 26%,#F2F3F5 48%,#8F96A1 74%,#DADDE2 100%);
+  --kunde:#323847; --kunde-light:#4B556D;
+  --font-display:'Inter',Arial,sans-serif;
+  --font-body:'Inter',Arial,sans-serif;
+  --font-label:'Inter',Arial,sans-serif;
+  --r-card:1.6cqw; --r-panel:2.6cqw;
+}
+/* <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"> */

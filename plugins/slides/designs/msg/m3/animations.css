@@ -1,0 +1,107 @@
+/* =============================================================================
+   m3 Design System · animations.css
+   -----------------------------------------------------------------------------
+   Reusable ENTRANCE-ANIMATION PRESETS for slide content.
+
+   Philosophy (see README §Motion): calm, corporate, purposeful.
+   Fade + small rise, clip reveals, gentle staggers. NO bounce / spin / parallax.
+
+   HOW IT WORKS  (robust pattern — content is ALWAYS visible by default)
+   ---------------------------------------------------------------------
+   · The visible END-STATE is the element's normal/base style.
+   · The deck shell adds the class  .m3-enter  to a slide the instant it becomes
+     active, then removes it ~one frame later. While .m3-enter is present the
+     tagged children are forced into their hidden state WITHOUT transition
+     (instant). When it is removed they TRANSITION to the visible base state.
+   · Because "hidden" only exists transiently under .m3-enter, anything that
+     misses the toggle (print, PDF export, reduced-motion, disabled JS) simply
+     shows the visible base state — never a blank slide.
+
+   USAGE
+   -----
+       <div class="m3-kicker anim-rise">…</div>
+       <h2 class="anim-rise" style="--d:80ms">…</h2>
+       <ul data-stagger>
+         <li class="anim-child">…</li>
+         <li class="anim-child">…</li>
+       </ul>
+
+   The shell (DeckShell.jsx) manages .m3-enter for you. If you build your own
+   shell: add .m3-enter to the slide on activation, remove it in a setTimeout.
+   ============================================================================= */
+
+:root {
+  --anim-rise-y: 18px;    /* @kind spacing */
+  --anim-rise-y-lg: 36px; /* @kind spacing */
+  --anim-dur: var(--dur-slow, 620ms);                       /* @kind other */
+  --anim-ease: var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); /* @kind other */
+}
+
+/* ---- visible base state + transition (the resting / end state) ---------- */
+.anim-rise, .anim-rise-lg, .anim-fade, .anim-scale, .anim-blur,
+.anim-clip-x, .anim-clip-up, [data-stagger] > .anim-child {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  clip-path: none;
+  transition:
+    opacity var(--anim-dur) var(--anim-ease),
+    transform var(--anim-dur) var(--anim-ease),
+    filter var(--anim-dur) var(--anim-ease),
+    clip-path var(--anim-dur) var(--anim-ease);
+  transition-delay: var(--d, 0ms);
+}
+
+/* ---- hidden state: only while .m3-enter is on the slide (instant, no tween) */
+@media (prefers-reduced-motion: no-preference) {
+  .m3-enter .anim-rise        { opacity: 0; transform: translateY(var(--anim-rise-y)); transition: none; }
+  .m3-enter .anim-rise-lg     { opacity: 0; transform: translateY(var(--anim-rise-y-lg)); transition: none; }
+  .m3-enter .anim-fade        { opacity: 0; transition: none; }
+  .m3-enter .anim-scale       { opacity: 0; transform: scale(0.96); transition: none; }
+  .m3-enter .anim-blur        { opacity: 0; filter: blur(8px); transition: none; }
+  .m3-enter .anim-clip-up     { opacity: 0; clip-path: inset(100% 0 0 0); transform: translateY(8px); transition: none; }
+  .m3-enter .anim-clip-x      { opacity: 0; clip-path: inset(0 100% 0 0); transition: none; }
+  .m3-enter [data-stagger] > .anim-child { opacity: 0; transform: translateY(var(--anim-rise-y)); transition: none; }
+
+  /* stagger: children fan in 70ms apart once .m3-enter is released.
+     transition-delay is set directly (not via a --d custom property) so these
+     per-child values are not picked up as design-system tokens. */
+  [data-stagger] > .anim-child:nth-child(1)  { transition-delay: 60ms; }
+  [data-stagger] > .anim-child:nth-child(2)  { transition-delay: 130ms; }
+  [data-stagger] > .anim-child:nth-child(3)  { transition-delay: 200ms; }
+  [data-stagger] > .anim-child:nth-child(4)  { transition-delay: 270ms; }
+  [data-stagger] > .anim-child:nth-child(5)  { transition-delay: 340ms; }
+  [data-stagger] > .anim-child:nth-child(6)  { transition-delay: 410ms; }
+  [data-stagger] > .anim-child:nth-child(7)  { transition-delay: 480ms; }
+  [data-stagger] > .anim-child:nth-child(8)  { transition-delay: 550ms; }
+  [data-stagger] > .anim-child:nth-child(9)  { transition-delay: 620ms; }
+  [data-stagger] > .anim-child:nth-child(10) { transition-delay: 690ms; }
+  [data-stagger] > .anim-child:nth-child(11) { transition-delay: 760ms; }
+  [data-stagger] > .anim-child:nth-child(12) { transition-delay: 830ms; }
+}
+
+/* ---- accent underline wipe (for highlighted words) ---------------------- */
+.m3-underline-accent {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 2px;     /* visible base = full underline */
+  transition: background-size var(--anim-dur) var(--anim-ease);
+  transition-delay: var(--d, 250ms);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m3-enter .m3-underline-accent { background-size: 0% 2px; transition: none; }
+}
+
+/* ---- reduced motion / print: always visible, no movement ---------------- */
+@media (prefers-reduced-motion: reduce), print {
+  .anim-rise, .anim-rise-lg, .anim-fade, .anim-scale, .anim-blur,
+  .anim-clip-x, .anim-clip-up, [data-stagger] > .anim-child,
+  .m3-enter .anim-rise, .m3-enter .anim-rise-lg, .m3-enter .anim-fade,
+  .m3-enter .anim-scale, .m3-enter .anim-blur, .m3-enter .anim-clip-x,
+  .m3-enter .anim-clip-up, .m3-enter [data-stagger] > .anim-child {
+    opacity: 1 !important; transform: none !important;
+    filter: none !important; clip-path: none !important; transition: none !important;
+  }
+  .m3-underline-accent { background-size: 100% 2px !important; }
+}

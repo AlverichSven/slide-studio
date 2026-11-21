@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- SLIDE-STUDIO-BEISPIEL
+     Format: Deck (aus PowerPoint umgewandelt)
+     Design: slide-studio/noir
+     Zeigt: Vorher/Nachher des Skills `pptx`: ein typisches, textlastiges Firmen-Deck (4 Folien, Bullet-Wände,
+            Tabelle, Säulendiagramm) übersetzt in ein Entscheidungs-Deck. Titel als Aussagen, Bullet-Wand → drei
+            Befund-Karten, Prozess-Aufzählung → animierte Pipeline, Tabelle → gestaltete Tabelle mit Dauer-Balken,
+            Diagramm → aus den extrahierten Daten neu gezeichnete, animierte CSS-Säulen. Alle Fakten unverändert.
+            Quelle: examples/beispiel-pptx-vorher.pptx (Vorschau Folie 1: examples/beispiel-pptx-vorher.png)
+     Techniken: Deck-Mechanik aus templates/deck.html (Tastatur, Übersicht O, Druck/PDF), offizielle Logos und
+                Key Visual „Divided Circle“ als exakte Blöcke aus designs/slide-studio/noir/logos.html, Sprechernotizen als
+                data-notes, Pipeline mit Flow-Rail (@keyframes flow), CSS-Säulen mit scaleY-Wachstum je Folienwechsel,
+                Tabellen-Balken proportional zur Dauer, gestaffelte Entrance-Animation (.rv/.d1–.d7), cqw-Skalierung
+-->
+<!-- DESIGN: slide-studio/noir (nexinsure Premium Dark, Standard) · Schrift: Open Sans (Web-Ersatz für Meta Pro)
+     Logos: LOGO-NEXINSURE-NEGATIV + KEYVISUAL-DIVIDED-CIRCLE, unverändert aus designs/slide-studio/noir/logos.html
+     Original-Theme der PPTX: „Office Theme“, Calibri, Blau #3E475A / #5D6A87 – bewusst nicht übernommen. -->
+<!-- ZUORDNUNG PPT → HTML
+     PPT 1 (Titel) → HTML 1: Titel als Aussage, Originaltitel als Eyebrow/Lead erhalten, drei Kennzahl-Kacheln als Vorschau
+     PPT 2 (Ausgangslage, 6 Bullets + 2 Unterpunkte) → HTML 2: verdichtet auf drei Befund-Karten (je zwei Befunde), Medienbruch als Kanal-Chips
+     PPT 3 (Lösungsansatz, 4 Schritte + Tabelle) → HTML 3: Schritte → animierte Pipeline, Tabelle → gestaltete Tabelle mit Dauer-Balken
+     PPT 4 (Erwarteter Nutzen, Säulendiagramm + 3 Bullets) → HTML 4: Diagramm als animierte CSS-Säulen (12 / 5 / 2 Tage), Bullets → Nutzen-Karte;
+       Hinweis aus den Notizen (Pilotwert = Zielwert der Vorstudie) als Fußnote sichtbar gemacht
+     Weggelassen: Fußzeile „Muster Versicherung AG | Projektvorschlag Schadenbearbeitung | Vertraulich“ als Dekor
+       (Inhalt steckt in Pill „Vertraulich“ und Titel), Seitenzahlen (Deck-Zähler), Master-Dekor (blaue Balken). -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KI-gestützte Schadenbearbeitung — Beispiel PowerPoint → HTML · msg nexinsure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0C0C0D; --bg-2:#121213; --stage:#070707;
+    --panel:rgba(255,255,255,.045); --panel-line:rgba(255,255,255,.10);
+    --accent:#48536C; --msg-grey:#6F6F6F; --purple:#414550; --blue:#C8CBD0; --highlight:#DFE0E2; --grey-light:#C7C7C7;
+    --text:#FFFFFF; --text-muted:#BEBFC3; --text-subtle:#8B8D91; --ok:#6DA000;
+    --grad-signatur:linear-gradient(135deg,#414550,#48536C);
+    --font-display:'Inter',Arial,sans-serif; --font-body:'Inter',Arial,sans-serif; --font-label:'Inter',Arial,sans-serif;
+    --r-card:1.6cqw; --r-panel:2.6cqw;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--stage);font-family:var(--font-body);color:var(--text);overflow:hidden}
+
+  /* ---------- Deck-Mechanik (aus templates/deck.html) ---------- */
+  .deck{position:fixed;inset:0;display:grid;place-items:center;padding:14px}
+  .slide{
+    position:absolute;width:min(calc(100% - 28px), calc((100vh - 28px) * 16 / 9));aspect-ratio:16/9;
+    container-type:size;border-radius:18px;overflow:hidden;
+    opacity:0;visibility:hidden;transform:scale(.985);transition:opacity .45s ease,transform .45s ease,visibility 0s .45s;
+    background:
+      radial-gradient(110% 85% at 92% -12%, rgba(72,83,108,.48) 0%, rgba(72,83,108,0) 46%),
+      radial-gradient(80% 70% at -6% 112%, rgba(200,203,208,.13) 0%, rgba(200,203,208,0) 52%),
+      radial-gradient(140% 120% at 55% 45%, rgba(65,69,80,.62) 0%, var(--bg) 52%, #080809 100%);
+    box-shadow:0 40px 120px -30px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .slide.is-active{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .45s ease}
+  .slide::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .slide::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:5.5cqw 5.5cqw;
+    -webkit-mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%);mask-image:radial-gradient(120% 120% at 50% 40%,#000000 30%,transparent 78%)}
+
+  .progress{position:fixed;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--purple),var(--accent),var(--blue));width:0;transition:width .45s ease;z-index:20}
+  .counter{position:fixed;right:18px;bottom:12px;font:600 12px/1 var(--font-label);letter-spacing:.12em;color:var(--text-subtle);z-index:20}
+
+  body.overview{overflow:auto}
+  body.overview .deck{position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;padding:28px;place-items:stretch}
+  body.overview .slide{position:relative;width:100%;opacity:1;visibility:visible;transform:none;cursor:pointer;transition:outline-color .2s}
+  body.overview .slide .rv, body.overview .slide .bar, body.overview .slide .dur i{animation:none;opacity:1;transform:none}
+  body.overview .slide.is-active{outline:3px solid var(--blue);outline-offset:3px}
+  body.overview .progress, body.overview .counter{display:none}
+
+  /* ---------- Folien-Raster ---------- */
+  .frame{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:2.7cqw 3.6cqw 2.6cqw}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+  .logo{display:block;flex:0 0 auto;height:auto}
+  .logo--nexinsure{width:9.5cqw}
+  .logo--msg{width:7cqw}
+  .slide--title .logo--nexinsure{width:13cqw}
+  .pills{display:flex;gap:.8cqw;flex:0 0 auto}
+  .pill{display:flex;align-items:center;gap:.7cqw;font-family:var(--font-label);font-weight:700;font-size:.85cqw;letter-spacing:.1em;color:var(--text);background:var(--panel);border:1px solid var(--panel-line);padding:.7cqw 1.1cqw;border-radius:999px;text-transform:uppercase;white-space:nowrap}
+  .pill.alt{color:var(--highlight);border-color:rgba(223,224,226,.35);background:rgba(223,224,226,.08)}
+  .pill .dot{width:.55cqw;height:.55cqw;border-radius:50%;background:var(--text-subtle)}
+  .eyebrow{font-family:var(--font-label);font-weight:700;font-size:.95cqw;letter-spacing:.16em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1.1cqw;display:flex;align-items:center;gap:.8cqw}
+  .eyebrow::before{content:"";width:.75cqw;height:.75cqw;border-radius:50%;background:var(--accent);flex:0 0 auto}
+  h1,h2{font-family:var(--font-display);font-weight:800;letter-spacing:-.015em;line-height:1.06}
+  h1{font-size:4.6cqw;max-width:64cqw}
+  h2{font-size:3.3cqw;max-width:80cqw}
+  .accent{color:transparent;background:linear-gradient(95deg,var(--text) 15%,var(--blue));-webkit-background-clip:text;background-clip:text}
+  .lead{margin-top:1.15cqw;font-size:1.38cqw;line-height:1.45;color:var(--text-muted);max-width:62cqw}
+  .lead b{color:var(--text);font-weight:600}
+  .body-zone{margin-top:1.8cqw;flex:1;display:flex;flex-direction:column;min-height:0}
+  .card{height:100%;background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--r-card);padding:1.5cqw 1.7cqw;backdrop-filter:blur(6px);position:relative;overflow:hidden}
+  .k{font-family:var(--font-label);font-weight:700;font-size:.78cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);white-space:nowrap}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:2cqw;margin-top:1.4cqw;padding-top:1cqw;border-top:1px solid var(--panel-line);font-family:var(--font-label);font-size:.86cqw;letter-spacing:.04em;color:var(--text-subtle)}
+  .foot > span:first-child{flex:1 1 auto;min-width:0}
+  .closing{font-family:var(--font-display);font-weight:700;font-size:1.18cqw;letter-spacing:-.01em;color:var(--text);flex:0 0 auto;white-space:nowrap}
+  .closing span{color:var(--blue)}
+  /* Linien-Icon im Kreisrahmen, nur weiß (CD) */
+  .icon{display:grid;place-items:center;border-radius:50%;border:1.5px solid rgba(255,255,255,.75);color:#FFFFFF;flex:0 0 auto}
+  .icon svg{width:55%;height:55%}
+
+  /* ---------- 1 · Titel ---------- */
+  .slide--title .frame{justify-content:space-between}
+  .keyvisual{position:absolute;right:5cqw;top:50%;width:25cqw;height:auto;transform:translateY(-46%);z-index:1;pointer-events:none}
+  .kv-wrap{position:absolute;inset:0;z-index:1;pointer-events:none}
+  .slide.is-active .kv-wrap{animation:kv 1.4s cubic-bezier(.2,.7,.2,1) .25s both}
+  @keyframes kv{from{opacity:0}to{opacity:1}}
+  .kv-glow{position:absolute;right:2cqw;top:50%;width:31cqw;height:31cqw;transform:translateY(-46%);border-radius:50%;background:radial-gradient(circle,rgba(72,83,108,.28),rgba(65,69,80,.18) 45%,transparent 70%);z-index:0;pointer-events:none}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4cqw;align-items:stretch;margin-top:2.4cqw;max-width:60cqw}
+  .stat{height:100%;border-left:2px solid var(--accent);padding:.3cqw 0 .3cqw 1.2cqw}
+  .stat .v{font-family:var(--font-display);font-weight:800;font-size:2.4cqw;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+  .stat .v small{font-family:var(--font-label);font-size:.8cqw;font-weight:700;letter-spacing:.1em;color:var(--text-muted);margin-left:.35cqw;text-transform:uppercase}
+  .stat .l{margin-top:.55cqw;font-size:1cqw;line-height:1.35;color:var(--text-muted)}
+
+  /* ---------- 2 · Ausgangslage ---------- */
+  .findings{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6cqw;align-items:stretch;margin-top:auto;flex:0 0 auto}
+  .finding{padding:1.7cqw 1.8cqw 1.8cqw}
+  .finding .k{display:flex;align-items:center;gap:.7cqw;margin-bottom:1cqw}
+  .finding .icon{position:absolute;right:1.4cqw;top:1.3cqw;width:2.6cqw;height:2.6cqw}
+  .finding .t{font-family:var(--font-display);font-weight:700;font-size:1.62cqw;line-height:1.15;letter-spacing:-.01em;margin-bottom:1.3cqw;padding-right:3cqw}
+  .facts{list-style:none;display:flex;flex-direction:column;gap:1.1cqw}
+  .facts li{position:relative;padding-left:1.4cqw;font-size:1.12cqw;line-height:1.45;color:var(--text-muted)}
+  /* Two-Dots-Marker: gefüllter Kreis über Kreis mit Kontur */
+  .facts li::before{content:"";position:absolute;left:0;top:.4cqw;width:.55cqw;height:.55cqw;border-radius:50%;background:var(--accent)}
+  .facts li::after{content:"";position:absolute;left:0;top:1.05cqw;width:.55cqw;height:.55cqw;border-radius:50%;box-sizing:border-box;border:1px solid var(--accent)}
+  .facts li b{color:var(--text);font-weight:600}
+  .chips{display:flex;align-items:center;flex-wrap:nowrap;gap:.25cqw;margin-top:.7cqw}
+  .chip{font-family:var(--font-label);font-weight:700;font-size:.7cqw;letter-spacing:.04em;text-transform:uppercase;color:var(--text);border:1px solid var(--panel-line);background:rgba(255,255,255,.05);border-radius:.5cqw;padding:.28cqw .42cqw;white-space:nowrap;flex:0 0 auto}
+  .brk{width:.8cqw;height:1px;border-top:1px dashed var(--blue);position:relative;flex:0 0 auto}
+  .brk::after{content:"";position:absolute;left:50%;top:-.45cqw;height:.8cqw;width:1px;background:var(--blue);transform:rotate(25deg)}
+
+  /* ---------- 3 · Lösungsansatz ---------- */
+  .pipe{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:1.5cqw}
+  .rail{position:absolute;top:1.55cqw;left:12.5%;right:12.5%;height:2px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.1)}
+  .rail::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,var(--purple),var(--accent),var(--blue),transparent);animation:flow 3.4s linear infinite}
+  @keyframes flow{0%{transform:translateX(-120%)}100%{transform:translateX(360%)}}
+  .step{position:relative;text-align:center;display:flex;flex-direction:column;align-items:center}
+  .node{width:3.1cqw;height:3.1cqw;border-radius:50%;display:grid;place-items:center;position:relative;z-index:2;
+    background:var(--accent);font-family:var(--font-display);font-weight:800;font-size:1.3cqw;color:#FFFFFF;
+    box-shadow:0 0 0 5px rgba(12,12,13,.92),0 0 2.4cqw rgba(72,83,108,.45)}
+  .step--human .node{background:var(--grad-signatur);box-shadow:0 0 0 5px rgba(12,12,13,.92),0 0 0 calc(5px + 1.5px) var(--blue),0 0 2.6cqw rgba(200,203,208,.45)}
+  .step h3{margin-top:1cqw;font-family:var(--font-display);font-weight:700;font-size:1.25cqw;letter-spacing:-.01em;line-height:1.15}
+  .step p{margin-top:.45cqw;font-size:.98cqw;line-height:1.38;color:var(--text-muted);max-width:18cqw}
+  .tag{margin-top:.65cqw;font-family:var(--font-label);font-weight:700;font-size:.72cqw;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);display:inline-flex;align-items:center;gap:.45cqw;white-space:nowrap}
+  .tag::before{content:"";width:.45cqw;height:.45cqw;border-radius:50%;border:1px solid var(--blue)}
+  .step--human .tag{color:var(--text)}
+  .step--human .tag::before{border:0;background:var(--ok)}
+
+  .plan{margin-top:auto;padding:1.2cqw 1.7cqw .9cqw;height:auto;flex:0 0 auto}
+  .plan-h{display:flex;align-items:baseline;justify-content:space-between;gap:1.5cqw;margin-bottom:.6cqw}
+  .plan-h .t{font-family:var(--font-display);font-weight:700;font-size:1.35cqw;letter-spacing:-.01em;flex:1 1 auto;min-width:0}
+  table{width:100%;border-collapse:collapse}
+  th{font-family:var(--font-label);font-weight:700;font-size:.72cqw;letter-spacing:.14em;text-transform:uppercase;color:var(--text-subtle);text-align:left;padding:.5cqw .8cqw .55cqw 0;border-bottom:1px solid var(--panel-line);white-space:nowrap}
+  td{padding:.72cqw .8cqw .72cqw 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:1.08cqw;color:var(--text-muted);vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  td.ph{font-family:var(--font-display);font-weight:700;font-size:1.2cqw;color:var(--text);white-space:nowrap;width:12cqw}
+  td.ph .n{font-family:var(--font-label);font-weight:700;font-size:.78cqw;color:var(--blue);margin-right:.7cqw;letter-spacing:.08em}
+  td.dauer{font-weight:600;font-size:1.05cqw;color:var(--text);white-space:nowrap;width:10cqw}
+  td.bar-cell{width:30cqw}
+  .dur{height:.55cqw;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+  .dur i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--purple),var(--accent));transform-origin:left center}
+  td.erg{color:var(--text)}
+
+  /* ---------- 4 · Nutzen ---------- */
+  .duo{display:grid;grid-template-columns:repeat(2,1fr);gap:1.6cqw;align-items:stretch;flex:1;min-height:0;margin-top:auto}
+  .chart-card, .benefit-card{display:flex;flex-direction:column}
+  .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:1cqw;margin-bottom:.4cqw}
+  .card-h .t{font-family:var(--font-display);font-weight:700;font-size:1.35cqw;letter-spacing:-.01em;line-height:1.12;flex:1 1 auto;min-width:0}
+  .chart{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:2.6cqw;align-items:end;padding:0 1.6cqw;position:relative;border-bottom:1px solid rgba(255,255,255,.2);margin-top:.6cqw}
+  .col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;z-index:1}
+  .col .val{font-family:var(--font-display);font-weight:800;font-size:2.5cqw;letter-spacing:-.03em;line-height:1;margin-bottom:.6cqw;white-space:nowrap}
+  .col .val small{font-family:var(--font-label);font-size:.75cqw;font-weight:700;letter-spacing:.1em;color:var(--text-muted);margin-left:.3cqw;text-transform:uppercase}
+  .bar{width:100%;border-radius:.6cqw .6cqw 0 0;transform-origin:bottom center}
+  .col--heute .bar{background:var(--msg-grey)}
+  .col--pilot .bar{background:var(--purple);box-shadow:inset 0 0 0 1px rgba(200,203,208,.55)}
+  .col--ziel .bar{background:var(--accent);box-shadow:0 0 2.4cqw rgba(72,83,108,.55)}
+  .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:2.6cqw;padding:0 1.6cqw;margin-top:.7cqw}
+  .cats span{text-align:center;font-family:var(--font-label);font-weight:700;font-size:.8cqw;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);white-space:nowrap}
+  .cats span sup{color:var(--blue)}
+  .benefits{list-style:none;display:flex;flex-direction:column;flex:1;justify-content:space-around;margin-top:.6cqw}
+  .benefits li{display:grid;grid-template-columns:3.2cqw 1fr;gap:1.2cqw;align-items:center;padding:1cqw 0;border-bottom:1px solid rgba(255,255,255,.07)}
+  .benefits li:last-child{border-bottom:0}
+  .benefits .icon{width:3.2cqw;height:3.2cqw}
+  .benefits .bt{font-family:var(--font-display);font-weight:700;font-size:1.36cqw;line-height:1.18;letter-spacing:-.01em}
+  .benefits .bs{margin-top:.25cqw;font-family:var(--font-label);font-weight:700;font-size:.72cqw;letter-spacing:.1em;text-transform:uppercase;color:var(--text-subtle)}
+
+  /* ---------- Animation ---------- */
+  .slide.is-active .rv{opacity:0;transform:translateY(14px);animation:rv .8s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rv{to{opacity:1;transform:none}}
+  .d1{animation-delay:.05s!important}.d2{animation-delay:.18s!important}.d3{animation-delay:.32s!important}.d4{animation-delay:.46s!important}.d5{animation-delay:.6s!important}.d6{animation-delay:.74s!important}.d7{animation-delay:.88s!important}
+  .slide.is-active .bar{animation:grow 1.1s cubic-bezier(.2,.8,.2,1) both}
+  .slide.is-active .col--heute .bar{animation-delay:.55s}
+  .slide.is-active .col--pilot .bar{animation-delay:.75s}
+  .slide.is-active .col--ziel .bar{animation-delay:.95s}
+  @keyframes grow{from{transform:scaleY(0)}to{transform:none}}
+  .slide.is-active .dur i{animation:growx 1s cubic-bezier(.2,.8,.2,1) both}
+  .slide.is-active tr:nth-child(1) .dur i{animation-delay:.7s}
+  .slide.is-active tr:nth-child(2) .dur i{animation-delay:.85s}
+  .slide.is-active tr:nth-child(3) .dur i{animation-delay:1s}
+  @keyframes growx{from{transform:scaleX(0)}to{transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    .slide,.slide.is-active .rv,.slide.is-active .bar,.slide.is-active .dur i,.slide.is-active .kv-wrap,.rail::after{transition:none;animation:none;opacity:1;transform:none}
+  }
+
+  @media print{
+    @page{size:297mm 167mm;margin:0}
+    body{overflow:visible;background:none}
+    .deck{position:static;display:block;padding:0}
+    .slide{position:relative;width:297mm;height:167mm;aspect-ratio:auto;opacity:1;visibility:visible;transform:none;border-radius:0;box-shadow:none;break-after:page}
+    .slide .rv,.slide .bar,.slide .dur i,.slide .kv-wrap{animation:none!important;opacity:1!important;transform:none!important}
+    .progress,.counter{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+  <!-- 1 · TITEL  (PPT 1) -->
+  <section class="slide slide--title" data-title="Titel"
+    data-notes="Begrüßung, Ziel der Sitzung: Freigabe der Pilotphase.">
+    <div class="kv-glow" aria-hidden="true"></div>
+    <div class="kv-wrap" aria-hidden="true"><!-- BEGIN:KEYVISUAL-NEUTRAL (Platzhalter, frei verwendbar) --><svg class="keyvisual" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 137.3 137.4" aria-hidden="true"><circle cx="68.65" cy="68.7" r="60" fill="none" stroke="#C7C7C7" stroke-width="6" stroke-dasharray="6 10"/><circle cx="68.65" cy="68.7" r="34" fill="var(--accent, #828CA3)"/></svg><!-- END:KEYVISUAL-NEUTRAL --></div>
+    <div class="frame">
+      <div class="head rv d1">
+        <div class="pills">
+          <div class="pill alt">Für Muster Versicherung</div>
+          <div class="pill"><span class="dot"></span>Vertraulich</div>
+        </div>
+        <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+      </div>
+
+      <div>
+        <div class="eyebrow rv d2">Projektvorschlag · KI-gestützte Schadenbearbeitung</div>
+        <h1 class="rv d2">Schäden schneller regulieren — <span class="accent">KI bereitet vor, Mensch entscheidet.</span></h1>
+        <p class="lead rv d3" style="max-width:58cqw">Ein Projektvorschlag für die <b>Muster Versicherung</b>. Heute zur Entscheidung: <b>die Freigabe Ihrer Pilotphase.</b></p>
+        <div class="stats rv d4">
+          <div class="stat"><div class="v">4<small>Schritte</small></div><div class="l">vom Eingang bis zur Freigabe durch die Sachbearbeitung</div></div>
+          <div class="stat"><div class="v">12<small>Wochen</small></div><div class="l">Pilot in der Sparte Hausrat</div></div>
+          <div class="stat"><div class="v">12 → 2<small>Tage</small></div><div class="l">Bearbeitungszeit heute → Ziel</div></div>
+        </div>
+      </div>
+
+      <div class="foot rv d5"><span>Lenkungsausschuss Schaden · Entscheidungsvorlage · Oktober 2026</span><span class="closing">Entscheidung heute: <span>Pilotphase freigeben.</span></span></div>
+    </div>
+  </section>
+
+  <!-- 2 · AUSGANGSLAGE  (PPT 2, sechs Bullets verdichtet auf drei Befund-Karten) -->
+  <section class="slide" data-title="Ausgangslage"
+    data-notes="Die Ausgangslage ist in allen Sparten ähnlich. Besonders kritisch sind die Lastspitzen nach Sturmereignissen – dann stauen sich die Fälle über Wochen. Kunden vergleichen uns mit digitalen Anbietern und erwarten schnelle, transparente Regulierung.">
+    <div class="frame">
+      <div class="head rv d1">
+        <div class="pills"><div class="pill"><span class="dot"></span>Vertraulich</div></div>
+        <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+      </div>
+      <div class="rv d2" style="margin-top:1.4cqw">
+        <div class="eyebrow">Ausgangslage</div>
+        <h2>Ihre Schadenbearbeitung stößt an Grenzen —<br><span class="accent">bei jedem Sturm sichtbar.</span></h2>
+        <p class="lead">Handarbeit, Medienbrüche und knappe Teams verlängern die Durchlaufzeit, während <b>Ihre Kunden Geschwindigkeit und Transparenz</b> erwarten.</p>
+      </div>
+      <div class="body-zone">
+        <div class="findings">
+          <div class="card finding rv d3">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg></span>
+            <div class="k">01 · Aufwand &amp; Tempo</div>
+            <div class="t">Viel Handarbeit, lange Wege</div>
+            <ul class="facts">
+              <li><b>Hoher manueller Aufwand:</b> Die Sachbearbeitung erfasst und prüft Schadenmeldungen größtenteils von Hand.</li>
+              <li><b>Lange Durchlaufzeiten</b> von der Meldung bis zur Regulierung.</li>
+            </ul>
+          </div>
+          <div class="card finding rv d4">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15a3.5 3.5 0 0 1-.5-6.95A5 5 0 0 1 16.5 8.5a3 3 0 0 1 .5 6"/><path d="M12.5 12l-2 3h3l-2 3"/></svg></span>
+            <div class="k">02 · Lastspitzen &amp; Kapazität</div>
+            <div class="t">Spitzen treffen auf knappe Teams</div>
+            <ul class="facts">
+              <li><b>Starke Lastspitzen</b> nach Sturm- und Unwetterereignissen, mit Rückstaus und Überstunden in den Schadenteams.</li>
+              <li><b>Fachkräftemangel:</b> Offene Stellen in der Schadenbearbeitung sind schwer zu besetzen.</li>
+            </ul>
+          </div>
+          <div class="card finding rv d5">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9.5 8H7a4 4 0 0 0 0 8h2.5M14.5 8H17a4 4 0 0 1 0 8h-2.5"/><path d="M12 6v3M12 15v3"/></svg></span>
+            <div class="k">03 · Kanäle &amp; Kunden</div>
+            <div class="t">Brüche im Prozess, steigende Ansprüche</div>
+            <ul class="facts">
+              <li><b>Medienbrüche</b> zwischen
+                <span class="chips"><span class="chip">E-Mail</span><span class="brk"></span><span class="chip">Post</span><span class="brk"></span><span class="chip">Portal</span><span class="brk"></span><span class="chip">Bestandssystem</span></span>
+              </li>
+              <li><b>Steigende Kundenerwartungen</b> an Geschwindigkeit und Transparenz.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="foot rv d6"><span>Befunde gelten in allen Sparten ähnlich</span><span class="closing">Am kritischsten: <span>Lastspitzen nach Stürmen.</span></span></div>
+    </div>
+  </section>
+
+  <!-- 3 · LÖSUNGSANSATZ  (PPT 3: Schritte → Pipeline, Tabelle → gestaltete Tabelle) -->
+  <section class="slide" data-title="Lösungsansatz"
+    data-notes="Wichtig: Die finale Entscheidung bleibt immer bei der Sachbearbeitung.">
+    <div class="frame">
+      <div class="head rv d1">
+        <div class="pills"><div class="pill"><span class="dot"></span>Vertraulich</div></div>
+        <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+      </div>
+      <div class="rv d2" style="margin-top:1.4cqw">
+        <div class="eyebrow">Lösungsansatz</div>
+        <h2>Vier Schritte — <span class="accent">der Mensch entscheidet.</span></h2>
+        <p class="lead">Vom Eingang bis zur Freigabe: Der KI-Agent bereitet die Regulierung vor, <b>Ihre Sachbearbeitung entscheidet abschließend.</b></p>
+      </div>
+      <div class="body-zone">
+        <div class="pipe rv d3">
+          <div class="rail"></div>
+          <div class="step">
+            <div class="node">1</div>
+            <h3>Eingang &amp; Klassifikation</h3>
+            <p>Schadenmeldungen aus allen Kanälen werden automatisch erfasst und klassifiziert.</p>
+            <span class="tag">Automatisch</span>
+          </div>
+          <div class="step">
+            <div class="node">2</div>
+            <h3>Prüfung Deckung</h3>
+            <p>Abgleich mit Vertrag und Bedingungen.</p>
+            <span class="tag">Vertrag · Bedingungen</span>
+          </div>
+          <div class="step">
+            <div class="node">3</div>
+            <h3>Regulierung mit Agent</h3>
+            <p>Der KI-Agent bereitet die Regulierung vor.</p>
+            <span class="tag">KI-Agent</span>
+          </div>
+          <div class="step step--human">
+            <div class="node">4</div>
+            <h3>Freigabe durch Sachbearbeitung</h3>
+            <p>Der Mensch entscheidet abschließend.</p>
+            <span class="tag">Mensch entscheidet</span>
+          </div>
+        </div>
+
+        <div class="card plan rv d4">
+          <div class="plan-h"><div class="t">Fahrplan in drei Phasen</div><div class="k">Phase · Dauer · Ergebnis</div></div>
+          <table>
+            <thead><tr><th>Phase</th><th>Dauer</th><th></th><th>Ergebnis</th></tr></thead>
+            <tbody>
+              <!-- Balkenbreite proportional zur Dauer: 4 Wo. / 12 Wo. / 6 Mon. (≈ 26 Wo. = 100 %) -->
+              <tr><td class="ph"><span class="n">01</span>Analyse</td><td class="dauer">4 Wochen</td><td class="bar-cell"><div class="dur"><i style="width:15.4%"></i></div></td><td class="erg">Fit-Gap-Analyse und Zielprozess</td></tr>
+              <tr><td class="ph"><span class="n">02</span>Pilot</td><td class="dauer">12 Wochen</td><td class="bar-cell"><div class="dur"><i style="width:46.2%"></i></div></td><td class="erg">Pilot in der Sparte Hausrat</td></tr>
+              <tr><td class="ph"><span class="n">03</span>Rollout</td><td class="dauer">6 Monate</td><td class="bar-cell"><div class="dur"><i style="width:100%"></i></div></td><td class="erg">Ausrollen auf weitere Sparten</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="foot rv d5"><span>Analyse → Pilot → Rollout</span><span class="closing">Die finale Entscheidung bleibt <span>bei der Sachbearbeitung.</span></span></div>
+    </div>
+  </section>
+
+  <!-- 4 · ERWARTETER NUTZEN  (PPT 4: Säulendiagramm neu gezeichnet aus den extrahierten Daten 12 / 5 / 2) -->
+  <section class="slide" data-title="Erwarteter Nutzen"
+    data-notes="Die Pilotwerte sind Zielwerte aus der Vorstudie, keine gemessenen Ergebnisse. Ziel ist eine Bearbeitungszeit von 2 Tagen nach dem Rollout.">
+    <div class="frame">
+      <div class="head rv d1">
+        <div class="pills"><div class="pill"><span class="dot"></span>Vertraulich</div></div>
+        <!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--nexinsure logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#FFFFFF;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER -->
+      </div>
+      <div class="rv d2" style="margin-top:1.4cqw">
+        <div class="eyebrow">Erwarteter Nutzen</div>
+        <h2>Von 12 auf 2 Tage —<br><span class="accent">Ihre Bearbeitungszeit im Zielbild.</span></h2>
+        <p class="lead" style="max-width:76cqw">Ziel ist eine Bearbeitungszeit von <b>2 Tagen nach dem Rollout</b>. Heute sind es 12, im Pilot sollen es 5 werden.</p>
+      </div>
+      <div class="body-zone">
+        <div class="duo">
+          <div class="card chart-card rv d3">
+            <div class="card-h"><div class="t">Bearbeitungszeit in Tagen</div><div class="k">Heute · Pilot · Ziel</div></div>
+            <div class="chart" role="img" aria-label="Bearbeitungszeit in Tagen: heute 12, Pilot 5, Ziel 2">
+              <div class="col col--heute"><div class="val">12<small>Tage</small></div><div class="bar" style="height:78%"></div></div>
+              <div class="col col--pilot"><div class="val">5<small>Tage</small></div><div class="bar" style="height:32.5%"></div></div>
+              <div class="col col--ziel"><div class="val">2<small>Tage</small></div><div class="bar" style="height:13%"></div></div>
+            </div>
+            <div class="cats"><span>Heute</span><span>Pilot<sup>*</sup></span><span>Ziel</span></div>
+          </div>
+          <div class="card benefit-card rv d4">
+            <div class="card-h"><div class="t">Was sich für Sie ändert</div><div class="k">Nutzen</div></div>
+            <ul class="benefits">
+              <li>
+                <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 1.5M10 4h4"/></svg></span>
+                <div><div class="bt">Deutlich kürzere Bearbeitungszeiten</div><div class="bs">von 12 Tagen heute auf 2 Tage im Ziel</div></div>
+              </li>
+              <li>
+                <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4.5-5 3.5 2.5 5.5-7"/><path d="M14 6.5h3.5V10"/></svg></span>
+                <div><div class="bt">Entlastung der Sachbearbeitung bei Lastspitzen</div><div class="bs">Sturm- und Unwetterereignisse</div></div>
+              </li>
+              <li>
+                <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19s-6.5-4-6.5-9a3.6 3.6 0 0 1 6.5-2.2A3.6 3.6 0 0 1 18.5 10c0 5-6.5 9-6.5 9z"/></svg></span>
+                <div><div class="bt">Höhere Kundenzufriedenheit durch schnellere Regulierung</div><div class="bs">Geschwindigkeit und Transparenz</div></div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="foot rv d5"><span>* Pilotwert: Zielwert aus der Vorstudie, kein gemessenes Ergebnis</span><span class="closing">Nächster Schritt: <span>Pilotphase freigeben.</span></span></div>
+    </div>
+  </section>
+
+</main>
+<div class="progress" id="progress"></div>
+<div class="counter" id="counter"></div>
+
+
+<!-- SLIDE-STUDIO-EDITOR:BEGIN · Bearbeiten-Modus: Texte und Schriftgrößen im Browser ändern und speichern. Wird mit /slides:final entfernt. -->
+<style id="ss-editor-style">
+  .ss-ui{all:initial;font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#EDEEEF;box-sizing:border-box}
+  .ss-ui *{box-sizing:border-box;font:inherit;color:inherit}
+  .ss-tab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483000;cursor:pointer;
+    writing-mode:vertical-rl;padding:16px 9px;border-radius:10px 0 0 10px;background:#414550;border:1px solid rgba(255,255,255,.18);border-right:0;
+    font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;box-shadow:-8px 0 30px rgba(0,0,0,.35);transition:background .2s,opacity .2s;opacity:.88}
+  .ss-tab:hover{background:#48536C;opacity:1}
+  .ss-panel{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);z-index:2147483001;display:flex;flex-direction:column;
+    background:#0D0D0E;border-left:1px solid rgba(255,255,255,.12);box-shadow:-24px 0 70px rgba(0,0,0,.55);transform:translateX(102%);transition:transform .3s ease}
+  html.ss-open .ss-panel{transform:none}
+  html.ss-open .ss-tab{opacity:0;pointer-events:none}
+  /* Die Seite rückt neben das Menü: transform macht den <body> zum Bezugsrahmen auch für position:fixed. */
+  html.ss-open body{transform:translateZ(0);width:calc(100% - min(420px,94vw))!important;min-height:100vh}
+  .ss-head{padding:16px 18px 12px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:10px}
+  .ss-head h2{margin:0;font-size:15px;font-weight:700;flex:1}
+  .ss-head .ss-where{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#AAACB0}
+  .ss-x{background:none;border:0;cursor:pointer;font-size:20px!important;line-height:1;padding:2px 6px;color:#AAACB0!important}
+  .ss-body{flex:1;overflow:auto;padding:10px 18px 18px}
+  .ss-note{margin:8px 0 4px;padding:9px 11px;border-radius:8px;background:rgba(200,203,208,.12);border:1px solid rgba(200,203,208,.3);font-size:12px}
+  .ss-sec{margin:14px 0 6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#C8CBD0}
+  .ss-grp{margin:0 0 10px;padding:10px 11px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);transition:border-color .15s}
+  .ss-grp.ss-on{border-color:#C8CBD0}
+  .ss-grp-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .ss-role{flex:1 1 auto;min-width:0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#AAACB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ss-fs{flex:0 0 auto;display:flex;align-items:center;gap:4px;font-size:11px;color:#AAACB0}
+  .ss-fs button{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer;line-height:1;padding:0}
+  .ss-fs span{min-width:38px;text-align:center}
+  .ss-in{display:block;width:100%;margin:4px 0 0;padding:7px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:#090909;resize:vertical;outline:none}
+  .ss-in:focus{border-color:#C8CBD0}
+  .ss-in.ss-chg{border-color:#DFE0E2}
+  .ss-sub{display:block;margin-top:6px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8B8D91}
+  .ss-foot{padding:12px 18px 16px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px}
+  .ss-row{display:flex;gap:8px}
+  .ss-btn{flex:1;padding:10px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer;font-weight:600!important;text-align:center}
+  .ss-btn.ss-pri{background:linear-gradient(135deg,#414550,#48536C);border-color:transparent}
+  .ss-btn:disabled{opacity:.45;cursor:default}
+  .ss-msg{font-size:12px;color:#AAACB0;min-height:1.2em}
+  .ss-msg b{color:#EDEEEF}
+  .ss-hl{outline:2px solid #C8CBD0!important;outline-offset:3px!important}
+  .ss-name{display:flex;align-items:center;gap:8px;font-size:11px;color:#AAACB0}
+  .ss-name input{flex:1;min-width:0;padding:6px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:#090909;outline:none}
+  .ss-name input:focus{border-color:#C8CBD0}
+  .ss-link{background:none;border:0;cursor:pointer;color:#AAACB0!important;font-size:12px!important;text-align:left;padding:2px 0}
+  .ss-link:hover{color:#C8CBD0!important}
+  .ss-log{margin:0 0 8px;padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:12px}
+  .ss-log b{color:#EDEEEF}
+  .ss-log .ss-alt{color:#AAACB0;text-decoration:line-through}
+  .ss-log .ss-meta{display:block;font-size:11px;color:#8B8D91;margin-bottom:3px}
+  .ss-log.ss-neu{border-color:rgba(223,224,226,.45)}
+  html.ss-open .ss-pick{cursor:text}
+  @media print{.ss-ui{display:none!important}}
+
+/* Slide Studio Noir: Apple-nahe Typografie und ruhige Flächen */
+h1,h2,h3,.h1,.h2{letter-spacing:-.022em !important;font-weight:700 !important}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"cv11","ss01"}
+/* Akzentwörter in Überschriften: metallischer Silberverlauf */
+:is(h1,h2,h3) :is(.accent,.grad-text){background:linear-gradient(100deg,#FFFFFF 0%,#C4C9D1 26%,#F2F3F5 48%,#8F96A1 74%,#DADDE2 100%) !important;
+  -webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;-webkit-text-fill-color:transparent !important;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+</style>
+<script id="ss-editor">
+(() => {
+  'use strict';
+  // Bearbeiten-Modus von Slide Studio. Dieses Script muss NACH dem gesamten Folien-Markup und VOR allen anderen
+  // Scripten im <body> stehen (scripts/editor_einbauen.sh sorgt dafür). Dann ist der unten geklonte Stand unverändert.
+  const SCRIPT = document.currentScript;
+  const PRISTINE = document.documentElement.cloneNode(true);
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'TITLE']);
+  const KEY = 'ss-edit:' + location.pathname;
+
+  // ---------- Struktur: Flächen (Folien/Seiten) und ihre Textknoten ----------
+  const surfacesOf = root => {
+    let s = [...root.querySelectorAll('.slide, .page')].filter(x => !x.parentElement || !x.parentElement.closest('.slide, .page'));
+    return s.length ? s : [root.querySelector('body') || root];
+  };
+  const textNodesOf = surface => {
+    const out = [];
+    const w = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        for (let p = n.parentElement; p && p !== surface.parentElement; p = p.parentElement) {
+          if (SKIP.has(p.tagName) || p.hasAttribute('data-no-edit') || p.hasAttribute('data-var') || p.classList.contains('ss-ui')) return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (w.nextNode()) out.push(w.currentNode);
+    return out;
+  };
+  const isInline = el => /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|BR|tspan)$/.test(el.tagName) && getComputedStyle(el).display.startsWith('inline');
+  const blockOf = (node, surface) => {
+    let el = node.parentElement;
+    while (el && el !== surface && isInline(el)) el = el.parentElement;
+    return el || surface;
+  };
+
+  const surfaces = surfacesOf(document).map(el => {
+    const nodes = textNodesOf(el);
+    const blocks = [];
+    const items = nodes.map(n => {
+      const b = blockOf(n, el);
+      let bi = blocks.indexOf(b);
+      if (bi < 0) { blocks.push(b); bi = blocks.length - 1; }
+      return { node: n, orig: n.nodeValue, block: bi };
+    });
+    return { el, items, blocks };
+  });
+  const signature = surfaces.map(s => s.items.length).join('.');
+  const vars = [...new Set([...document.querySelectorAll('[data-var]')].map(e => e.dataset.var))];
+  const varOrig = Object.fromEntries(vars.map(v => [v, (document.querySelector(`[data-var="${v}"]`).textContent || '').trim()]));
+
+  // ---------- Zustand ----------
+  let state = { t: {}, fs: {}, v: {} };   // t: "s:i" → Text · fs: "s:b" → {f, css} · v: Name → Wert
+  const keep = (orig, val) => orig.match(/^\s*/)[0] + val + orig.match(/\s*$/)[0];
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ sig: signature, state })); } catch (e) { /* privat */ } };
+  const dirty = () => Object.keys(state.t).length + Object.keys(state.fs).length + Object.keys(state.v).length > 0;
+
+  function applyText(si, ii, val) {
+    const it = surfaces[si].items[ii];
+    if (val === it.orig.trim()) delete state.t[si + ':' + ii]; else state.t[si + ':' + ii] = val;
+    it.node.nodeValue = keep(it.orig, val);
+  }
+  function applyVar(name, val) {
+    if (val === varOrig[name]) delete state.v[name]; else state.v[name] = val;
+    document.querySelectorAll(`[data-var="${name}"]`).forEach(e => { e.textContent = val; });
+  }
+  const baseCache = new Map();
+  function applySize(si, bi, f) {
+    const s = surfaces[si], el = s.blocks[bi], k = si + ':' + bi;
+    if (!baseCache.has(k)) {
+      const px = parseFloat(getComputedStyle(el).fontSize), w = s.el.getBoundingClientRect().width;
+      const cq = /size/.test(getComputedStyle(s.el).containerType || '');
+      baseCache.set(k, cq && w ? { v: px / w * 100, u: 'cqw' } : { v: px, u: 'px' });
+    }
+    const b = baseCache.get(k);
+    if (Math.abs(f - 1) < 0.001) { delete state.fs[k]; el.style.fontSize = ''; return; }
+    const css = (b.v * f).toFixed(b.u === 'cqw' ? 3 : 1) + b.u;
+    state.fs[k] = { f, css };
+    el.style.fontSize = css;
+  }
+
+  // ---------- Änderungsprotokoll: wer hat wann was geändert (steht nach dem Speichern in #ss-aenderungen) ----------
+  const NAMEKEY = 'ss-name';   // gemeinsam mit dem Workshop-Modus
+  const nameGet = () => { try { return localStorage.getItem(NAMEKEY) || ''; } catch (e) { return ''; } };
+  const nameSet = v => { try { localStorage.setItem(NAMEKEY, v); } catch (e) { /* egal */ } };
+  let logAlt = [];   // gespeicherter Verlauf; der Datenblock steht am Dateiende und wird nach dem Laden gelesen (logLaden)
+  let gemeldet = { t: {}, fs: {}, v: {} };   // Stand, der schon im Protokoll steht (kein Doppel-Eintrag bei mehrfachem Speichern)
+  const pct = f => Math.round((f || 1) * 100) + ' %';
+  function offeneAenderungen() {
+    const out = [], zeit = new Date().toISOString(), wer = nameGet();
+    const titel = si => (surfaces[si].el.dataset.title || (surfaces[si].el.querySelector('h1,h2') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+    const add = (si, was, alt, neu) => out.push({ zeit, wer, folie: si + 1, titel: titel(si), was, alt, neu });
+    new Set([...Object.keys(state.t), ...Object.keys(gemeldet.t)]).forEach(k => {
+      const [si, ii] = k.split(':').map(Number), it = surfaces[si] && surfaces[si].items[ii]; if (!it) return;
+      const neu = state.t[k] ?? it.orig.trim(), alt = gemeldet.t[k] ?? it.orig.trim();
+      if (neu !== alt) add(si, ROLE(surfaces[si].blocks[it.block]), alt, neu);
+    });
+    new Set([...Object.keys(state.fs), ...Object.keys(gemeldet.fs)]).forEach(k => {
+      const [si, bi] = k.split(':').map(Number); if (!surfaces[si] || !surfaces[si].blocks[bi]) return;
+      const neu = state.fs[k] ? state.fs[k].f : 1, alt = gemeldet.fs[k] ? gemeldet.fs[k].f : 1;
+      if (neu !== alt) add(si, 'Schriftgröße · ' + ROLE(surfaces[si].blocks[bi]), pct(alt), pct(neu));
+    });
+    new Set([...Object.keys(state.v), ...Object.keys(gemeldet.v)]).forEach(k => {
+      const neu = state.v[k] ?? varOrig[k], alt = gemeldet.v[k] ?? varOrig[k];
+      if (neu !== alt) out.push({ zeit, wer, folie: 0, titel: 'alle Folien', was: 'Wert für alle Folien · ' + k, alt, neu });
+    });
+    return out;
+  }
+
+  // Ungespeicherte Änderungen aus dem Browser wiederherstellen
+  let restored = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && saved.sig === signature && saved.state) {
+      Object.entries(saved.state.t || {}).forEach(([k, v]) => { const [si, ii] = k.split(':').map(Number); if (surfaces[si] && surfaces[si].items[ii]) applyText(si, ii, v); });
+      Object.entries(saved.state.v || {}).forEach(([k, v]) => { if (vars.includes(k)) applyVar(k, v); });
+      state.fs = saved.state.fs || {};
+      Object.entries(state.fs).forEach(([k, o]) => { const [si, bi] = k.split(':').map(Number); if (surfaces[si] && surfaces[si].blocks[bi]) surfaces[si].blocks[bi].style.fontSize = o.css; });
+      restored = dirty();
+    }
+  } catch (e) { /* ignorieren */ }
+
+  // ---------- Oberfläche ----------
+  const tab = document.createElement('button');
+  tab.className = 'ss-ui ss-tab'; tab.type = 'button'; tab.textContent = '✎ Bearbeiten'; tab.title = 'Bearbeiten-Modus (Taste E)';
+  const panel = document.createElement('aside');
+  panel.className = 'ss-ui ss-panel'; panel.setAttribute('aria-label', 'Bearbeiten');
+  panel.innerHTML = `
+    <div class="ss-head"><div style="flex:1"><h2>Inhalte bearbeiten</h2><div class="ss-where"></div></div><button class="ss-x" type="button" aria-label="Schließen">×</button></div>
+    <div class="ss-body"></div>
+    <div class="ss-foot">
+      <div class="ss-msg"></div>
+      <label class="ss-name">Ihr Name <input type="text" data-a="name" placeholder="für das Änderungsprotokoll (optional)"></label>
+      <div class="ss-row"><button class="ss-btn ss-pri" type="button" data-a="save">HTML speichern</button></div>
+      <div class="ss-row"><button class="ss-btn" type="button" data-a="reset">Änderungen verwerfen</button></div>
+      <button class="ss-link" type="button" data-a="log"></button>
+    </div>`;
+  document.documentElement.append(tab, panel);   // außerhalb des <body>, damit das Menü nicht mitrückt
+  const $ = s => panel.querySelector(s);
+  const msg = html => { $('.ss-msg').innerHTML = html; };
+  const ROLE = el => {
+    const c = typeof el.className === 'string' ? el.className : (el.className && el.className.baseVal) || '';
+    const card = el.closest('.card');
+    const pre = card ? 'Karte ' + ([...card.parentElement.children].filter(x => x.classList.contains('card')).indexOf(card) + 1) + ' · ' : '';
+    if (/eyebrow|kicker/.test(c)) return pre + 'Eyebrow';
+    if (/lead/.test(c)) return pre + 'Lead';
+    if (/pill|chip|badge|tag/.test(c)) return pre + 'Label';
+    if (el.tagName === 'H1') return pre + 'Headline';
+    if (el.tagName === 'H2') return pre + 'Überschrift';
+    if (/^H[3-6]$/.test(el.tagName) || /(^|\s)t(\s|$)|title|titel/.test(c)) return pre + 'Titel';
+    if (/(^|\s)k(\s|$)|label|key/.test(c)) return pre + 'Kennung';
+    if (el.tagName === 'LI') return pre + 'Aufzählung';
+    if (/^(TD|TH)$/.test(el.tagName)) return 'Tabelle';
+    if (el.tagName === 'BUTTON' || el.tagName === 'A') return pre + 'Schaltfläche/Link';
+    if (el.namespaceURI === 'http://www.w3.org/2000/svg') return 'Grafik-Text';
+    if (/big|num|kpi|zahl/.test(c)) return pre + 'Zahl';
+    if (/foot|claim|closing/.test(c) || el.closest('.foot,footer')) return 'Footer';
+    return pre + 'Text';
+  };
+
+  let cur = -1;
+  const current = () => {
+    let best = 0, area = -1;
+    surfaces.forEach((s, i) => {
+      const cs = getComputedStyle(s.el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return;   // Deckfolien: aktive Folie ist sichtbar (Opazität ist während Übergängen unzuverlässig)
+      const r = s.el.getBoundingClientRect();
+      const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+      if (w * h > area) { area = w * h; best = i; }
+    });
+    const act = surfaces.findIndex(s => s.el.classList.contains('is-active') || s.el.classList.contains('active'));
+    return act >= 0 && area <= 0 ? act : best;
+  };
+  const hl = (el, on) => el && el.classList && el.classList.toggle('ss-hl', on);
+
+  let zeigeLog = false;
+  const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const zeitText = iso => { const d = new Date(iso), p = n => String(n).padStart(2, '0'); return isNaN(d) ? '' : p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+  function logKnopf() {
+    const offen = offeneAenderungen().length;
+    $('[data-a="log"]').textContent = zeigeLog ? '← zurück zu den Texten' : 'Änderungsprotokoll (' + logAlt.length + (logAlt.length === 1 ? ' Eintrag' : ' Einträge') + (offen ? ', ' + offen + ' ungespeichert' : '') + ')';
+  }
+  function renderLog() {
+    const body = $('.ss-body');
+    const eintrag = (e, neu) => `<div class="ss-log${neu ? ' ss-neu' : ''}"><span class="ss-meta">${neu ? 'noch nicht gespeichert' : esc(zeitText(e.zeit))}${e.wer ? ' · ' + esc(e.wer) : ''} · ${e.folie ? 'Folie ' + e.folie + (e.titel ? ' · ' + esc(e.titel) : '') : 'alle Folien'}</span><b>${esc(e.was)}:</b> <span class="ss-alt">${esc(e.alt)}</span> → ${esc(e.neu)}</div>`;
+    const offen = offeneAenderungen();
+    body.innerHTML = '<div class="ss-sec">Änderungsprotokoll</div>' +
+      (offen.length || logAlt.length ? '' : '<div class="ss-note">Noch keine Änderungen. Beim Speichern wird hier festgehalten, wer wann welchen Text geändert hat.</div>') +
+      offen.map(e => eintrag(e, true)).join('') + logAlt.slice().reverse().map(e => eintrag(e, false)).join('');
+    $('.ss-where').textContent = 'alle Folien';
+  }
+  function render(force) {
+    if (zeigeLog) { renderLog(); logKnopf(); return; }
+    const si = current();
+    if (si === cur && !force) { logKnopf(); return; }
+    cur = si;
+    const s = surfaces[si];
+    const t = s.el.dataset.title || (s.el.querySelector('h1,h2') || {}).textContent || '';
+    $('.ss-where').textContent = (surfaces.length > 1 ? (s.el.classList.contains('page') ? 'Seite ' : 'Folie ') + (si + 1) + ' / ' + surfaces.length : 'Folie') + (t ? ' · ' + t.trim().slice(0, 40) : '');
+    const body = $('.ss-body'); body.innerHTML = '';
+    if (restored) { body.insertAdjacentHTML('beforeend', '<div class="ss-note">Ungespeicherte Änderungen aus Ihrer letzten Sitzung wurden wiederhergestellt.</div>'); }
+    if (vars.length) {
+      body.insertAdjacentHTML('beforeend', '<div class="ss-sec">Für alle Folien</div>');
+      vars.forEach(v => {
+        const g = document.createElement('div'); g.className = 'ss-grp';
+        g.innerHTML = `<div class="ss-grp-h"><div class="ss-role">${v}</div></div>`;
+        const inp = document.createElement('input'); inp.className = 'ss-in'; inp.value = state.v[v] ?? varOrig[v];
+        inp.classList.toggle('ss-chg', v in state.v);
+        inp.addEventListener('input', () => { applyVar(v, inp.value); inp.classList.toggle('ss-chg', v in state.v); persist(); msg(''); });
+        g.appendChild(inp); body.appendChild(g);
+      });
+    }
+    body.insertAdjacentHTML('beforeend', '<div class="ss-sec">Texte auf dieser ' + (s.el.classList.contains('page') ? 'Seite' : 'Folie') + '</div>');
+    if (!s.items.some(it => it.node.isConnected)) body.insertAdjacentHTML('beforeend', '<div class="ss-note">Auf dieser Folie gibt es keine bearbeitbaren Texte.</div>');
+    // Texte, die ein Folien-Script zur Laufzeit ersetzt (z. B. Regler-Beschriftungen), sind nicht bearbeitbar.
+    const live = it => it.node.isConnected && s.el.contains(it.node);
+    s.blocks.forEach((blk, bi) => {
+      if (!s.items.some(it => it.block === bi && live(it))) return;
+      const g = document.createElement('div'); g.className = 'ss-grp'; g.dataset.b = bi;
+      const k = si + ':' + bi, f = state.fs[k] ? state.fs[k].f : 1;
+      g.innerHTML = `<div class="ss-grp-h"><div class="ss-role">${ROLE(blk)}</div>
+        <div class="ss-fs" title="Schriftgröße"><button type="button" data-d="-1" aria-label="kleiner">−</button><span>${Math.round(f * 100)} %</span><button type="button" data-d="1" aria-label="größer">+</button></div></div>`;
+      g.querySelectorAll('.ss-fs button').forEach(b => b.addEventListener('click', () => {
+        const nf = Math.min(2, Math.max(0.5, Math.round(((state.fs[k] ? state.fs[k].f : 1) + 0.05 * +b.dataset.d) * 100) / 100));
+        applySize(si, bi, nf); g.querySelector('.ss-fs span').textContent = Math.round(nf * 100) + ' %'; persist(); msg('');
+      }));
+      s.items.forEach((it, ii) => {
+        if (it.block !== bi || !live(it)) return;
+        const val = state.t[si + ':' + ii] ?? it.orig.trim();
+        if (it.node.parentElement !== blk) g.insertAdjacentHTML('beforeend', '<span class="ss-sub">' + (/^(B|STRONG)$/.test(it.node.parentElement.tagName) ? 'fett' : 'hervorgehoben') + '</span>');
+        const inp = document.createElement(val.length > 60 ? 'textarea' : 'input');
+        inp.className = 'ss-in'; inp.value = val; if (inp.tagName === 'TEXTAREA') inp.rows = Math.min(6, Math.ceil(val.length / 52));
+        inp.classList.toggle('ss-chg', (si + ':' + ii) in state.t);
+        inp.addEventListener('input', () => { applyText(si, ii, inp.value); inp.classList.toggle('ss-chg', (si + ':' + ii) in state.t); persist(); msg(''); });
+        g.appendChild(inp);
+      });
+      g.addEventListener('mouseenter', () => hl(blk, true));
+      g.addEventListener('mouseleave', () => hl(blk, false));
+      g.addEventListener('focusin', () => { hl(blk, true); g.classList.add('ss-on'); });
+      g.addEventListener('focusout', () => { hl(blk, false); g.classList.remove('ss-on'); });
+      body.appendChild(g);
+    });
+    logKnopf();
+  }
+
+  const open = on => {
+    document.documentElement.classList.toggle('ss-open', on);
+    surfaces.forEach(s => s.blocks.forEach(b => b.classList && b.classList.toggle('ss-pick', on)));
+    if (on) render(true);
+  };
+  tab.addEventListener('click', () => open(true));
+  $('.ss-x').addEventListener('click', () => open(false));
+  ['keydown', 'keyup', 'keypress', 'click', 'pointerdown', 'wheel', 'touchstart'].forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
+  ['click', 'pointerdown'].forEach(ev => tab.addEventListener(ev, e => e.stopPropagation()));
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if ((e.key === 'e' || e.key === 'E') && !e.metaKey && !e.ctrlKey && !e.altKey) { open(!document.documentElement.classList.contains('ss-open')); }
+  });
+  // Klick auf einen Text der Folie springt zum passenden Feld (nur bei offenem Menü)
+  document.addEventListener('click', e => {
+    if (!document.documentElement.classList.contains('ss-open') || e.target.closest('.ss-ui,input,button,select,textarea,label,a,[data-interactive]')) return;
+    render(false);
+    const s = surfaces[cur], bi = s.blocks.findIndex(b => b.contains(e.target));
+    if (bi < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    const g = $(`.ss-grp[data-b="${bi}"]`); if (!g) return;
+    g.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const inp = g.querySelector('.ss-in'); if (inp) inp.focus();
+  }, true);
+  let tmr; const later = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (document.documentElement.classList.contains('ss-open')) render(false); }, 520); };
+  ['keyup', 'click', 'scroll', 'hashchange', 'resize', 'wheel'].forEach(ev => addEventListener(ev, later, { passive: true, capture: true }));
+
+  // ---------- Speichern ----------
+  let wartend = [];
+  function protokollUebernehmen() {   // nach erfolgreichem Speichern: Einträge gelten als gespeichert
+    logAlt = logAlt.concat(wartend); wartend = [];
+    gemeldet = JSON.parse(JSON.stringify(state));
+    logKnopf();
+  }
+  function buildHTML(nurVorschau) {
+    const doc = PRISTINE.cloneNode(true);
+    const body = doc.querySelector('body');
+    // Alles nach diesem Script (die übrigen Scripte und Kommentare) aus der Seite übernehmen, Laufzeit-Elemente nicht.
+    for (let n = SCRIPT.nextSibling; n; n = n.nextSibling) {
+      if (n.nodeType === 1 && n.tagName !== 'SCRIPT') continue;
+      body.appendChild(n.cloneNode(true));
+    }
+    const cs = surfacesOf(doc).map(el => {
+      const nodes = textNodesOf(el), blocks = [];
+      nodes.forEach(n => { let b = n.parentElement; while (b && b !== el && /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|tspan)$/.test(b.tagName)) b = b.parentElement; if (!blocks.includes(b)) blocks.push(b); });
+      return { nodes, blocks };
+    });
+    Object.entries(state.t).forEach(([k, v]) => { const [si, ii] = k.split(':').map(Number); const n = cs[si] && cs[si].nodes[ii]; if (n) n.nodeValue = keep(n.nodeValue, v); });
+    Object.entries(state.fs).forEach(([k, o]) => {
+      const [si, bi] = k.split(':').map(Number);
+      // Blöcke im Klon über den Textknoten-Bezug finden (gleiche Reihenfolge wie live)
+      const it = surfaces[si] && surfaces[si].items.find(x => x.block === bi);
+      const n = it && cs[si].nodes[surfaces[si].items.indexOf(it)];
+      if (!n) return;
+      let b = n.parentElement; while (b && /^(B|STRONG|I|EM|SPAN|SMALL|A|SUP|SUB|MARK|U|tspan)$/.test(b.tagName) && b !== surfacesOf(doc)[si]) b = b.parentElement;
+      b.style.fontSize = o.css;
+    });
+    Object.entries(state.v).forEach(([name, v]) => doc.querySelectorAll(`[data-var="${name}"]`).forEach(e => { e.textContent = v; }));
+    doc.classList.remove('ss-open');
+    doc.querySelectorAll('.ss-hl,.ss-pick').forEach(e => e.classList.remove('ss-hl', 'ss-pick'));
+    // Änderungsprotokoll als letzter Datenblock
+    wartend = offeneAenderungen();
+    doc.querySelectorAll('#ss-aenderungen').forEach(n => n.remove());
+    const log = logAlt.concat(wartend);
+    if (log.length) {
+      const ln = document.createElement('script'); ln.type = 'application/json'; ln.id = 'ss-aenderungen';
+      ln.textContent = JSON.stringify(log).replace(/</g, '\\u003c');
+      body.appendChild(ln);
+    }
+    if (!nurVorschau) protokollUebernehmen();   // Aufruf durch den Workshop-Modus speichert direkt
+    return '<!DOCTYPE html>\n' + doc.outerHTML + '\n';
+  }
+  function fileName() {
+    const base = decodeURIComponent(location.pathname.split('/').pop() || 'folie.html').replace(/\.html?$/i, '');
+    const thema = base.replace(/__\d{4}-\d{2}-\d{2}_\d{4}.*$/, '').replace(/__inline$/, '') || 'folie';
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `${thema}__${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.html`;
+  }
+  async function save() {
+    const html = buildHTML(true), name = fileName();
+    try {
+      if (window.showSaveFilePicker) {
+        const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'HTML-Folie', accept: { 'text/html': ['.html'] } }] });
+        const w = await h.createWritable(); await w.write(html); await w.close();
+        done(h.name || name); return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    done(name, true);
+  }
+  function done(name, dl) {
+    try { localStorage.removeItem(KEY); } catch (e) { /* egal */ }
+    restored = false; protokollUebernehmen(); render(true);
+    msg(`Gespeichert als <b>${name}</b>${dl ? ' (im Download-Ordner)' : ''}.<br>Für die finale Version in Claude Code sagen: <b>„/slides:final ${name}“</b>`);
+  }
+  panel.querySelector('[data-a="save"]').addEventListener('click', save);
+  const nameFeld = $('[data-a="name"]'); nameFeld.value = nameGet();
+  nameFeld.addEventListener('focus', () => { nameFeld.value = nameGet(); });
+  nameFeld.addEventListener('input', () => nameSet(nameFeld.value.trim()));
+  $('[data-a="log"]').addEventListener('click', () => { zeigeLog = !zeigeLog; render(true); });
+  const logLaden = () => {
+    try { const n = document.getElementById('ss-aenderungen'); if (n) logAlt = JSON.parse(n.textContent || '[]') || []; } catch (e) { logAlt = []; }
+    logKnopf();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', logLaden); else logLaden();
+  window.SlideStudioEditor = { html: buildHTML, open };   // für Tests und Automatisierung
+  panel.querySelector('[data-a="reset"]').addEventListener('click', () => {
+    if (!dirty() || !confirm('Alle ungespeicherten Änderungen verwerfen?')) return;
+    surfaces.forEach(s => { s.items.forEach(it => { it.node.nodeValue = it.orig; }); s.blocks.forEach(b => { if (b.style) b.style.fontSize = ''; }); });
+    vars.forEach(v => applyVar(v, varOrig[v]));
+    state = { t: {}, fs: {}, v: {} }; baseCache.clear(); restored = false; persist(); render(true); msg('Änderungen verworfen.');
+  });
+  addEventListener('beforeunload', e => { if (dirty()) { persist(); } });
+})();
+</script>
+<!-- SLIDE-STUDIO-EDITOR:END -->
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const progress = document.getElementById('progress');
+  const counter = document.getElementById('counter');
+  let i = 0;
+
+  function show(n, push = true) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('is-active', k === i));
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+    counter.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    if (push) history.replaceState(null, '', '#' + (i + 1));
+  }
+  const overview = on => {
+    document.body.classList.toggle('overview', on);
+    if (!on) show(i); else slides[i].scrollIntoView({ block: 'center' });
+  };
+
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input,textarea,[contenteditable]')) return;
+    const ov = document.body.classList.contains('overview');
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'o' || e.key === 'O' || (e.key === 'Escape' && ov)) overview(!ov);
+    else if (e.key === 'f' || e.key === 'F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+    }
+  });
+
+  document.getElementById('deck').addEventListener('click', e => {
+    const s = e.target.closest('.slide');
+    if (document.body.classList.contains('overview')) { if (s) { i = slides.indexOf(s); overview(false); } return; }
+    if (!s || e.target.closest('a,button,input,label,select,[data-interactive]')) return;
+    const r = s.getBoundingClientRect();
+    show(e.clientX - r.left > r.width * 0.35 ? i + 1 : i - 1);
+  });
+
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) show(dx < 0 ? i + 1 : i - 1);
+    x0 = null;
+  });
+
+  const fromHash = () => parseInt(location.hash.slice(1), 10) - 1;
+  addEventListener('hashchange', () => { if (!isNaN(fromHash())) show(fromHash(), false); });
+  show(isNaN(fromHash()) ? 0 : fromHash(), false);
+})();
+</script>
+</body>
+</html>

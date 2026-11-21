@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- SLIDE-STUDIO-BEISPIEL
+     Format: Deck (16 Folien, vollseitiges Scroll-Deck)
+     Design: slide-studio/noir (dunkel/hell) – dunkle Folien in nexinsure Premium Dark, helle Folien in der hellen nexinsure-Variante (Open Sans, Signatur-Verlauf Lila → Rot, offizielles Logo aus designs/slide-studio/noir/logos.html; Tokens inline)
+     Inhalt: fiktives Szenario, die erfundene Beratung „Muster Consulting“ pitcht dem erfundenen Händler „Muster Handel“ die Idee „Das Lager im Autopilot“ (Automatisierung von Lager und Backoffice). Alle Namen und Zahlen sind frei erfunden und nur illustrativ.
+     Zeigt: Workshop-/Präsentationsdeck mit Navbar, Kapitel-Chips, Punkte-Navigation, Präsentations- und PDF-Modus sowie mehreren interaktiven Folien (Regler, Leitstand mit Schaltern, Modellrechnung, abspielbarer Fall). Wiederverwenden, wenn eine durchgehende Story mit vielen Folien live im Raum gesteuert und hinterher als PDF verteilt werden soll.
+     Techniken: Deck-Navigation per Tastatur (Pfeile, F = Präsentieren, P = PDF, T = Titel wechseln), Scroll-Snap, Fortschrittsbalken, Pointer-Event-Regler, Live-Zähler, SVG-Charts per JS, Konfigurationsfolie mit localStorage und „Als HTML speichern", Print-CSS
+-->
+<!-- DESIGN: slide-studio/noir (dunkel/hell) -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Das Lager im Autopilot — Beispiel · Slide Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+/* Offizielle Logos: data-URI unverändert aus designs/slide-studio/noir/logos.html, je Variante genau einmal eingebettet */
+/* BEGIN:LOGO-ABSENDER (Platzhalter) */ :root{--logo-neg:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20190%2040%27%3E%3Ctext%20x%3D%270%27%20y%3D%2729%27%20font-family%3D%27system-ui%2CSegoe%20UI%2CHelvetica%2CArial%2Csans-serif%27%20font-weight%3D%27700%27%20font-size%3D%2728%27%20fill%3D%27%23FFFFFF%27%3ESlide%20Studio%3C/text%3E%3C/svg%3E")} /* END:LOGO-ABSENDER */
+/* BEGIN:LOGO-ABSENDER (Platzhalter) */ :root{--logo-pos:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20190%2040%27%3E%3Ctext%20x%3D%270%27%20y%3D%2729%27%20font-family%3D%27system-ui%2CSegoe%20UI%2CHelvetica%2CArial%2Csans-serif%27%20font-weight%3D%27700%27%20font-size%3D%2728%27%20fill%3D%27%231A1A1A%27%3ESlide%20Studio%3C/text%3E%3C/svg%3E")} /* END:LOGO-ABSENDER */
+</style>
+<style>
+/* ============================================================
+   Muster Consulting · „Das Lager im Autopilot" — fiktives Beispiel-Deck (Slide Studio)
+   Design: slide-studio/noir (dunkel/hell) · Open Sans · Signatur-Verlauf Lila → Rot
+   dunkle Folien = Premium Dark, helle Folien = helle Variante (Headlines msg-Rot, Text #333333, Panels Lila)
+   vollseitiges Scroll-Deck · Navbar · Dots · Präsentationsmodus (F) · PDF (P)
+   ============================================================ */
+:root{
+  /* nexinsure (offizielle CD-Werte): dunkle Bühne aus CD-Lila, helle Variante auf Weiß */
+  --c-ink:#0C0C0D; --c-ink-2:#121213;                 /* Premium Dark: --bg / --bg-2 */
+  --c-panel:#414550;                                  /* Lila-Panel mit weißer Schrift (auf hellen Folien) */
+  --c-bg:#FFFFFF; --c-surface:#F3F3F3; --c-surface-2:#E6E6E6;
+  --c-head:#48536C;                                   /* Headlines auf Hell: msg-Rot, fett */
+  --c-text:#333333; --c-muted:#6F6F6F;
+  --c-text-d:#FFFFFF; --c-muted-d:#BEBFC3; --c-subtle-d:#8B8D91;
+  --c-border:rgba(0,0,0,.12); --c-border-d:rgba(255,255,255,.12);
+  --c-accent:#48536C;                                 /* msg-Rot, nur 100 % */
+  --c-accent-2:#414550;                               /* Lila */
+  --c-accent-d:#C8CBD0; --c-accent-dl:#C8CBD0;        /* Akzent auf Dunkel: Blau */
+  --c-blue:#C8CBD0; --c-highlight:#DFE0E2; --c-grey-light:#C7C7C7;
+  --c-live:#6DA000;
+  --grad:linear-gradient(135deg,#414550 0%,#48536C 100%);          /* Signatur-Verlauf Lila → Rot */
+  --grad-light:linear-gradient(95deg,#FFFFFF 15%,#C8CBD0 100%);    /* Text-Akzent auf Dunkel: Weiß → Blau */
+  --grad-soft:linear-gradient(135deg,rgba(65,69,80,.07),rgba(65,69,80,.13));
+  --font:'Inter',Arial,sans-serif;
+  --maxw:1180px; --radius:18px; --radius-sm:12px;
+  --shadow:0 18px 50px -18px rgba(12,12,13,.35); --shadow-sm:0 8px 24px -12px rgba(12,12,13,.25);
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);color:var(--c-text);background:var(--c-bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;line-height:1.55;overflow-x:hidden}
+button{font:inherit;color:inherit}
+
+.deck{height:100vh;height:100dvh;overflow-y:scroll;overflow-x:hidden;scroll-snap-type:y proximity;scroll-behavior:smooth}
+body.present .deck{scroll-snap-type:y mandatory}
+.slide{min-height:100vh;min-height:100dvh;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;padding:clamp(76px,10.5vh,104px) clamp(20px,5vw,72px) clamp(32px,5.5vh,72px);position:relative;overflow:hidden}
+.slide__inner{width:100%;max-width:var(--maxw);margin:0 auto;position:relative;z-index:2}
+.slide--dark{color:var(--c-text-d);background:
+  radial-gradient(110% 85% at 92% -12%, rgba(72,83,108,.48) 0%, rgba(72,83,108,0) 46%),
+  radial-gradient(80% 70% at -6% 112%, rgba(200,203,208,.13) 0%, rgba(200,203,208,0) 52%),
+  radial-gradient(140% 120% at 55% 45%, rgba(65,69,80,.62) 0%, var(--c-ink) 52%, #080809 100%)}
+.slide--dark::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.slide--surface{background:var(--c-surface)}
+
+h1,h2,h3{line-height:1.08;letter-spacing:-.015em;font-weight:800}
+.slide:not(.slide--dark) :is(h1,h2){color:var(--c-head)}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--c-muted);margin-bottom:14px}
+.eyebrow::before{content:"";flex:none;width:.62em;height:.62em;background:var(--c-accent);border-radius:50%}
+.slide--dark .eyebrow{color:var(--c-muted-d)}
+.hero{font-size:clamp(2.2rem,min(8.6vw,12.5vh),7rem);font-weight:800;letter-spacing:-.03em;line-height:.98}
+#heroTitle{cursor:pointer}
+.hero.long{font-size:clamp(1.9rem,min(5.8vw,8.6vh),4.4rem)}
+@media(min-width:640px){.hero .tl,.vtitle .tl{white-space:nowrap}}
+.tsw{position:absolute;top:-6px;right:0;font-size:.72rem;font-weight:600;color:var(--c-muted-d);border:1px solid var(--c-border-d);border-radius:999px;padding:5px 11px;opacity:0;transition:opacity .3s,color .3s,border-color .3s;pointer-events:none;white-space:nowrap}
+.cover:hover .tsw{opacity:.8}
+
+/* ---------- VISION (Folie 1) ---------- */
+.vision::before{content:"";position:absolute;width:46vw;height:46vw;border-radius:50%;background:radial-gradient(circle,rgba(65,69,80,.10),rgba(65,69,80,.04) 45%,transparent 70%);top:-16vw;right:-12vw;pointer-events:none}
+.vhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end}
+@media(max-width:760px){.vhead{grid-template-columns:1fr}}
+.vhead__txt{position:relative;min-width:0}
+.vtitle{font-size:clamp(2rem,min(5vw,8.6vh),4.2rem);font-weight:800;letter-spacing:-.025em;line-height:1.04;cursor:pointer}
+.vtitle.long{font-size:clamp(1.8rem,min(3.9vw,6.8vh),3.2rem)}
+.vision .tsw{top:auto;bottom:-30px;left:0;right:auto;color:var(--c-muted);border-color:var(--c-border)}
+.vision:hover .tsw{opacity:.85}
+.vision .tsw.flash{opacity:1;color:var(--c-accent);border-color:var(--c-accent)}
+.vbadge{width:176px;border-radius:20px;background:var(--c-panel);padding:16px 16px 12px;box-shadow:var(--shadow)}
+@media(max-width:760px){.vbadge{width:150px}}
+.pgrid--mini{gap:3px}
+.pgrid--mini i{border-radius:2.5px}
+.vbadge__cap{margin-top:9px;font-size:.7rem;color:var(--c-muted-d);line-height:1.35}
+.vbadge__cap b{color:#FFFFFF;font-size:.82rem}
+.vtext{margin-top:28px;padding-top:20px;border-top:2px solid transparent;border-image:var(--grad) 1;columns:2;column-gap:44px;font-size:clamp(.95rem,1.1vw,1.05rem);line-height:1.62;color:var(--c-text)}
+.vtext b{color:var(--c-text);font-weight:700}
+@media(max-width:860px){.vtext{columns:1}}
+.vfoot{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;margin-top:20px}
+.vfacts{display:flex;flex-wrap:wrap;gap:8px}
+.vfacts>span{font-size:.8rem;color:var(--c-muted);padding:7px 12px;border:1px solid var(--c-border);border-radius:999px;background:var(--c-bg)}
+.vfacts b{color:var(--c-text)}
+.cue--light{margin-top:0;border-color:var(--c-border);color:var(--c-text)}
+.cue--light svg{stroke:var(--c-accent)}
+.cue--light:hover{border-color:var(--c-accent)}
+@media print{.vision::before{display:none}.vtitle{font-size:24pt!important}.vtext{font-size:9.6pt!important;line-height:1.5!important;margin-top:12pt!important;padding-top:10pt!important}.vfacts>span{font-size:8pt!important}.vbadge{box-shadow:none!important}}
+.tsw.flash{opacity:1;color:#FFFFFF;border-color:var(--c-accent-d)}
+@media(max-width:700px){.tsw{display:none}}
+.h2-xl{font-size:clamp(2rem,min(5vw,8.6vh),4.2rem);font-weight:800;letter-spacing:-.025em;line-height:1.04}
+.h2{font-size:clamp(1.85rem,4.2vw,3.05rem)}
+.h3{font-size:clamp(1.06rem,1.7vw,1.28rem);font-weight:700;letter-spacing:-.01em}
+.lead{font-size:clamp(1rem,1.5vw,1.22rem);color:var(--c-text);max-width:62ch}
+.slide--dark .lead{color:var(--c-muted-d)}
+.lead b{color:var(--c-text)} .slide--dark .lead b{color:#FFFFFF}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.slide--dark .grad-text{background:var(--grad-light);-webkit-background-clip:text;background-clip:text}
+.foot-note{font-size:.76rem;color:var(--c-muted);margin-top:12px} .slide--dark .foot-note{color:var(--c-muted-d)}
+.banner{margin-top:14px;padding:12px 18px;border-radius:14px;background:var(--grad);color:#FFFFFF;font-weight:700;font-size:clamp(1rem,1.5vw,1.14rem)}
+
+/* NAV */
+.nav{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;gap:16px;padding:12px clamp(16px,4vw,40px);background:rgba(255,255,255,.75);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--c-border);transition:background .4s,border-color .4s,color .4s}
+.nav.on-dark{background:rgba(12,12,13,.55);border-bottom-color:var(--c-border-d);color:var(--c-text-d)}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;background:none;border:0;cursor:pointer;text-align:left}
+/* Offizielles Logo (logos.html) als background-image: je Variante EIN unveränderter data-URI, wiederverwendet in Navbar und Druck */
+.nlogo,.slogo{display:block;flex:0 0 auto;aspect-ratio:900/315;background:var(--logo-pos) center/contain no-repeat}
+.nlogo{width:112px}
+.nav.on-dark .nlogo,.slide--dark .slogo{background-image:var(--logo-neg)}
+.slogo{display:none}
+@media(max-width:440px){.nlogo{width:88px}}
+.brand small{display:block;font-weight:500;font-size:.7rem;color:var(--c-muted)}
+.nav.on-dark .brand small{color:var(--c-muted-d)}
+.tracks{display:flex;gap:6px;margin-left:auto}
+.chip{font-size:.8rem;font-weight:600;cursor:pointer;border:1px solid var(--c-border);background:transparent;padding:7px 13px;border-radius:999px;transition:.25s var(--ease);white-space:nowrap}
+.chip:hover{border-color:var(--c-accent);color:var(--c-accent)}
+.chip.active{background:var(--grad);border-color:transparent;color:#FFFFFF;box-shadow:var(--shadow-sm)}
+.nav.on-dark .chip{border-color:var(--c-border-d)} .nav.on-dark .chip:hover{color:var(--c-accent-d);border-color:var(--c-accent-d)} .nav.on-dark .chip.active{color:#FFFFFF;border-color:transparent}
+.nav__tools{display:flex;align-items:center;gap:10px;margin-left:auto}
+.counter{font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:600;color:var(--c-muted);min-width:52px;text-align:right}
+.nav.on-dark .counter{color:var(--c-muted-d)}
+.btn-present{display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;cursor:pointer;border:1px solid var(--c-border);background:transparent;padding:7px 13px;border-radius:999px;transition:.25s;white-space:nowrap}
+.btn-present:hover{border-color:var(--c-accent);color:var(--c-accent)}
+.btn-present.on{background:var(--grad);color:#FFFFFF;border-color:transparent}
+.nav.on-dark .btn-present{border-color:var(--c-border-d)}
+@media(max-width:1280px){.tracks{display:none}}
+@media(max-width:720px){.brand small{display:none}.counter{display:none}}
+@media(max-width:440px){.btn-present .t{display:none}}
+
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--grad);width:0;z-index:70;transition:width .15s linear}
+.dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:55;display:flex;flex-direction:column;gap:10px}
+.dots button{width:9px;height:9px;border-radius:50%;border:0;padding:0;cursor:pointer;background:rgba(139,141,145,.5);transition:.3s}
+.dots button.active{background:var(--c-accent);transform:scale(1.4)}
+@media(max-width:1100px){.dots{display:none}}
+.navarrows{position:fixed;right:18px;bottom:18px;z-index:56;display:flex;gap:8px}
+.navarrow{width:44px;height:44px;border-radius:50%;border:1px solid var(--c-border);background:var(--c-bg);cursor:pointer;display:grid;place-items:center;box-shadow:var(--shadow-sm);transition:.25s var(--ease)}
+.navarrow svg{width:20px;height:20px;stroke:var(--c-accent);transition:stroke .2s}
+.navarrow:hover{background:var(--grad);border-color:transparent;transform:translateY(-2px)} .navarrow:hover svg{stroke:#FFFFFF}
+.navarrow:disabled{opacity:.3;cursor:default;box-shadow:none;transform:none} .navarrow:disabled:hover{background:var(--c-bg)} .navarrow:disabled:hover svg{stroke:var(--c-accent)}
+@media(max-width:600px){.navarrows{right:12px;bottom:12px}.navarrow{width:40px;height:40px}}
+
+/* Grundbausteine */
+.grid{display:grid;gap:16px;align-items:stretch}
+.cols-3{grid-template-columns:repeat(3,1fr)} .cols-4{grid-template-columns:repeat(4,1fr)} .cols-5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:1100px){.cols-5{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:700px){.cols-5{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.cols-5{grid-template-columns:1fr}}
+@media(max-width:980px){.cols-4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:880px){.cols-3{grid-template-columns:1fr}}
+@media(max-width:560px){.cols-4{grid-template-columns:1fr}}
+.card{height:100%;background:var(--c-bg);border:1px solid var(--c-border);border-radius:var(--radius);padding:18px 20px;transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .35s;position:relative}
+.card:hover{transform:translateY(-6px);box-shadow:var(--shadow);border-color:transparent}
+.slide--surface .card{background:var(--c-bg)}
+.card .ic{width:40px;height:40px;border-radius:11px;background:var(--grad-soft);display:grid;place-items:center;margin-bottom:10px}
+.card .ic svg{width:22px;height:22px;stroke:var(--c-accent)}
+.card h3{margin-bottom:6px} .card p{font-size:.93rem;color:var(--c-muted)}
+.kpis{display:grid;gap:14px;align-items:stretch}
+.kpis--3{grid-template-columns:repeat(3,1fr)} .kpis--4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:880px){.kpis--3{grid-template-columns:1fr}.kpis--4{grid-template-columns:repeat(2,1fr)}}
+.kpi{height:100%;padding:14px 18px;border-radius:var(--radius-sm);background:var(--c-bg);border:1px solid var(--c-border)}
+.slide .kpi--s{background:var(--c-surface)}
+.kpi .v{font-size:clamp(1.6rem,3.2vw,2.5rem);font-weight:800;letter-spacing:-.03em;color:var(--c-accent);line-height:1.1;white-space:nowrap}
+.kpi .l{font-size:.85rem;color:var(--c-muted);margin-top:4px;font-weight:500}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+.reveal.d1{transition-delay:.07s}.reveal.d2{transition-delay:.14s}.reveal.d3{transition-delay:.21s}.reveal.d4{transition-delay:.28s}
+
+.mesh{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.mesh::before,.mesh::after{content:"";position:absolute;border-radius:50%;filter:blur(70px)}
+.mesh::before{width:55vw;height:55vw;background:var(--c-accent);top:-18vw;right:-12vw;opacity:.32}
+.mesh::after{width:46vw;height:46vw;background:var(--c-blue);bottom:-16vw;left:-10vw;opacity:.12}
+.mesh--soft::before{opacity:.16}.mesh--soft::after{opacity:.07}
+.cover-grid{position:absolute;inset:0;z-index:0;opacity:.5;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000000 30%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 40%,#000000 30%,transparent 78%)}
+.kv{position:absolute;z-index:1;right:-9vw;top:50%;transform:translateY(-50%);width:min(50vw,84vh);opacity:.16;pointer-events:none}
+.kv svg{display:block;width:100%;height:auto}
+@media(max-width:760px){.kv{display:none}}
+.triad{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.triad span{padding:10px 18px;border:1px solid var(--c-border-d);border-radius:999px;font-weight:600;font-size:.95rem;backdrop-filter:blur(6px)} .triad span b{color:var(--c-accent-dl)}
+
+/* ---------- 00 COVER ---------- */
+.cue{margin-top:30px;display:inline-flex;align-items:center;gap:10px;background:none;border:1px solid var(--c-border-d);color:var(--c-text-d);padding:10px 16px;border-radius:999px;font-size:.88rem;font-weight:600;cursor:pointer;transition:.25s var(--ease)}
+.cue:hover{border-color:var(--c-accent-d)}
+.cue svg{width:16px;height:16px;stroke:var(--c-accent-d);animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+.marquee{position:absolute;left:0;right:0;bottom:24px;z-index:1;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000000 9%,#000000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000000 9%,#000000 91%,transparent)}
+.marquee__track{display:flex;gap:40px;width:max-content;animation:mq 80s linear infinite}
+.marquee__track span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:.82rem;color:var(--c-muted-d)}
+.marquee__track span b{color:var(--c-text-d);font-weight:600}
+.marquee__track span::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--c-live)}
+.marquee__track span.hu::before{background:var(--c-accent-d)}
+.marquee__track span.hu b{color:var(--c-accent-dl)}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* ---------- 01 NACHT ---------- */
+.night{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(28px,4.5vw,64px);align-items:center}
+@media(max-width:960px){.night{grid-template-columns:1fr}}
+.board{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid var(--c-border-d);border-radius:22px;padding:18px 22px;box-shadow:0 30px 80px -30px rgba(0,0,0,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.board__head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--c-muted-d);padding-bottom:12px;border-bottom:1px solid var(--c-border-d)}
+.live{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.live i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c-live);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(109,160,0,.55)}70%{box-shadow:0 0 0 10px rgba(109,160,0,0)}100%{box-shadow:0 0 0 0 rgba(109,160,0,0)}}
+.clock{font-variant-numeric:tabular-nums;color:var(--c-text-d);letter-spacing:.06em;white-space:nowrap}
+.brow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.brow>div{min-width:0}
+.brow b{font-size:.96rem;font-weight:600;color:var(--c-text-d)} .brow small{display:block;font-size:.76rem;color:var(--c-muted-d);margin-top:1px}
+.brow .n{flex:0 0 auto;font-size:clamp(1.25rem,2.3vw,1.7rem);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.brow--human{margin-top:12px;border:1px solid transparent;border-radius:14px;padding:13px 16px;background:linear-gradient(var(--c-ink-2),var(--c-ink-2)) padding-box,linear-gradient(135deg,#C8CBD0,#48536C) border-box}
+.brow--human .n{background:var(--grad-light);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:clamp(1.6rem,3vw,2.2rem)}
+.board__foot{font-size:.72rem;color:var(--c-muted-d);margin-top:10px}
+
+/* ---------- 02 VERSPRECHEN ---------- */
+.promise{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,60px);align-items:center}
+@media(max-width:960px){.promise{grid-template-columns:1fr}}
+.big95{font-size:clamp(5rem,min(16vw,26vh),13rem);font-weight:800;letter-spacing:-.04em;line-height:.86;background:var(--grad-light);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.04em}
+.big95 small{font-size:.42em;letter-spacing:-.02em}
+.pwrap{width:100%;max-width:420px;margin-left:auto}
+@media(max-width:960px){.pwrap{margin:0;max-width:360px}}
+.pgrid{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);gap:clamp(4px,.55vw,7px);aspect-ratio:1/1;width:100%}
+.pgrid i{border-radius:5px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);transition:background .45s var(--ease),border-color .45s,box-shadow .45s}
+.pgrid i.a{background:var(--grad);border-color:transparent}
+.pgrid i.h{background:#FFFFFF;border-color:#FFFFFF;box-shadow:0 0 18px rgba(255,255,255,.4)}
+.pgrid i{position:relative;overflow:hidden}
+.pgrid i.p::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--fill,0%);background:var(--grad);transition:height .9s var(--ease)}
+.plegend{display:flex;gap:8px 18px;flex-wrap:wrap;margin-top:12px;font-size:.8rem;color:var(--c-muted-d)}
+.plegend span{display:inline-flex;align-items:center;gap:7px}
+.plegend i{flex:none;width:12px;height:12px;border-radius:3px}
+.pcards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px;align-items:stretch}
+@media(max-width:880px){.pcards{grid-template-columns:1fr}}
+.pc{height:100%;border-radius:16px;padding:16px 18px;border:1px solid var(--c-border-d);background:rgba(255,255,255,.04)}
+.pc b{display:block;font-size:1rem;color:#FFFFFF;margin-bottom:4px} .pc span{font-size:.86rem;color:var(--c-muted-d)}
+
+/* ---------- 03 HALTUNG ---------- */
+.haltung{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(18px,2.6vw,30px);margin-top:28px;align-items:stretch}
+@media(max-width:980px){.haltung{grid-template-columns:1fr}}
+.versus{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--c-border);border-radius:20px;overflow:hidden;background:var(--c-bg);box-shadow:var(--shadow-sm);align-content:start}
+.vh{padding:13px 18px;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.vh--them{background:var(--c-surface);color:var(--c-muted)}
+.vh--us{background:var(--grad);color:#FFFFFF}
+.vc{padding:13px 18px;border-top:1px solid var(--c-border);font-size:.95rem;line-height:1.35;display:flex;align-items:center;gap:12px;min-width:0}
+.vc--them{background:var(--c-surface);color:var(--c-muted)}
+.vc--them::before{content:"";flex:none;width:16px;height:2px;background:#C7C7C7;border-radius:2px}
+.vc--us{font-weight:700;color:var(--c-text)}
+.vc--us::before{content:"";flex:none;width:20px;height:20px;border-radius:6px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L20 7'/%3E%3C/svg%3E") center/12px no-repeat,var(--grad)}
+@media(max-width:560px){.vc,.vh{padding:11px 12px}.vc{font-size:.86rem;gap:8px}}
+.evid{display:grid;gap:12px;grid-template-rows:auto auto 1fr}
+.ev{border-radius:16px;padding:16px 20px;background:var(--c-panel);color:var(--c-text-d)}
+.ev .v{font-size:clamp(1.7rem,3vw,2.4rem);font-weight:800;letter-spacing:-.03em;line-height:1.05;background:var(--grad-light);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ev p{font-size:.86rem;color:var(--c-muted-d);margin-top:5px}
+.ev small{display:block;font-size:.7rem;color:var(--c-muted-d);margin-top:6px}
+.claim{border-radius:16px;padding:18px 20px;border:1px solid var(--c-border);background:var(--grad-soft);font-size:1rem;line-height:1.5;display:flex;flex-direction:column;justify-content:center}
+.claim b{color:var(--c-accent)}
+
+/* ---------- 04 WAS BLEIBT (Regler) ---------- */
+.flow-panel{background:var(--c-bg);border:1px solid var(--c-border);border-radius:22px;padding:clamp(14px,1.8vw,20px);box-shadow:var(--shadow-sm);margin-top:16px}
+.stage{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.stage__k{flex:0 0 auto;white-space:nowrap;font-size:.74rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:999px;background:var(--grad);color:#FFFFFF}
+.stage__t{flex:1 1 260px;min-width:0;font-size:1.02rem;font-weight:600}
+.steps12{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;align-items:stretch}
+@media(max-width:1000px){.steps12{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:620px){.steps12{grid-template-columns:repeat(2,1fr)}}
+.st{height:100%;border:1px solid var(--c-border);border-radius:13px;padding:9px 11px;display:flex;flex-direction:column;gap:5px;background:var(--c-surface);transition:background .45s var(--ease),border-color .45s,color .45s,box-shadow .45s}
+.st .who{display:flex;align-items:center;gap:6px;font-size:.64rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--c-muted)}
+.st .who svg{flex:none;width:14px;height:14px}
+.st .who .ia{display:none}
+.st b{font-size:.84rem;font-weight:700;line-height:1.25}
+.st.auto{background:var(--grad-soft);border-color:rgba(65,69,80,.25);color:var(--c-muted)}
+.st.auto .who{color:var(--c-accent-2)} .st.auto .who .ih{display:none} .st.auto .who .ia{display:block}
+.st.auto b{color:var(--c-muted);font-weight:600}
+.st.keep{background:var(--c-panel);border-color:var(--c-panel);color:#FFFFFF;box-shadow:0 12px 30px -14px rgba(65,69,80,.7)}
+.st.keep .who{color:var(--c-accent-dl)}
+.rg{position:relative;height:34px;margin:8px 14px 0;touch-action:none;cursor:pointer;outline:none}
+.rg__track{position:absolute;left:0;right:0;top:50%;height:8px;margin-top:-4px;border-radius:99px;background:var(--c-surface-2)}
+.rg__fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:var(--grad)}
+.rg__handle{position:absolute;top:50%;left:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#FFFFFF;border:3px solid var(--c-accent);box-shadow:var(--shadow-sm);transition:transform .2s}
+.rg:hover .rg__handle{transform:scale(1.08)}
+.rg:focus-visible .rg__handle{box-shadow:0 0 0 5px rgba(200,203,208,.45)}
+.rg.hint .rg__handle{animation:hint 1.6s ease-in-out infinite}
+@keyframes hint{0%,100%{box-shadow:0 0 0 0 rgba(72,83,108,.45)}50%{box-shadow:0 0 0 12px rgba(72,83,108,0)}}
+.rg__ends{display:flex;justify-content:space-between;gap:10px;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--c-muted);margin:2px 0 0}
+.rg--d .rg__track{background:rgba(255,255,255,.12)}
+.rg--d .rg__handle{border-color:var(--c-accent-d);width:22px;height:22px;margin:-11px 0 0 -11px}
+.rg--d{height:30px;margin:6px 11px 2px}
+.rg--sm{height:30px;margin:4px 12px 0}
+.rg--sm .rg__handle{width:20px;height:20px;margin:-10px 0 0 -10px;border-width:3px}
+.mx{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+@media(max-width:520px){.mx{grid-template-columns:1fr}}
+.m{padding:9px 14px;border-radius:13px;background:var(--c-surface);border:1px solid var(--c-border)}
+.m .v{font-size:clamp(1.3rem,2.4vw,1.85rem);font-weight:800;letter-spacing:-.02em;color:var(--c-accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.m .l{font-size:.78rem;color:var(--c-muted)}
+.remain{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;align-items:stretch}
+@media(max-width:980px){.remain{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.remain{grid-template-columns:1fr}}
+.rm{height:100%;border-radius:14px;padding:11px 14px;border:1px solid var(--c-border);background:var(--c-bg)}
+.rm b{display:block;font-size:1rem;font-weight:800}
+.rm span{font-size:.84rem;color:var(--c-muted)}
+.rm--stat{background:var(--c-panel);border-color:var(--c-panel);color:var(--c-text-d)}
+.rm--stat b{font-size:1.6rem;font-weight:800;letter-spacing:-.03em;line-height:1.1;background:var(--grad-light);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rm--stat span{color:var(--c-muted-d)}
+.rm--stat small{display:block;font-size:.68rem;color:var(--c-muted-d);margin-top:4px}
+
+/* ---------- 05 LEITSTAND ---------- */
+.lh{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,3vw,48px);align-items:end;margin-bottom:18px}
+@media(max-width:900px){.lh{grid-template-columns:1fr}}
+.console{border-radius:24px;border:1px solid var(--c-border-d);background:linear-gradient(180deg,#121213,#0C0C0D);box-shadow:0 40px 100px -40px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+.console__bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--c-border-d);font-size:.76rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--c-muted-d)}
+.console__bar .ttl{color:var(--c-text-d)}
+.console__bar .cnt{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600;font-size:.84rem;white-space:nowrap}
+.console__bar .cnt b{color:var(--c-text-d);font-variant-numeric:tabular-nums}
+.master{flex:0 0 auto;font-size:.8rem;font-weight:700;border:0;border-radius:999px;padding:8px 15px;background:var(--grad);color:#FFFFFF;cursor:pointer;white-space:nowrap;box-shadow:0 8px 22px -10px rgba(72,83,108,.8);transition:transform .2s}
+.master:hover{transform:translateY(-1px)}
+.master.is-on{background:transparent;border:1px solid var(--c-border-d);box-shadow:none;color:var(--c-text-d)}
+.console__body{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media(max-width:900px){.console__body{grid-template-columns:1fr}}
+.ccol{padding:14px 18px 10px}
+.ccol+.ccol{border-left:1px solid var(--c-border-d)}
+@media(max-width:900px){.ccol+.ccol{border-left:0;border-top:1px solid var(--c-border-d)}}
+.c-lbl{font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--c-muted-d);margin-bottom:4px}
+.dom{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(70px,120px) 46px;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.dom:last-child{border-bottom:0}
+@media(max-width:560px){.dom{grid-template-columns:auto minmax(0,1fr) 44px}.dom .bar{display:none}}
+.sw{position:relative;flex:none;width:50px;height:28px;border-radius:99px;border:1px solid var(--c-border-d);background:rgba(255,255,255,.08);cursor:pointer;transition:background .3s var(--ease),border-color .3s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#FFFFFF;transition:transform .3s var(--ease);box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.sw[aria-checked="true"]{background:var(--grad);border-color:transparent}
+.sw[aria-checked="true"]::after{transform:translateX(22px)}
+.sw:focus-visible{outline:2px solid var(--c-accent-d);outline-offset:3px}
+.dom b{display:block;font-size:.92rem;color:var(--c-text-d);line-height:1.25} .dom small{display:block;font-size:.74rem;color:var(--c-muted-d);line-height:1.3}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:rgba(255,255,255,.32);transition:width .8s var(--ease)}
+.dom.on .bar i{background:var(--grad-light)}
+.pct{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;color:var(--c-text-d);font-size:.95rem;white-space:nowrap}
+.dom.on .pct{color:var(--c-accent-dl)}
+.dial{padding:9px 0 8px;border-bottom:1px solid rgba(255,255,255,.06)}
+.dial:last-child{border-bottom:0}
+.dial__top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.dial__top b{font-size:.9rem;color:var(--c-text-d);min-width:0} .dial__top span{flex:0 0 auto;font-weight:800;font-variant-numeric:tabular-nums;color:var(--c-accent-dl);white-space:nowrap;font-size:.9rem}
+.dial small{display:block;font-size:.72rem;color:var(--c-muted-d)}
+.ckpis{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--c-border-d)}
+@media(max-width:760px){.ckpis{grid-template-columns:repeat(2,1fr)}}
+.ck{padding:14px 18px;min-width:0}
+.ck+.ck{border-left:1px solid var(--c-border-d)}
+@media(max-width:760px){.ck:nth-child(3){border-left:0}.ck:nth-child(n+3){border-top:1px solid var(--c-border-d)}}
+.ck .v{font-size:clamp(1.3rem,2.5vw,2rem);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#FFFFFF;white-space:nowrap}
+.ck--hl .v{background:var(--grad-light);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ck .l{font-size:.76rem;color:var(--c-muted-d)}
+
+/* ---------- 06 WISSEN (Zinseszins) ---------- */
+.wissen{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(16px,2.4vw,28px);align-items:stretch}
+@media(max-width:960px){.wissen{grid-template-columns:1fr}}
+.chart-card{height:100%;border:1px solid var(--c-border);border-radius:20px;padding:12px 14px 10px;background:var(--c-bg);box-shadow:var(--shadow-sm);display:flex;flex-direction:column}
+.chart-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.8rem;font-weight:600;color:var(--c-muted)}
+.chart-legend span{display:inline-flex;align-items:center;gap:7px}
+.chart-legend i{flex:none;display:inline-block;width:18px;height:4px;border-radius:2px}
+#chart{display:block;width:100%;height:auto;margin-top:6px;touch-action:none;cursor:crosshair}
+#chart .gy{stroke:rgba(0,0,0,.08);stroke-dasharray:3 5}
+#chart .ax{stroke:rgba(0,0,0,.25)}
+#chart text{font-family:var(--font);font-size:11px;fill:#6F6F6F;font-weight:600}
+#chart .area{fill:url(#ga)}
+#chart .lt{fill:none;stroke:#C7C7C7;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7 6}
+#chart .lk{fill:none;stroke:url(#gk);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#chart .cur{stroke:rgba(0,0,0,.3);stroke-width:1.2}
+#chart .dt{fill:#FFFFFF;stroke:#6F6F6F;stroke-width:3}
+#chart .dk{fill:#FFFFFF;stroke:var(--c-accent);stroke-width:3.5}
+#chart .endk{font-size:15px;font-weight:800;fill:var(--c-accent)}
+#chart .endt{font-size:13px;font-weight:800;fill:#6F6F6F}
+.readout{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;font-size:.84rem;color:var(--c-muted)}
+.readout .mo{font-weight:800;color:var(--c-text);padding:4px 10px;border-radius:999px;background:var(--c-surface);font-variant-numeric:tabular-nums}
+.readout b{color:var(--c-text);font-variant-numeric:tabular-nums}
+.readout .k b{color:var(--c-accent)}
+.loop{height:100%;border-radius:20px;background:var(--c-panel);color:var(--c-text-d);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.loop ol{list-style:none;display:grid;gap:4px;position:relative}
+.loop ol::before{content:"";position:absolute;left:16px;top:20px;bottom:20px;width:2px;background:rgba(255,255,255,.35);opacity:.6}
+.loop li{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;padding:6px;border-radius:12px;transition:background .4s}
+.loop .ln{position:relative;z-index:1;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid var(--c-border-d);display:grid;place-items:center;font-weight:800;font-size:.9rem;transition:background .4s,box-shadow .4s}
+.loop li b{display:block;font-size:.93rem;line-height:1.3} .loop li span{font-size:.8rem;color:var(--c-muted-d);line-height:1.4}
+.loop li.on{background:rgba(255,255,255,.05)}
+.loop li.on .ln{background:var(--c-accent);border-color:transparent;box-shadow:0 0 0 4px rgba(255,255,255,.16)}
+.loop .ret{margin-top:auto;padding-top:10px;border-top:1px solid var(--c-border-d);font-size:.84rem;font-weight:700;color:var(--c-accent-dl)}
+
+/* ---------- DATEN, DIE HANDELN (Fall Reiserücktritt) ---------- */
+.dcase{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(16px,2.4vw,28px);align-items:stretch;margin-top:16px}
+@media(max-width:960px){.dcase{grid-template-columns:1fr}}
+.dchart{height:100%;display:flex;flex-direction:column;border:1px solid var(--c-border);border-radius:20px;padding:14px 16px 12px;background:var(--c-bg);box-shadow:var(--shadow-sm)}
+.dchart__top{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+.dchart__top b{font-size:.9rem;min-width:0} .dchart__top span{font-size:.74rem;color:var(--c-muted);white-space:nowrap}
+#dchart{display:block;width:100%;height:auto;margin-top:6px}
+#dchart text{font-family:var(--font);font-size:11px;font-weight:600;fill:#6F6F6F}
+#dchart g{transition:opacity .6s var(--ease)}
+#dchart .thr{stroke:var(--c-accent);stroke-width:1.5;stroke-dasharray:5 5;opacity:.75}
+#dchart .thr-l{fill:var(--c-accent);font-weight:700}
+#dchart .act{fill:none;stroke:var(--c-text);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#dchart .nope{fill:none;stroke:#C7C7C7;stroke-width:2.5;stroke-dasharray:2 6;stroke-linecap:round}
+#dchart .fix{fill:none;stroke:url(#gfix);stroke-width:3.5;stroke-dasharray:9 6;stroke-linecap:round}
+#dchart .trig{fill:var(--c-accent)} #dchart .trig-r{fill:none;stroke:var(--c-accent);stroke-width:2;opacity:.45}
+#dchart .t-trig{fill:var(--c-accent);font-weight:800} #dchart .t-fix{fill:var(--c-accent-2);font-weight:800}
+.vs2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding-top:10px;align-items:stretch}
+.vs2 div{height:100%;border-radius:12px;padding:10px 12px;font-size:.78rem;line-height:1.35}
+.vs2 .a{background:var(--c-surface);color:var(--c-muted)}
+.vs2 .b{background:var(--grad);color:rgba(255,255,255,.92)}
+.vs2 b{display:block;font-size:1.12rem;font-weight:800;letter-spacing:-.02em;line-height:1.2;color:var(--c-text)}
+.vs2 .b b{color:#FFFFFF}
+.casep{height:100%;border-radius:20px;background:var(--c-panel);color:var(--c-text-d);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.casep__head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.casep__head .c-lbl{margin:0}
+.replay{flex:0 0 auto;font-size:.74rem;font-weight:700;border:1px solid var(--c-border-d);background:transparent;color:var(--c-text-d);border-radius:999px;padding:5px 11px;cursor:pointer;white-space:nowrap;transition:.25s}
+.replay:hover{border-color:var(--c-accent-d);color:var(--c-accent-dl)}
+#cs{display:grid;gap:2px}
+.cs-g{font-size:.62rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--c-muted-d);margin:4px 0 1px 8px}
+.cs{list-style:none;display:grid;gap:2px}
+.cs li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;padding:5px 8px;border-radius:10px;opacity:.35;transition:opacity .4s,background .4s}
+.cs li.done{opacity:1}
+.cs li.now{opacity:1;background:rgba(255,255,255,.07)}
+.cs time{font-size:.74rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--c-muted-d);padding-top:2px}
+.cs li.done time,.cs li.now time{color:var(--c-accent-dl)}
+.cs b{display:block;font-size:.88rem;line-height:1.3} .cs span{display:block;font-size:.76rem;color:var(--c-muted-d);line-height:1.38}
+.cs li.hu b::after{content:"Mensch";margin-left:8px;font-size:.58rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#FFFFFF;color:var(--c-ink);vertical-align:2px}
+.casep__foot{margin-top:auto;padding-top:8px;border-top:1px solid var(--c-border-d);font-size:.8rem;font-weight:700;color:var(--c-accent-dl)}
+.dstrip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:14px}
+.dstrip .lbl{font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--c-muted);margin-right:4px}
+.dstrip .chipx{font-size:.8rem;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--c-bg);border:1px solid var(--c-border);white-space:nowrap}
+.dstrip .chipx em{font-style:normal;color:var(--c-accent)}
+.dstrip .plus{color:var(--c-muted);font-weight:800}
+
+/* ---------- 07 BLAUPAUSE (Entwicklungsprozess 2.0) ---------- */
+.bp-title{font-size:clamp(1.9rem,min(4.4vw,7.4vh),3.5rem)}
+.bp-head{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(18px,3vw,40px);align-items:center;margin:14px 0 18px}
+@media(max-width:960px){.bp-head{grid-template-columns:1fr}}
+.proof{border-radius:20px;padding:18px 22px;border:1px solid transparent;background:linear-gradient(var(--c-ink-2),var(--c-ink-2)) padding-box,linear-gradient(135deg,#C8CBD0,#48536C) border-box}
+.proof .row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:6px}
+.proof .old{font-size:clamp(1.15rem,2vw,1.5rem);font-weight:800;color:var(--c-muted-d);text-decoration:line-through;text-decoration-thickness:2px;white-space:nowrap}
+.proof .arr{color:var(--c-accent-dl);font-weight:800;font-size:1.3rem}
+.proof .new{font-size:clamp(1.9rem,3.6vw,2.8rem);font-weight:800;letter-spacing:-.03em;white-space:nowrap;background:var(--grad-light);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1}
+.proof small{display:block;margin-top:4px;font-size:.76rem;color:var(--c-muted-d)}
+.proof p{margin-top:10px;padding-top:10px;border-top:1px solid var(--c-border-d);font-size:.9rem;font-weight:600;color:var(--c-text-d)}
+.xfer{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.08fr) minmax(0,1.08fr);border:1px solid var(--c-border-d);border-radius:18px;overflow:hidden;background:rgba(255,255,255,.025)}
+.xfer>div{display:flex;align-items:center;min-width:0;padding:9px 16px;border-top:1px solid rgba(255,255,255,.07);font-size:.86rem;line-height:1.4;color:var(--c-muted-d)}
+.xfer>.xh{border-top:0;padding:10px 16px;font-size:.66rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;background:rgba(255,255,255,.05)}
+.xfer>.xh--us{background:var(--grad);color:#FFFFFF}
+.xfer>.xp{gap:10px;color:#FFFFFF;font-weight:800;font-size:.94rem;line-height:1.3}
+.xp i{flex:none;font-style:normal;font-size:.64rem;font-weight:800;letter-spacing:.08em;color:var(--c-accent-dl)}
+.xfer>.xu{color:var(--c-text-d);font-weight:600;background:rgba(65,69,80,.38)}
+@media(max-width:760px){
+  .xfer{grid-template-columns:1fr}
+  .xfer>.xh{display:none}
+  .xfer>.xp{border-top:1px solid var(--c-border-d);padding-top:14px}
+  .xfer>.xd,.xfer>.xu{border-top:0;flex-direction:column;align-items:flex-start;gap:2px;padding-top:6px}
+  .xfer>.xd::before,.xfer>.xu::before{content:attr(data-l);font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8B8D91}
+  .xfer>.xu::before{color:var(--c-accent-dl)}
+}
+
+/* ---------- 08 WEG ---------- */
+.stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:stretch}
+@media(max-width:980px){.stepper{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.stepper{grid-template-columns:1fr}}
+.step{height:100%;display:flex;flex-direction:column;padding:20px 18px;border:1px solid var(--c-border);background:var(--c-bg);border-radius:16px}
+.step .n{width:34px;height:34px;border-radius:50%;background:var(--c-accent);color:#FFFFFF;font-weight:800;display:grid;place-items:center;margin-bottom:12px}
+.step b{display:block;margin-bottom:6px;font-size:1.04rem} .step p{font-size:.86rem;color:var(--c-muted)}
+.step .out{margin-top:auto;padding-top:12px;font-size:.76rem;font-weight:800;letter-spacing:.02em;color:var(--c-accent)}
+.mtl{display:flex;align-items:flex-start;margin-top:24px}
+.mphase{flex:1 1 0;min-width:0;text-align:center;position:relative;padding:30px 6px 0}
+.mphase::before{content:"";position:absolute;top:12px;left:0;right:0;height:3px;background:var(--c-surface-2)}
+.mphase:first-child::before{left:50%} .mphase:last-child::before{right:50%}
+.mphase .dot{position:absolute;top:5px;left:50%;transform:translateX(-50%);width:17px;height:17px;border-radius:50%;background:var(--grad);border:3px solid var(--c-surface);z-index:2}
+.mphase.hot .dot{box-shadow:0 0 0 5px rgba(65,69,80,.2)}
+.mphase b{display:block;font-size:.84rem;margin-bottom:2px} .mphase span{display:block;font-size:.76rem;color:var(--c-muted)}
+@media(max-width:700px){.mtl{flex-direction:column;gap:12px}.mphase{text-align:left;padding:0 0 0 30px}.mphase::before{display:none}.mphase .dot{top:2px;left:8px}}
+
+/* ---------- 09 LANDKARTE ---------- */
+.cap{display:grid;gap:9px}
+.cap__row{display:grid;grid-template-columns:190px repeat(4,minmax(0,1fr));gap:9px;align-items:stretch}
+@media(max-width:1000px){.cap__row{grid-template-columns:repeat(2,minmax(0,1fr))}.cap__band{grid-column:1/-1}}
+@media(max-width:480px){.cap__row{grid-template-columns:1fr}}
+.cap__band{display:flex;flex-direction:column;justify-content:center;padding:4px 2px;min-width:0}
+.cap__band .n{font-size:.66rem;font-weight:800;letter-spacing:.12em;color:var(--c-accent-dl)}
+.cap__band b{font-size:.95rem;color:var(--c-text-d);line-height:1.25} .cap__band span{font-size:.72rem;color:var(--c-muted-d);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.mod{height:100%;min-width:0;border-radius:12px;padding:11px 13px;border:1px solid var(--c-border-d);background:rgba(255,255,255,.04);transition:.3s var(--ease)}
+.mod:hover{background:rgba(255,255,255,.08);transform:translateY(-3px);border-color:rgba(200,203,208,.55)}
+.mod b{display:block;font-size:.86rem;font-weight:700;color:var(--c-text-d);line-height:1.25} .mod span{display:block;font-size:.74rem;color:var(--c-muted-d);line-height:1.35;margin-top:2px}
+.cap__row.is-core .mod{border-color:var(--c-accent);background:rgba(65,69,80,.6)}
+.cap__row.is-core .mod span{color:var(--c-muted-d)}
+.cap__row.is-core .cap__band b{background:var(--grad-light);-webkit-background-clip:text;background-clip:text;color:transparent}
+.caphead{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 28px;flex-wrap:wrap;margin:12px 0 18px}
+.caphead .lead{flex:1 1 420px}
+.ptoggle{flex:0 0 auto;display:inline-flex;align-items:center;gap:10px;font-size:.84rem;font-weight:700;padding:7px 14px 7px 7px;border-radius:999px;border:1px solid var(--c-border-d);background:rgba(255,255,255,.04);color:var(--c-text-d);cursor:pointer;white-space:nowrap;transition:border-color .25s}
+.ptoggle:hover{border-color:var(--c-accent-d)}
+.ptoggle i{position:relative;flex:none;width:38px;height:22px;border-radius:99px;background:rgba(255,255,255,.14);transition:background .3s}
+.ptoggle i::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#FFFFFF;transition:transform .3s var(--ease)}
+.ptoggle[aria-pressed="true"] i{background:var(--grad)} .ptoggle[aria-pressed="true"] i::after{transform:translateX(16px)}
+.capsum{display:none;font-size:.8rem;color:var(--c-muted-d);margin:-6px 0 12px}
+.capsum b{color:var(--c-accent-dl)}
+.prod{display:none;flex-wrap:wrap;gap:4px;margin-top:5px}
+.prod em{font-style:normal;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(200,203,208,.14);border:1px solid rgba(200,203,208,.4);color:#FFFFFF;white-space:nowrap}
+#s-map.show .capsum{display:block}
+#s-map.show .prod{display:flex}
+#s-map.show .mod span{display:none}
+#s-map.show .mod:not(.has){border-style:dashed;border-color:rgba(255,255,255,.25);background:transparent}
+#s-map.show .mod:not(.has) b{color:var(--c-muted-d)}
+#s-map.show .mod:not(.has) .prod::before{content:"noch offen";font-size:.64rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8B8D91}
+
+/* ---------- 11 CTA ---------- */
+.cta-box{background:var(--grad);border-radius:26px;border-top-right-radius:clamp(72px,12vw,180px);padding:clamp(28px,5vw,60px);color:#FFFFFF;box-shadow:0 40px 90px -30px rgba(72,83,108,.55)}
+.cta-box .h2-xl{font-size:clamp(1.9rem,min(4.2vw,7.2vh),3.6rem)}
+.cta-box .eyebrow{color:#FFFFFF}.cta-box .eyebrow::before{background:#FFFFFF}
+.cta-box p{font-size:clamp(1.02rem,1.6vw,1.25rem);color:rgba(255,255,255,.92);max-width:56ch;margin-top:16px}
+.cta-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:9px;background:#FFFFFF;color:var(--c-ink);font-weight:700;padding:14px 26px;border-radius:999px;text-decoration:none;font-size:1rem;transition:.3s var(--ease)}
+.btn:hover{transform:translateY(-3px);box-shadow:0 14px 34px -12px rgba(0,0,0,.5)}
+.cta-contact{font-size:.9rem;color:rgba(255,255,255,.85)}
+.outro{margin-top:clamp(28px,5vh,56px);font-size:clamp(1.9rem,min(5.4vw,9vh),4.6rem);font-weight:800;letter-spacing:-.03em;line-height:1;color:rgba(255,255,255,.12)}
+.outro span{background:var(--grad-light);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1!important;transform:none!important}html,.deck{scroll-behavior:auto}.marquee__track,.cue svg,.live i,.rg.hint .rg__handle{animation:none}}
+
+/* ---------- KONFIGURATION (nicht im PDF) ---------- */
+.cfg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:16px;align-items:stretch}
+@media(max-width:900px){.cfg{grid-template-columns:1fr}}
+.cfg-card{height:100%;background:var(--c-bg);border:1px solid var(--c-border);border-radius:18px;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.cfg-h b{display:block;font-size:1.05rem} .cfg-h span{display:block;font-size:.8rem;color:var(--c-muted)}
+.tlist{display:grid;gap:4px}
+.trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.trow input[type=radio]{width:18px;height:18px;accent-color:var(--c-accent);cursor:pointer}
+.tin,#pInput{font:inherit;font-size:.92rem;padding:6px 12px;border:1px solid var(--c-border);border-radius:10px;background:var(--c-surface);color:var(--c-text);width:100%;min-width:0}
+.tin:focus,#pInput:focus{outline:2px solid rgba(200,203,208,.55);border-color:var(--c-accent-2)}
+.tdel{width:34px;height:34px;border-radius:9px;border:1px solid var(--c-border);background:transparent;cursor:pointer;font-size:1.1rem;color:var(--c-muted)}
+.tdel:hover:not(:disabled){border-color:var(--c-accent);color:var(--c-accent)} .tdel:disabled{opacity:.35;cursor:default}
+.cbtn{font-size:.86rem;font-weight:700;padding:9px 16px;border-radius:999px;border:1px solid var(--c-border);background:var(--c-bg);cursor:pointer;white-space:nowrap;transition:.2s}
+.cbtn:hover{border-color:var(--c-accent);color:var(--c-accent)}
+.cbtn.primary{background:var(--grad);border-color:transparent;color:#FFFFFF} .cbtn.primary:hover{color:#FFFFFF;transform:translateY(-1px)}
+.cbtn.sq{width:42px;height:42px;padding:0;font-size:1.25rem;display:grid;place-items:center}
+.cfg-hint{font-size:.78rem;color:var(--c-muted)} .cfg-hint code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--c-surface);padding:1px 5px;border-radius:5px;color:var(--c-text)}
+.tprev{margin-top:auto;border-radius:14px;background:var(--c-panel);color:#FFFFFF;padding:12px 16px;font-size:clamp(1.15rem,1.9vw,1.55rem);font-weight:800;letter-spacing:-.03em;line-height:1.02;overflow-wrap:anywhere}
+.tprev .grad-text{background:var(--grad-light);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pctin{display:flex;align-items:center;gap:8px}
+#pInput{width:120px;font-size:1.6rem;font-weight:800;text-align:center;letter-spacing:-.02em;padding:6px 10px}
+#pInput.bad{border-color:var(--c-accent);outline-color:rgba(72,83,108,.35)}
+.pu{font-size:1.4rem;font-weight:800;color:var(--c-muted)}
+.cfg-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:16px}
+@media print{.cfg-slide,.tsw{display:none!important}}
+
+/* ===== PDF / DRUCK ===== */
+@media print{
+  @page{size:A4 landscape;margin:0}
+  html,body{background:#FFFFFF!important}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .nav,.dots,.progress,.navarrows,.marquee,.cue{display:none!important}
+  .deck{height:auto!important;overflow:visible!important;scroll-snap-type:none!important}
+  .slide{min-height:100vh!important;height:auto!important;page-break-after:always;break-after:page;padding:10mm 14mm!important}
+  .slide__inner{max-width:none!important}
+  html{font-size:14.5px}  /* Open Sans läuft breiter: im Druck etwas kompakter, damit jede Folie auf ein A4-Blatt passt */
+  .slogo{display:block!important;position:absolute;z-index:3;top:8mm;right:13mm;width:30mm}
+  .xfer>div{padding-top:7px;padding-bottom:7px}.bp-head{margin:10px 0 12px}
+  .cap,.cap__row{gap:7px}.mod{padding:8px 11px}.caphead{margin:8px 0 12px}
+  .slide--dark::after{display:none}
+  .reveal{opacity:1!important;transform:none!important}
+  .card:hover,.mod:hover,.btn:hover{transform:none!important;box-shadow:none!important}
+  .card,.kpi,.mod,.step,.xfer,.st,.rm,.ev,.console,.chart-card,.loop,.board,.versus,.pgrid{break-inside:avoid;page-break-inside:avoid}
+  .hero{font-size:44pt!important}.h2-xl{font-size:28pt!important}.h2{font-size:22pt!important}
+  .lead{font-size:11pt!important}
+}
+
+/* Slide Studio Noir: Apple-nahe Typografie und ruhige Flächen */
+h1,h2,h3,.h1,.h2{letter-spacing:-.022em !important;font-weight:700 !important}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"cv11","ss01"}
+/* Akzentwörter in Überschriften: metallischer Silberverlauf */
+:is(h1,h2,h3) :is(.accent,.grad-text){background:linear-gradient(100deg,#FFFFFF 0%,#C4C9D1 26%,#F2F3F5 48%,#8F96A1 74%,#DADDE2 100%) !important;
+  -webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;-webkit-text-fill-color:transparent !important;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<header class="nav" id="nav">
+  <button class="brand" id="brand" type="button" aria-label="Zum Anfang"><span>Lager neu gedacht<small>Slide Studio · Beispiel</small></span></button>
+  <nav class="tracks" aria-label="Kapitel">
+    <button class="chip" type="button" data-goto="Versprechen">Versprechen</button>
+    <button class="chip" type="button" data-goto="Haltung">Haltung</button>
+    <button class="chip" type="button" data-goto="Leitstand">Leitstand</button>
+    <button class="chip" type="button" data-goto="Wissen">Wissen</button>
+    <button class="chip" type="button" data-goto="Daten">Daten</button>
+    <button class="chip" type="button" data-goto="Blaupause">Blaupause</button>
+    <button class="chip" type="button" data-goto="Landkarte">Landkarte</button>
+  </nav>
+  <div class="nav__tools">
+    <span class="counter" id="counter">01 / 16</span>
+    <button class="btn-present" id="pdf" type="button" title="Als PDF drucken (Taste P)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-4h20v4a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg><span class="t">PDF</span>
+    </button>
+    <button class="btn-present" id="present" type="button" title="Präsentationsmodus (Taste F)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg><span class="t">Präsentieren</span>
+    </button>
+  </div>
+  <span class="nlogo" role="img" aria-label="Logo"></span>
+</header>
+
+<div class="dots" id="dots"></div>
+<div class="navarrows">
+  <button class="navarrow" id="prevBtn" type="button" aria-label="Zurück" title="Zurück (Pfeil links)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <button class="navarrow" id="nextBtn" type="button" aria-label="Weiter" title="Weiter (Pfeil rechts)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg></button>
+</div>
+
+<main class="deck" id="deck">
+
+  <!-- 00 COVER -->
+  <section class="slide slide--dark cover" data-title="Start">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="mesh"></div><div class="cover-grid"></div>
+    <div class="kv" aria-hidden="true"><!-- BEGIN:KEYVISUAL-NEUTRAL (Platzhalter, frei verwendbar) --><svg class="keyvisual" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 137.3 137.4" aria-hidden="true"><circle cx="68.65" cy="68.7" r="60" fill="none" stroke="#C7C7C7" stroke-width="6" stroke-dasharray="6 10"/><circle cx="68.65" cy="68.7" r="34" fill="var(--accent, #828CA3)"/></svg><!-- END:KEYVISUAL-NEUTRAL --></div>
+    <div class="slide__inner">
+      <div class="eyebrow reveal">Muster Consulting · für Händler, die vorangehen</div>
+      <h1 class="hero reveal d1" id="heroTitle"><span class="tl"><span data-p="pct">92,4</span>&nbsp;% automatisiert. 100&nbsp;% im Griff.</span><br><span class="tl"><span class="grad-text">Das Lager im Autopilot</span></span></h1>
+      <div class="tsw" id="tsw" aria-hidden="true"></div>
+      <p class="lead reveal d2" style="margin-top:26px;max-width:80ch">Das Lager von morgen arbeitet autonom, gesteuert von Software und verantwortet von Menschen.<br><span data-p="pct">92,4</span>&nbsp;% seiner Abläufe laufen automatisiert und damit schneller, günstiger und in verlässlicher Qualität.<br>Dorthin führt Muster Consulting die Muster Handel GmbH mit einem klaren Fahrplan und über 25&nbsp;Jahren tiefem Verständnis für Technologie, Lagerabläufe und den Handel an sich.</p>
+      <div class="triad reveal d3"><span><b>Ende zu Ende.</b></span><span><b>Aus einer Hand.</b></span><span><b>Jeden Tag besser.</b></span></div>
+      <button class="cue reveal d4" type="button" data-goto="03:14 Uhr">Ein ganz normaler Sonntag in Ihrem Lager <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+    </div>
+    <div class="marquee" aria-hidden="true"><div class="marquee__track" id="marquee"></div></div>
+  </section>
+
+  <!-- VISION (Folie 2) -->
+  <section class="slide vision" data-title="Vision" id="s-vision">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="slide__inner">
+      <div class="vhead">
+        <div class="vhead__txt">
+          <div class="eyebrow reveal">Vision · Daten, Agenten &amp; Entscheidungen</div>
+          <h1 class="vtitle reveal d1" id="visionTitle"><span class="tl"><span data-p="pct">92,4</span>&nbsp;% automatisiert. 100&nbsp;% im Griff.</span><br><span class="tl"><span class="grad-text">Das Lager im Autopilot</span></span></h1>
+        </div>
+        <div class="vbadge reveal d2" aria-hidden="true">
+          <div class="pgrid pgrid--mini" id="pgridMini"></div>
+          <div class="vbadge__cap"><b><span data-p="pct">92,4</span>&nbsp;%</b> automatisch · <span data-p="rest">7,6</span>&nbsp;% beim Menschen</div>
+        </div>
+      </div>
+      <p class="vtext reveal d2">Mit diesem Zielbild tritt Muster Consulting als <b>Generalunternehmer für das autonome Lager</b> an und übernimmt die <b>Gesamtverantwortung</b>, von der ersten Ablaufanalyse bis zum laufenden Betrieb. Unser Versprechen an die Muster Handel GmbH lautet: Wer auf uns setzt, automatisiert mit uns <b>bis zu <span data-p="pct">92,4</span>&nbsp;% seiner heute manuellen Abläufe</b> – im Regelbetrieb statt im Pilot, gemessen an Durchlaufzeit, Stückkosten und Lieferqualität. Während der Markt Automatisierung als Werkzeug verkauft und bislang nur jeder zehnte Händler sie erfolgreich skaliert, kann ein solches Versprechen nur geben, wer <b>alle nötigen Fähigkeiten unter einem Dach</b> vereint. Genau das tut Muster Consulting: Prozess- und Logistikberatung, Lagerdaten für Kennzahlen und Entscheidungen, eigene Bausteine bis in die Lagerverwaltung, eine automatisierte Umsetzung, die bei uns selbst bereits im Regelbetrieb läuft, und den Betrieb – getragen von über 25&nbsp;Jahren Erfahrung und mehr als 120&nbsp;Lagerprojekten im Handel. Wir verantworten den Umbau <b>Ende zu Ende</b>: Wir analysieren die Abläufe im Lager von Grund auf, gestalten sie gemeinsam neu – Maschinen erledigen die Arbeit, Menschen entscheiden dort, wo es Menschen braucht –, setzen sie mit Agenten direkt im laufenden Lager um und begleiten den Wandel in der Organisation. Zentral ist dabei das <b>Enablement der Mitarbeitenden</b>: Wir befähigen sie, effizient und wirksam mit Automatisierung zu arbeiten, damit nicht einzelne Abläufe, sondern das ganze Unternehmen <b>digital-nativ</b> wird. Jede Entscheidung trifft das Lager dann nur noch einmal; sie bleibt als Wissen erhalten, und der Betrieb wird mit jedem Auftrag besser – nachvollziehbar und ohne Lock-in, denn Daten, Code und Know-how bleiben beim Händler. So wird Muster Consulting vom Projektlieferanten zum <b>Generalunternehmer, der für das Betriebsergebnis einsteht</b>. Einlösen können wir dieses Versprechen, weil Beratung, Daten, Lagersysteme und Umsetzung bei uns in einem gemeinsamen Angebot zusammenkommen.</p>
+      <div class="vfoot reveal d3">
+        <div class="vfacts"><span><b>bis zu <span data-p="pct">92,4</span>&nbsp;%</b> automatisch</span><span><b>25+ Jahre</b> Handelserfahrung</span><span><b>120+</b> Lagerprojekte</span><span><b>Ende zu Ende</b> · Beratung bis Betrieb</span></div>
+        <button class="cue cue--light" type="button" data-goto="03:14 Uhr">So verfolgen wir das <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 ZIELBILD: 03:14 UHR -->
+  <section class="slide slide--dark" data-title="03:14 Uhr" id="s-night">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="mesh mesh--soft"></div>
+    <div class="slide__inner">
+      <div class="night">
+        <div>
+          <div class="eyebrow reveal">Zielbild · ein ganz normaler Sonntag</div>
+          <h2 class="h2-xl reveal d1">03:14 Uhr.<br>Niemand im Büro.<br><span class="grad-text">Ihr Betrieb läuft.</span></h2>
+          <p class="lead reveal d2" style="margin-top:22px">Kein Gedankenspiel, sondern das Lager, das wir mit Ihnen bauen: Maschinen erledigen die Arbeit — rund um die Uhr, ohne Rückstau. Am Montag entscheiden Ihre Menschen nur noch das, was wirklich einen Menschen braucht.</p>
+        </div>
+        <div class="board reveal d2" role="group" aria-label="Illustrative Live-Übersicht einer Nacht im Lager">
+          <div class="board__head"><span class="live"><i></i>Live · Ihr Lager</span><span class="clock" id="nightClock">So · 03:14:00</span></div>
+          <div class="brow"><div><b>Bestellungen eingegangen</b><small>davon vollständig kommissioniert: <span data-n="reg">1.197</span></small></div><span class="n" data-n="schaden">1.284</span></div>
+          <div class="brow"><div><b>Wareneingänge geprüft &amp; gebucht</b><small>Ø 41 Sekunden je Lieferschein</small></div><span class="n" data-n="antrag">862</span></div>
+          <div class="brow"><div><b>Lagerplätze umgebucht</b><small>Nachschub, Umlagerung, Inventur, Sperren</small></div><span class="n" data-n="vertrag">2.416</span></div>
+          <div class="brow"><div><b>Kundenanfragen beantwortet</b><small>alle Kanäle · Ø Antwortzeit 38 Sekunden</small></div><span class="n" data-n="anfragen">3.951</span></div>
+          <div class="brow"><div><b>Zahlungen freigegeben</b><small>Lieferanten, Erstattungen, Gutschriften</small></div><span class="n" data-n="zahlung">1.032</span></div>
+          <div class="brow brow--human"><div><b>Für Montag vorgemerkt</b><small>Fälle, die einen Menschen brauchen: Großaufträge, Härtefälle, echte Grenzfälle</small></div><span class="n" data-n="human">23</span></div>
+          <div class="board__foot">Illustratives Zielbild für einen großen Händler</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 VERSPRECHEN -->
+  <section class="slide slide--dark" data-title="Versprechen" id="s-promise">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="mesh mesh--soft"></div>
+    <div class="slide__inner">
+      <div class="promise">
+        <div>
+          <div class="eyebrow reveal">Unser Versprechen</div>
+          <div class="big95 reveal d1"><span data-p="pct">92,4</span><small> %</small></div>
+          <h2 class="h2 reveal d2" style="max-width:21ch;margin-top:8px">Ihrer heute manuellen Abläufe laufen autonom — wenn wir mit Ihnen fertig sind.</h2>
+          <p class="lead reveal d3" style="margin-top:16px">Nicht als Pilot, sondern im Regelbetrieb. Nicht irgendwann, sondern als gemeinsames Ziel mit Startwert, Meilensteinen und Abnahme. Daran messen wir uns.</p>
+        </div>
+        <div class="pwrap reveal d2">
+          <div class="pgrid" id="pgrid" role="img" aria-label="92,4 Prozent der heutigen Handgriffe laufen agentisch, 5,2 Prozent bleiben beim Menschen"></div>
+          <div class="plegend"><span><i style="background:var(--grad)"></i>läuft agentisch</span><span><i style="background:#FFFFFF"></i>bleibt beim Menschen</span></div>
+        </div>
+      </div>
+      <div class="pcards">
+        <div class="pc reveal d1"><b>Messbar ab Tag 1</b><span>Wir messen jeden Ablauf vorher und nachher: Handgriffe, Durchlaufzeit, Stückkosten.</span></div>
+        <div class="pc reveal d2"><b>Revisionssicher</b><span>Jede automatische Entscheidung ist begründet und protokolliert — prüffest für Prüfer und Revision.</span></div>
+        <div class="pc reveal d3"><b>Die übrigen <span data-p="rest">7,6</span> %</b><span>Urteil, Zuwendung, Verantwortung. Genau dort setzen Sie Ihre Besten ein.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 WARUM JETZT -->
+  <section class="slide slide--surface" data-title="Warum jetzt">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="slide__inner">
+      <div class="eyebrow reveal">Warum jetzt</div>
+      <h2 class="h2 reveal d1" style="max-width:36ch">Ihr Lager läuft auf Menschenkraft. <span class="grad-text">Genau die wird knapp.</span></h2>
+      <p class="lead reveal d2" style="margin:16px 0 24px">Drei Kräfte treffen Ihr Lager gleichzeitig — und keine davon lässt sich mit mehr Personal lösen.</p>
+      <div class="kpis kpis--3 reveal d2" style="margin-bottom:16px">
+        <div class="kpi"><div class="v">31 %</div><div class="l">der Lagerbelegschaft bei Muster Handel sind 55 Jahre oder älter — 2018 waren es 19 %</div></div>
+        <div class="kpi"><div class="v">&gt; 80 %</div><div class="l">der Retouren brauchen noch erhebliche Handarbeit</div></div>
+        <div class="kpi"><div class="v">12 Mio. €</div><div class="l">Einsparpotenzial pro Jahr — allein in den drei größten Lagern von Muster Handel</div></div>
+      </div>
+      <div class="grid cols-3">
+        <div class="card reveal d1"><div class="ic"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><h3 class="h3">Ihre Erfahrensten gehen</h3><p>Jahrzehnte an Fallwissen stecken in Köpfen, nicht in Systemen. Mit jedem Ruhestand geht ein Stück davon verloren.</p></div>
+        <div class="card reveal d2"><div class="ic"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><h3 class="h3">Jeder Handgriff kostet</h3><p>Rund 18 % Logistikkosten am Umsatz — jeder manuelle Schritt steckt darin. Wer schlanker arbeitet, kalkuliert schärfer.</p></div>
+        <div class="card reveal d3"><div class="ic"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3 class="h3">Mehr Pflichten, weniger Zeit</h3><p>Kunden erwarten Antworten in Sekunden. Prüfer erwarten Nachweise für jede Entscheidung — von der Inventur bis zur Steuerprüfung.</p></div>
+      </div>
+      <p class="banner reveal d3">Mehr Menschen sind keine Antwort. Ein anderer Betrieb ist es.</p>
+      <p class="foot-note reveal">Quellen: Illustrative Zahlen · fiktives Beispiel, Muster Handel GmbH und Muster Consulting sind frei erfunden.</p>
+    </div>
+  </section>
+
+  <!-- 03 HALTUNG -->
+  <section class="slide" data-title="Haltung">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="slide__inner">
+      <div class="eyebrow reveal">Unsere Haltung</div>
+      <h2 class="h2-xl reveal d1">Andere verkaufen Ihnen KI.<br>Wir <span class="grad-text">revolutionieren</span> Ihren Betrieb.</h2>
+      <div class="haltung">
+        <div class="versus reveal d2" role="table" aria-label="Gegenüberstellung: Marktangebot und Muster Consulting">
+          <div class="vh vh--them" role="columnheader">Was Ihnen der Markt anbietet</div>
+          <div class="vh vh--us" role="columnheader">Was Sie mit uns bekommen</div>
+          <div class="vc vc--them" role="cell">Ein Agent hier, ein Use Case da.</div>
+          <div class="vc vc--us" role="cell">Ein Betrieb, Ende zu Ende neu gebaut.</div>
+          <div class="vc vc--them" role="cell">Ein „smartes Lagersystem“ — wie bei allen anderen auch.</div>
+          <div class="vc vc--us" role="cell">Ihr ganzer Ablauf: von der ersten Bestellung bis zur Buchung.</div>
+          <div class="vc vc--them" role="cell">Pilot, Proof of Concept, nächster Pilot.</div>
+          <div class="vc vc--us" role="cell"><span>Ein Ziel mit Zahl: <span data-p="pct">92,4</span> % Ihrer heutigen Handarbeit — im Regelbetrieb.</span></div>
+          <div class="vc vc--them" role="cell">Ein Werkzeug, so gut wie am ersten Tag.</div>
+          <div class="vc vc--us" role="cell">Ein Betrieb, der mit jedem Fall besser wird.</div>
+          <div class="vc vc--them" role="cell">Software und Projekt — den Betrieb machen Sie.</div>
+          <div class="vc vc--us" role="cell">Wir messen uns an Ihrem Betriebsergebnis: Durchlaufzeit, Stückkosten, Servicequalität.</div>
+        </div>
+        <div class="evid reveal d3">
+          <div class="ev"><div class="v">7 von 10</div><p>Anbietern von Lagersoftware werben bereits mit KI im Produkt. KI im Lager ist Standard, kein Unterschied mehr.</p><small>Illustrative Zahlen</small></div>
+          <div class="ev"><div class="v">10 %</div><p>der Händler skalieren Automatisierung erfolgreich. Die übrigen stecken in Piloten fest.</p><small>Illustrative Zahlen</small></div>
+          <div class="claim"><p><b>KI ist bei uns kein Produkt.</b> Sie ist der Motor unter der Haube — leise, überall, zuverlässig. Sie kaufen bei uns keinen Motor. Sie bekommen einen Betrieb, der läuft.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 WAS BLEIBT (Regler) -->
+  <section class="slide slide--surface" data-title="Was bleibt" id="s-remain">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="slide__inner">
+      <div class="eyebrow reveal">Am Beispiel Retoure · ziehen Sie den Regler</div>
+      <h2 class="h2 reveal d1" style="max-width:30ch">Übrig bleibt nur, was wirklich ein <span class="grad-text">Mensch</span> tun muss.</h2>
+      <div class="flow-panel reveal d2">
+        <div class="stage" aria-live="polite"><span class="stage__k" id="stageK">Heute</span><span class="stage__t" id="stageT">Menschen tragen den Prozess. Systeme speichern, was Menschen eingeben.</span></div>
+        <div class="steps12" id="steps12">
+          <div class="st" data-th=".04"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Retoure annehmen</b></div>
+          <div class="st" data-th=".27"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Belege &amp; Fotos lesen</b></div>
+          <div class="st" data-th=".16"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Rückgaberecht prüfen</b></div>
+          <div class="st" data-th=".36"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Plausibilität prüfen</b></div>
+          <div class="st" data-th=".55"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Missbrauchsmuster prüfen</b></div>
+          <div class="st" data-th=".64"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Spedition &amp; Partner steuern</b></div>
+          <div class="st" data-th=".72"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Warenzustand bewerten</b></div>
+          <div class="st" data-th=".8"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Lieferant belasten</b></div>
+          <div class="st" data-th="keep"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Entscheiden im Grenzfall</b></div>
+          <div class="st" data-th="0"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Erstattung anweisen</b></div>
+          <div class="st" data-th=".46"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Kunden informieren</b></div>
+          <div class="st" data-th="keep"><div class="who"><svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><svg class="ia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m5 12 5 5L20 7"/></svg><span>Mensch</span></div><b>Gespräch im Härtefall</b></div>
+        </div>
+        <div class="rg hint" id="rgRemain" aria-label="Automatisierungsgrad im Retourenprozess"><div class="rg__track"><div class="rg__fill"></div></div><div class="rg__handle"></div></div>
+        <div class="rg__ends"><span>Heute</span><span>Mit Autopilot</span></div>
+        <div class="mx">
+          <div class="m"><div class="v" id="mxTouch">9.800</div><div class="l">Handgriffe je 1.000 Retouren</div></div>
+          <div class="m"><div class="v" id="mxDark">8,0 %</div><div class="l">Dunkelquote</div></div>
+          <div class="m"><div class="v" id="mxTime">14,0 Tage</div><div class="l">Ø Durchlaufzeit</div></div>
+        </div>
+      </div>
+      <div class="remain reveal d3">
+        <div class="rm"><b>Urteilen</b><span>wo Regeln enden und Erfahrung zählt</span></div>
+        <div class="rm"><b>Zuwenden</b><span>wo Menschen Menschen brauchen</span></div>
+        <div class="rm"><b>Verantworten</b><span>wo die Prüfung einen Namen will</span></div>
+        <div class="rm rm--stat"><b>59 %</b><span>der Kundinnen und Kunden wollen die letzte Entscheidung bei Reklamationen nicht der Maschine überlassen.</span><small>Illustrative Zahlen</small></div>
+      </div>
+      <p class="foot-note reveal">Illustrativ, an einem typischen Retourenprozess im Versandhandel.</p>
+    </div>
+  </section>
+
+  <!-- 05 LEITSTAND -->
+  <section class="slide slide--dark" data-title="Leitstand" id="s-console">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="mesh mesh--soft"></div>
+    <div class="slide__inner">
+      <div class="lh">
+        <div>
+          <div class="eyebrow reveal">Das Ergebnis · radikal einfach</div>
+          <h2 class="h2-xl reveal d1">Ihr ganzer Betrieb.<br><span class="grad-text">Ein paar Schalter.</span></h2>
+        </div>
+        <p class="lead reveal d2">Keine neue Software-Landschaft, durch die sich Ihre Leute klicken. Sie legen fest, wie Ihr Lager entscheidet — Freigabegrenzen, Bestellappetit, Kulanz. Den Rest erledigt Ihr Betrieb. <b>Schalten Sie um.</b></p>
+      </div>
+      <div class="console reveal d2" id="console">
+        <div class="console__bar"><span class="live"><i></i></span><span class="ttl">Leitstand · Ihr Lager</span><span class="cnt">Vorgänge heute <b id="cToday">21.170</b></span><button class="master" id="cMaster" type="button">Alles auf Autopilot</button></div>
+        <div class="console__body">
+          <div class="ccol">
+            <div class="c-lbl">Ihr Betrieb · Autopilot je Bereich</div>
+            <div class="dom" data-id="neu"><button class="sw" type="button" role="switch" aria-checked="false" aria-label="Autopilot Wareneingang und Prüfung"></button><div><b>Wareneingang &amp; Prüfung</b><small>prüfen, annehmen, einlagern</small></div><div class="bar"><i></i></div><span class="pct">42 %</span></div>
+            <div class="dom" data-id="bestand"><button class="sw" type="button" role="switch" aria-checked="false" aria-label="Autopilot Bestand und Lagerplätze"></button><div><b>Bestand &amp; Lagerplätze</b><small>Nachschub, Umlagerung, Inventur</small></div><div class="bar"><i></i></div><span class="pct">55 %</span></div>
+            <div class="dom" data-id="schaden"><button class="sw" type="button" role="switch" aria-checked="false" aria-label="Autopilot Retouren und Reklamation"></button><div><b>Retouren &amp; Reklamation</b><small>annehmen, prüfen, erstatten</small></div><div class="bar"><i></i></div><span class="pct">22 %</span></div>
+            <div class="dom" data-id="inkasso"><button class="sw" type="button" role="switch" aria-checked="false" aria-label="Autopilot Rechnungen und Zahlungen"></button><div><b>Rechnungen &amp; Zahlungen</b><small>Lieferanten, Mahnungen, Gutschriften</small></div><div class="bar"><i></i></div><span class="pct">70 %</span></div>
+            <div class="dom" data-id="service"><button class="sw" type="button" role="switch" aria-checked="false" aria-label="Autopilot Kundenservice"></button><div><b>Kundenservice</b><small>Anfragen in allen Kanälen</small></div><div class="bar"><i></i></div><span class="pct">18 %</span></div>
+          </div>
+          <div class="ccol">
+            <div class="c-lbl">Ihre Regeln</div>
+            <div class="dial"><div class="dial__top"><b>Freigabegrenze Retoure</b><span id="vLimit">bis 5.000 €</span></div><div class="rg rg--d" id="rgLimit" aria-label="Freigabegrenze Retoure"><div class="rg__track"><div class="rg__fill"></div></div><div class="rg__handle"></div></div><small>Bis zu dieser Höhe erstattet Ihr Lager selbst.</small></div>
+            <div class="dial"><div class="dial__top"><b>Bestellappetit Nachschub</b><span id="vRisk">ausgewogen</span></div><div class="rg rg--d" id="rgRisk" aria-label="Bestellappetit Nachschub"><div class="rg__track"><div class="rg__fill"></div></div><div class="rg__handle"></div></div><small>Wie offensiv Ihr Lager selbst nachbestellt.</small></div>
+            <div class="dial"><div class="dial__top"><b>Kulanzrahmen</b><span id="vKulanz">moderat</span></div><div class="rg rg--d" id="rgKulanz" aria-label="Kulanzrahmen"><div class="rg__track"><div class="rg__fill"></div></div><div class="rg__handle"></div></div><small>Wie großzügig Ihr Lager in Grenzfällen entscheidet.</small></div>
+          </div>
+        </div>
+        <div class="ckpis">
+          <div class="ck ck--hl"><div class="v" id="kDark">43 %</div><div class="l">ohne Handgriff erledigt</div></div>
+          <div class="ck"><div class="v" id="kHuman">20.900</div><div class="l">Fälle für Menschen pro Tag</div></div>
+          <div class="ck"><div class="v" id="kHours">8.360 Std.</div><div class="l">Handarbeit pro Tag</div></div>
+          <div class="ck"><div class="v" id="kTime">2,7 Tage</div><div class="l">Ø Durchlaufzeit</div></div>
+        </div>
+      </div>
+      <p class="foot-note reveal">Illustratives Modell eines großen Händlers mit rund 36.500 Vorgängen pro Tag. Die Regeln wirken, sobald der jeweilige Bereich auf Autopilot steht.</p>
+    </div>
+  </section>
+
+  <!-- 06 WISSEN: ZINSESZINS -->
+  <section class="slide" data-title="Wissen" id="s-know">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="slide__inner">
+      <div class="eyebrow reveal">Maximale Wirtschaftlichkeit · Kontext ist Macht</div>
+      <h2 class="h2 reveal d1" style="max-width:26ch">Bei uns trifft ein Mensch jede Entscheidung <span class="grad-text">nur einmal.</span></h2>
+      <p class="lead reveal d2" style="margin:12px 0 16px;max-width:80ch">Jede Entscheidung und jede Erfahrung Ihrer Mitarbeitenden fließt in einen gemeinsamen Wissenskontext. Der nächste ähnliche Fall läuft von selbst — Ihre Leistung wächst mit Zinseszins.</p>
+      <div class="wissen">
+        <div class="chart-card reveal d2">
+          <div class="chart-legend"><span><i style="background:var(--grad)"></i>Ihr Lager mit Wissenskontext</span><span><i style="background:repeating-linear-gradient(90deg,#C7C7C7 0 6px,transparent 6px 10px)"></i>Klassisches Software-Tool</span><span style="margin-left:auto;font-weight:500">Vorgänge je Stunde Handarbeit (Index)</span></div>
+          <svg id="chart" viewBox="0 0 600 196" role="img" aria-label="Modellrechnung: Mit Wissenskontext steigt die Leistung je Stunde Handarbeit in 36 Monaten auf rund das Fünfeinhalbfache, mit einem klassischen Werkzeug auf das 1,4-Fache."></svg>
+          <div class="rg rg--sm" id="rgTime" aria-label="Zeitachse in Monaten"><div class="rg__track"><div class="rg__fill"></div></div><div class="rg__handle"></div></div>
+          <div class="readout"><span class="mo" id="roM">Monat 36</span><span>Werkzeug <b id="roT">×1,4</b></span><span class="k">Mit Wissenskontext <b id="roK">×5,5</b></span><span>Handarbeit je Vorgang <b id="roH">13 %</b></span></div>
+        </div>
+        <div class="loop reveal d3" id="loop">
+          <div class="c-lbl">Der Wissenskreislauf</div>
+          <ol>
+            <li><span class="ln">1</span><div><b>Ein Fall kommt herein.</b><span>Bestellung, Retoure, Anfrage — über jeden Kanal.</span></div></li>
+            <li><span class="ln">2</span><div><b>Bekannt? Läuft dunkel.</b><span>Was der Kontext kennt, erledigt Ihr Lager selbst.</span></div></li>
+            <li><span class="ln">3</span><div><b>Neu? Ein Mensch entscheidet — einmal.</b><span>Mit Begründung. Das ist die einzige Handarbeit.</span></div></li>
+            <li><span class="ln">4</span><div><b>Die Begründung wird Wissen.</b><span>Ab jetzt läuft jeder ähnliche Fall von selbst.</span></div></li>
+          </ol>
+          <div class="ret">↻ Wer in Rente geht, nimmt sein Wissen nicht mehr mit.</div>
+        </div>
+      </div>
+      <p class="banner reveal d3">Ein schnelleres Werkzeug bleibt gleich schnell. Ein wachsender Kontext wird besser, je länger Sie ihn nutzen.</p>
+      <p class="foot-note reveal">Modellrechnung, illustrativ · Werkzeug: einmaliger Effizienzsprung · Wissenskontext: Handarbeitsanteil sinkt monatlich um 4 %, weil jede menschliche Entscheidung als Wissen bleibt.</p>
+    </div>
+  </section>
+
+  <!-- DATEN, DIE HANDELN: FALL SPERRGUT -->
+  <section class="slide slide--surface" data-title="Daten" id="s-data">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="slide__inner">
+      <div class="eyebrow reveal">Lagerdaten · Kennzahlen &amp; Entscheidungen · Beispiel Sperrgut</div>
+      <h2 class="h2 reveal d1" style="max-width:30ch">Lagerdaten machen aus Zahlen <span class="grad-text">Entscheidungen.</span></h2>
+      <p class="lead reveal d2" style="margin-top:12px;max-width:96ch">Wir machen aus Ihren Lagerdaten verlässliche Kennzahlen. Sie machen schnelle Entscheidungen möglich: Ihr Lager erkennt, was passiert — und Agenten entscheiden und handeln darauf, bis hinein in Ihren Shop.</p>
+      <div class="dcase">
+        <div class="dchart reveal d2">
+          <div class="dchart__top"><b>Lieferkostenquote Sperrgut · Aufträge ab 3.000 €</b><span>wöchentlich</span></div>
+          <svg id="dchart" viewBox="0 0 560 196" role="img" aria-label="Die Lieferkostenquote steigt über die Rentabilitätsgrenze. Ohne Anpassung steigt sie weiter, mit der Anpassung sinkt sie wieder darunter."></svg>
+          <div class="vs2"><div class="a"><b>Monate</b>Heute: Quartalsbericht, Preisrunde, IT-Projekt</div><div class="b"><b>Unter 3 Stunden</b>Mit Autopilot: vom Signal bis zum angepassten Preis in allen Kanälen</div></div>
+        </div>
+        <div class="casep reveal d3">
+          <div class="casep__head"><span class="c-lbl">Montag, ein ganz normaler Fall</span><button class="replay" type="button" id="replay">↻ Fall abspielen</button></div>
+          <div id="cs">
+          <div class="cs-g">Analytics · erkennen und bewerten</div>
+          <ol class="cs">
+            <li class="done"><time>06:12</time><div><b>Erkennen</b><span>Die Lagerdaten melden: Sperrgut ab 3.000 € wird zu teuer.</span></div></li>
+            <li class="done"><time>06:15</time><div><b>Bewerten</b><span>Ein Agent rechnet: In sechs Wochen ist die Strecke unrentabel.</span></div></li>
+          </ol>
+          <div class="cs-g">Decisioning · entscheiden und umsetzen</div>
+          <ol class="cs">
+            <li class="done"><time>06:21</time><div><b>Vorschlagen</b><span>+4 % Versandpauschale, zwei Touren — begründet, in Ihren Leitplanken.</span></div></li>
+            <li class="done hu"><time>09:04</time><div><b>Freigeben</b><span>Die Logistikleiterin prüft die Begründung. Ein Klick.</span></div></li>
+            <li class="done"><time>09:06</time><div><b>Anpassen</b><span>Das Preissystem aktualisiert Pauschalen, Touren und Lieferzusagen.</span></div></li>
+            <li class="done"><time>09:09</time><div><b>Ausrollen</b><span>Live in allen Kanälen: Shop, App, Marktplätze, Filialen.</span></div></li>
+          </ol>
+          </div>
+          <div class="casep__foot">↻ Die Lagerdaten messen die Wirkung — und die Schleife beginnt von vorn.</div>
+        </div>
+      </div>
+      <div class="dstrip reveal d3"><span class="lbl">Aus einer Hand</span><span class="chipx">Lagerdaten <em>· Kennzahlen</em></span><span class="plus">+</span><span class="chipx">Agenten</span><span class="plus">+</span><span class="chipx">Preissystem <em>· Versandregeln</em></span><span class="plus">+</span><span class="chipx">alle Verkaufskanäle</span></div>
+      <p class="foot-note reveal">Illustrativ · Sortimente mit hoher Kostendynamik wie Sperrgut oder Frischware · Illustrative Zahlen · Anpassungen nur in freigegebenen Leitplanken.</p>
+    </div>
+  </section>
+
+  <!-- 07 BLAUPAUSE: EIGENES BACKOFFICE -->
+  <section class="slide slide--dark" data-title="Blaupause">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="mesh mesh--soft"></div>
+    <div class="slide__inner">
+      <div class="eyebrow reveal">Die Blaupause · unser eigenes Backoffice im Regelbetrieb</div>
+      <h2 class="h2-xl bp-title reveal d1">Unser Backoffice läuft schon so.<br><span class="grad-text">Ihr Lager ist das nächste.</span></h2>
+      <div class="bp-head">
+        <p class="lead reveal d2">Software macht schneller. Das reicht nicht. Wir haben unser eigenes Backoffice auf maximale Wirtschaftlichkeit ausgelegt — mit einem Ablauf, der jede Entscheidung als Wissen festhält. Genau diese Prinzipien tragen wir in Ihr Lager.</p>
+        <div class="proof reveal d2">
+          <div class="c-lbl">Aus Tagen werden Minuten · Illustrative Zahlen</div>
+          <div class="row"><span class="old">3–4 Tage</span><span class="arr">→</span><span class="new">20–30 Min.</span></div>
+          <small>je Angebot, mehrfach gemessen an einfacheren Aufträgen — und in jeder Phase entscheidet ein Mensch</small>
+        </div>
+      </div>
+      <div class="xfer reveal d3" role="table" aria-label="Sechs Prinzipien, von unserem Backoffice auf Ihr Lager übertragen">
+        <div class="xh" role="columnheader">Prinzip</div>
+        <div class="xh" role="columnheader">So arbeitet unser Backoffice heute</div>
+        <div class="xh xh--us" role="columnheader">So läuft Ihr Lager morgen</div>
+        <div class="xp" role="cell"><i>01</i>Kontext ist Macht.</div>
+        <div class="xd" role="cell" data-l="Backoffice heute">Jedes Angebot mit Anfrage, Kalkulation und Freigabe im gemeinsamen Kontext.</div>
+        <div class="xu" role="cell" data-l="Ihr Lager morgen">Jeder Auftrag mit Daten, Entscheidung und Begründung im Gedächtnis Ihres Lagers.</div>
+        <div class="xp" role="cell"><i>02</i>Jede Entscheidung nur einmal.</div>
+        <div class="xd" role="cell" data-l="Backoffice heute">Die Begründung hinter jeder Kalkulation bleibt — auch wenn die Beraterin geht.</div>
+        <div class="xu" role="cell" data-l="Ihr Lager morgen">Die Erfahrung Ihrer Disposition bleibt — auch wenn sie in Rente geht.</div>
+        <div class="xp" role="cell"><i>03</i>Die Maschine arbeitet vor. Der Mensch gibt frei.</div>
+        <div class="xd" role="cell" data-l="Backoffice heute">Die Maschine arbeitet vor, Projektleitung und Team geben frei.</div>
+        <div class="xu" role="cell" data-l="Ihr Lager morgen">Standardfälle laufen dunkel. Menschen entscheiden nur die Ausnahmen.</div>
+        <div class="xp" role="cell"><i>04</i>Jeder Fall macht den nächsten einfacher.</div>
+        <div class="xd" role="cell" data-l="Backoffice heute">Der Kontext wächst — das nächste Angebot beginnt nicht bei null.</div>
+        <div class="xu" role="cell" data-l="Ihr Lager morgen">Ihre Dunkelquote steigt Monat für Monat — ohne neues Projekt.</div>
+        <div class="xp" role="cell"><i>05</i>Nachvollziehbar ab der ersten Zeile.</div>
+        <div class="xd" role="cell" data-l="Backoffice heute">Jede Zahl im Angebot führt auf eine Anfrage und einen Entscheidungsweg zurück.</div>
+        <div class="xu" role="cell" data-l="Ihr Lager morgen">Jede Entscheidung ist begründet und prüffest. Die Prüfung wird zum Argument.</div>
+        <div class="xp" role="cell"><i>06</i>Leistung entkoppelt vom Headcount.</div>
+        <div class="xd" role="cell" data-l="Backoffice heute">Wir skalieren hoch und runter — ohne Leistungsverlust.</div>
+        <div class="xu" role="cell" data-l="Ihr Lager morgen">Sie wachsen, ohne im gleichen Maß Personal aufzubauen.</div>
+      </div>
+      <p class="foot-note reveal">Fiktives Beispiel · Muster Consulting und alle Zahlen sind frei erfunden, illustrative Zahlen. Komplexe Vorhaben skalieren anders als einfache Aufträge.</p>
+    </div>
+  </section>
+
+  <!-- 08 DER WEG -->
+  <section class="slide slide--surface" data-title="Der Weg">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="slide__inner">
+      <div class="eyebrow reveal">So gehen wir vor</div>
+      <h2 class="h2 reveal d1">Vier Schritte. Ein Partner. <span class="grad-text">Ein neuer Betrieb.</span></h2>
+      <p class="lead reveal d2" style="margin:14px 0 26px">Wir fangen mit einem Ablauf an — und hören nicht auf, bis Ihr Lager von selbst läuft.</p>
+      <div class="stepper">
+        <div class="step reveal d1"><div class="n">1</div><b>Durchleuchten</b><p>Wir nehmen Ihre Abläufe auseinander: Wo entsteht Handarbeit, wo Wartezeit, wo steckt Wissen nur in Köpfen?</p><div class="out">→ Ihre Automatisierungs-Landkarte</div></div>
+        <div class="step reveal d2"><div class="n">2</div><b>Neu entwerfen</b><p>Jeder Ablauf wird so geschnitten, dass Maschinen arbeiten und Menschen nur an echten Entscheidungspunkten stehen. Wo unser Standard trägt, nutzen wir ihn.</p><div class="out">→ Ihr Zielbetrieb</div></div>
+        <div class="step reveal d3"><div class="n">3</div><b>Bauen</b><p>Mit unserer automatisierten Umsetzung: Anforderungen entstehen direkt im gemeinsamen Kontext — kein Ping-Pong mehr zwischen Fachbereich und IT.</p><div class="out">→ Prozesse im Regelbetrieb</div></div>
+        <div class="step reveal d4"><div class="n">4</div><b>Betreiben &amp; verzinsen</b><p>Wir betreiben mit Ihnen, bis <span data-p="pct">92,4</span> % Ihrer heute manuellen Abläufe automatisch laufen. Jeder Fall füttert den Wissenskontext.</p><div class="out">→ <span data-p="pct">92,4</span> %: Ihr Lager läuft von selbst</div></div>
+      </div>
+      <div class="mtl reveal d3">
+        <div class="mphase"><span class="dot"></span><b>Woche 1</b><span>Durchleuchtung startet</span></div>
+        <div class="mphase"><span class="dot"></span><b>Woche 6</b><span>Erster Zielprozess steht</span></div>
+        <div class="mphase hot"><span class="dot"></span><b>Monat 3</b><span>Erster Prozess läuft dunkel</span></div>
+        <div class="mphase"><span class="dot"></span><b>Monat 12</b><span>Kernprozesse auf Autopilot</span></div>
+        <div class="mphase hot"><span class="dot"></span><b>Danach</b><span>Zinseszins: jeden Monat besser</span></div>
+      </div>
+      <p class="foot-note reveal">Beispielhafter Fahrplan — Tempo und Reihenfolge richten sich nach Ihrem Lager.</p>
+    </div>
+  </section>
+
+  <!-- 09 LANDKARTE -->
+  <section class="slide slide--dark" data-title="Landkarte" id="s-map">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="slide__inner">
+      <div class="eyebrow reveal">Alles aus einer Hand</div>
+      <h2 class="h2 reveal d1">Von der ersten Analyse bis zum <span class="grad-text">laufenden Betrieb.</span></h2>
+      <div class="caphead">
+        <p class="lead reveal d2">Sechs Ebenen, ein Partner. Jede greift in die nächste — deshalb lässt sich ein Lager nicht in Einzelteilen revolutionieren.</p>
+        <button class="ptoggle reveal d2" id="ptoggle" type="button" aria-pressed="false"><i></i><span>Fertige Bausteine einblenden</span></button>
+      </div>
+      <p class="capsum" id="capsum"></p>
+      <div class="cap reveal d2">
+        <div class="cap__row">
+          <div class="cap__band"><span class="n">01</span><b>Verstehen &amp; entwerfen</b><span>Beratung</span></div>
+          <div class="mod"><b>Prozess-Durchleuchtung</b><span>Wo Handarbeit, Wartezeit und Kopfwissen stecken</span><div class="prod"></div></div>
+          <div class="mod"><b>Zielbetrieb-Design</b><span>Maschine arbeitet, Mensch entscheidet</span><div class="prod"></div></div>
+          <div class="mod"><b>Business Case &amp; Steuerung</b><span>Wirtschaftlichkeit je Prozess, messbar gemacht</span><div class="prod"></div></div>
+          <div class="mod"><b>Menschen &amp; Wandel</b><span>Wissen sichern, Rollen neu schneiden</span><div class="prod"></div></div>
+        </div>
+        <div class="cap__row">
+          <div class="cap__band"><span class="n">02</span><b>Steuern &amp; erleben</b><span>Oberflächen</span></div>
+          <div class="mod"><b>Leitstand</b><span>Wenige Schalter für Management und Betrieb</span><div class="prod"></div></div>
+          <div class="mod"><b>Ausnahme-Arbeitsplatz</b><span>Nur die Fälle, die einen Menschen brauchen</span><div class="prod"></div></div>
+          <div class="mod has"><b>Shop- &amp; Händlerkanäle</b><span>Rund um die Uhr, jeder Preis sofort aktuell</span><div class="prod"><em>Shop-Modul</em></div></div>
+          <div class="mod has"><b>Assistenz für Mitarbeitende</b><span>Antworten aus dem Wissen Ihres Lagers</span><div class="prod"><em>Assistenz-Modul</em></div></div>
+        </div>
+        <div class="cap__row">
+          <div class="cap__band"><span class="n">03</span><b>Entscheiden &amp; erledigen</b><span>Automatisierung</span></div>
+          <div class="mod"><b>Eingang verstehen</b><span>Lieferscheine, Mails, Fotos — gelesen und zugeordnet</span><div class="prod"></div></div>
+          <div class="mod"><b>Entscheidungsautomatik</b><span>Regeln und Modelle entscheiden — begründet</span><div class="prod"></div></div>
+          <div class="mod has"><b>Vorgänge Ende zu Ende</b><span>Bestellung, Retoure, Reklamation: komplett bearbeitet</span><div class="prod"><em>Retouren-Modul</em><em>Ablauf-Modul</em></div></div>
+          <div class="mod"><b>Schwund- &amp; Risikoerkennung</b><span>Auffälligkeiten erkennen, bevor erstattet wird</span><div class="prod"></div></div>
+        </div>
+        <div class="cap__row is-core">
+          <div class="cap__band"><span class="n">04</span><b>Wissen &amp; Daten</b><span>Das Gedächtnis</span></div>
+          <div class="mod"><b>Gedächtnis des Lagers</b><span>Jede Entscheidung mit Begründung — wiederverwendbar</span><div class="prod"></div></div>
+          <div class="mod"><b>Wissensübernahme</b><span>Erfahrung sichern, bevor sie in Rente geht</span><div class="prod"></div></div>
+          <div class="mod has"><b>Angebotskontext</b><span>Jedes Angebot mit Anfrage, Kalkulation und Freigabe</span><div class="prod"><em>Angebots-Workbench</em></div></div>
+          <div class="mod has"><b>Lagerdaten</b><span>Machen Kennzahlen und Entscheidungen möglich</span><div class="prod"><em>Kennzahlen-Modul</em></div></div>
+        </div>
+        <div class="cap__row">
+          <div class="cap__band"><span class="n">05</span><b>Kern &amp; Fertigung</b><span>Systeme</span></div>
+          <div class="mod has"><b>Lagerverwaltung</b><span>Bestand, Plätze, Touren auf einem Datenmodell</span><div class="prod"><em>Lager-Modul</em></div></div>
+          <div class="mod"><b>Warenwirtschaft &amp; Einkauf</b><span>Lieferanten, Konditionen, Bestellungen</span><div class="prod"></div></div>
+          <div class="mod has"><b>Preis- &amp; Versandregeln</b><span>Preise anpassen in Stunden, ohne Programmierung</span><div class="prod"><em>Preis-Modul</em></div></div>
+          <div class="mod has"><b>Automatisierte Umsetzung</b><span>Neue Abläufe: Änderungen schnell und nachvollziehbar umgesetzt</span><div class="prod"><em>Ablauf-Workbench</em></div></div>
+        </div>
+        <div class="cap__row">
+          <div class="cap__band"><span class="n">06</span><b>Betreiben &amp; absichern</b><span>Betrieb</span></div>
+          <div class="mod has"><b>Betrieb &amp; Cloud</b><span>Rund um die Uhr, sicher, skalierbar</span><div class="prod"><em>Betrieb als Service</em></div></div>
+          <div class="mod"><b>Prüfbarkeit &amp; Nachweise</b><span>Begründungsprotokoll für Revision und Wirtschaftsprüfung</span><div class="prod"></div></div>
+          <div class="mod has"><b>Lernschleife &amp; Kennzahlen</b><span>Dunkelquote, Retourenquote, Stückkosten — laufend gemessen</span><div class="prod"><em>Kennzahlen-Modul</em></div></div>
+          <div class="mod"><b>Übergang &amp; Modernisierung</b><span>Altsysteme modernisieren oder neu aufbauen</span><div class="prod"></div></div>
+        </div>
+      </div>
+      <p class="foot-note reveal">Jeder Baustein ist einzeln möglich — seine volle Wirkung entfaltet er im Ganzen.</p>
+    </div>
+  </section>
+
+  <!-- 10 WARUM WIR -->
+  <section class="slide" data-title="Warum wir">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="slide__inner">
+      <div class="eyebrow reveal">Warum Muster Consulting</div>
+      <h2 class="h2-xl reveal d1">Ein Lager revolutioniert man nicht <span class="grad-text">in Einzelteilen.</span></h2>
+      <p class="lead reveal d2" style="margin:16px 0 22px;max-width:78ch">Dafür braucht es Beratung, die Abläufe versteht, Daten, auf denen Agenten handeln, Software für den Kern, eine Umsetzung, die in Minuten liefert, und einen Betrieb, der nie schläft. Wir vereinen das unter einem Dach.</p>
+      <div class="grid cols-5">
+        <div class="card reveal d1"><div class="ic"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div><h3 class="h3">Beratung</h3><p>Wir kennen Handel und Logistik von innen und schneiden Ihr Lager neu.</p></div>
+        <div class="card reveal d1"><div class="ic"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></div><h3 class="h3">Lagerdaten</h3><p>Machen Kennzahlen und Entscheidungen möglich — die Basis, auf der Agenten handeln.</p></div>
+        <div class="card reveal d2"><div class="ic"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><rect x="3" y="3" width="18" height="6" rx="2"/><rect x="3" y="15" width="18" height="6" rx="2"/><path d="M7 6h.01M7 18h.01"/></svg></div><h3 class="h3">Eigene Bausteine</h3><p>Wir verändern den Kern, nicht nur die Oberfläche.</p></div>
+        <div class="card reveal d3"><div class="ic"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><h3 class="h3">Schnelle Umsetzung</h3><p>Änderungen deutlich schneller umgesetzt — jede nachvollziehbar.</p></div>
+        <div class="card reveal d4"><div class="ic"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div><h3 class="h3">Betrieb</h3><p>Wir betreiben, was wir bauen — rund um die Uhr, prüffest.</p></div>
+      </div>
+      <div class="kpis kpis--4 reveal d3" style="margin-top:14px">
+        <div class="kpi kpi--s"><div class="v">25+ Jahre</div><div class="l">Erfahrung in Handel &amp; Logistik</div></div>
+        <div class="kpi kpi--s"><div class="v">120+</div><div class="l">Lagerprojekte im Handel</div></div>
+        <div class="kpi kpi--s"><div class="v">800+</div><div class="l">Menschen bei Muster Consulting</div></div>
+        <div class="kpi kpi--s"><div class="v">3 Länder</div><div class="l">Teams in Deutschland, Österreich und der Schweiz</div></div>
+      </div>
+      <p class="banner reveal d4">Andere liefern Teile. Wir liefern das Ganze.</p>
+      <p class="foot-note reveal">Quellen: Illustrative Zahlen · fiktives Unternehmen.</p>
+    </div>
+  </section>
+
+  <!-- 11 NÄCHSTER SCHRITT -->
+  <section class="slide slide--dark" data-title="Nächster Schritt">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="mesh"></div>
+    <div class="slide__inner">
+      <div class="cta-box reveal">
+        <div class="eyebrow">Ihr nächster Schritt</div>
+        <h2 class="h2-xl">Fangen wir mit einem Prozess an.</h2>
+        <p>In 30 Tagen zeigen wir Ihnen an Ihren eigenen Daten, welcher Teil Ihres Lagers morgen von selbst laufen kann. Am Ende unserer Zusammenarbeit laufen <span data-p="pct">92,4</span> % Ihrer heutigen Handarbeit automatisch.</p>
+        <div class="cta-actions"><a class="btn" href="#" id="ctaBtn">Lager-Check vereinbaren <span aria-hidden="true">→</span></a><span class="cta-contact">Ihr Ansprechpartner: [Name] · Muster Consulting</span></div>
+      </div>
+      <p class="outro reveal d2" id="outroTitle">Wir revolutionieren <span>Ihr Lager.</span></p>
+    </div>
+  </section>
+
+  <!-- KONFIGURATION (nicht im PDF) -->
+  <section class="slide slide--surface cfg-slide" data-title="Konfiguration" id="s-cfg">
+    <span class="slogo" role="img" aria-label="Logo"></span>
+    <div class="slide__inner">
+      <div class="eyebrow">Konfiguration · nicht im PDF</div>
+      <h2 class="h2">Titel und Versprechen <span class="grad-text">ausprobieren.</span></h2>
+      <p class="lead" style="margin:12px 0 20px;max-width:82ch">Änderungen wirken sofort auf allen Folien und bleiben in diesem Browser gespeichert. Zum Weitergeben die Seite als HTML mit genau diesen Einstellungen speichern.</p>
+      <div class="cfg">
+        <div class="cfg-card">
+          <div class="cfg-h"><b>Titel-Varianten</b><span>Punkt = aktiver Titel · Klick auf den Titel im Cover oder Taste T schaltet weiter</span></div>
+          <div class="tlist" id="tlist"></div>
+          <div><button class="cbtn" id="tAdd" type="button">+ Titel hinzufügen</button></div>
+          <p class="cfg-hint"><code>*Sternchen*</code> = farbig hervorgehoben · <code>|</code> = Zeilenumbruch · <code>{pct}</code> = Prozentwert von rechts · ohne Sternchen wird das letzte Wort hervorgehoben</p>
+          <div class="tprev" id="tprev" aria-label="Vorschau des aktiven Titels"></div>
+        </div>
+        <div class="cfg-card">
+          <div class="cfg-h"><b>Versprechen</b><span>Anteil der heute manuellen Abläufe, die automatisch laufen</span></div>
+          <div class="pctin"><button class="cbtn sq" id="pMinus" type="button" aria-label="Um 0,1 verringern">−</button><input id="pInput" type="text" inputmode="decimal" aria-label="Versprechen in Prozent"><span class="pu">%</span><button class="cbtn sq" id="pPlus" type="button" aria-label="Um 0,1 erhöhen">+</button></div>
+          <p class="cfg-hint" id="pInfo"></p>
+          <p class="cfg-hint">Wirkt auf Versprechen-Folie und Raster, Haltung, Der Weg, Abschluss, den Leitstand („Alles auf Autopilot“) und den Regler „Was bleibt“.</p>
+        </div>
+      </div>
+      <div class="cfg-actions"><button class="cbtn" id="cfgReset" type="button">Auf Standard zurücksetzen</button><button class="cbtn primary" id="cfgSave" type="button">Als HTML mit diesen Einstellungen speichern</button></div>
+    </div>
+  </section>
+
+</main>
+
+<script type="application/json" id="cfgDefaults">{"titles":["{pct} automatisiert. 100 % im Griff. | *Das Lager im Autopilot*","{pct} automatisiert. | *Das Lager im Autopilot*","Wir revolutionieren | Ihr *Lager.*","Your future warehouse | *runs itself.*","Ihr Lager läuft. | *Von selbst.*","Ihr Lagerbetrieb. | *Auf Autopilot.*"],"active":0,"pct":92.4}</script>
+
+<script>
+(function(){
+  'use strict';
+  const PRISTINE='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+  const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+  const deck=$('#deck'),nav=$('#nav'),counter=$('#counter'),progress=$('#progress'),dotsWrap=$('#dots');
+  const prevBtn=$('#prevBtn'),nextBtn=$('#nextBtn');
+  const slides=$$('.slide',deck), chips=$$('.chip');
+  const REDUCED=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt=(n,d=0)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const bySlide=t=>slides.find(s=>s.dataset.title===t);
+
+  /* ---------- Konfiguration: Titel-Varianten & Versprechen (lokal gespeichert) ---------- */
+  const DEFAULTS=JSON.parse($('#cfgDefaults').textContent);
+  const CFG_KEY='slide-studio-beispiel-deck-config:'+String(location.pathname||'').slice(-180);
+  let cfg=(()=>{try{const s=JSON.parse(localStorage.getItem(CFG_KEY)||'null');if(s&&Array.isArray(s.titles)&&s.titles.length&&typeof s.pct==='number')return s;}catch(e){}return JSON.parse(JSON.stringify(DEFAULTS));})();
+  if(!(cfg.active>=0&&cfg.active<cfg.titles.length))cfg.active=0;
+  function save(){try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg));}catch(e){}}
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const tok=t=>String(t).replace(/\{pct\}/g,()=>pctText(cfg.pct)+' %');
+  const plain=t=>tok(t).replace(/[*|]/g,' ').replace(/\s+/g,' ').trim();
+  function titleHTML(t,br){
+    let s=esc(tok(t).trim());
+    if(!/\*[^*]+\*/.test(s))s=s.replace(/(\S+)\s*$/,'*$1*');
+    const lines=s.split(/\s*\|\s*/).map(l=>l.replace(/\*([^*]+)\*/g,'<span class="grad-text">$1</span>'));
+    if(!br)return lines.join(' ');
+    // mit | gesetzte Zeilen brechen nicht weiter um, fitText verkleinert stattdessen die Schrift
+    return lines.length>1?lines.map(l=>'<span class="tl">'+l+'</span>').join('<br>'):lines[0];
+  }
+  const pctText=v=>{const r=Math.round(v*10)/10;return Number.isInteger(r)?fmt(r,0):fmt(r,1);};
+  const heroEl=$('#heroTitle'),visionEl=$('#visionTitle'),outroEl=$('#outroTitle'),tsw=$('#tsw');
+  function fitText(el){el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize),n=0;while(el.scrollWidth>el.clientWidth+1&&fs>20&&n++<40){fs*=.94;el.style.fontSize=fs+'px';}}
+  function applyTitle(flash){
+    const t=cfg.titles[cfg.active]||cfg.titles[0]||'';
+    heroEl.innerHTML=titleHTML(t,true);heroEl.classList.toggle('long',plain(t).length>38);fitText(heroEl);
+    visionEl.innerHTML=titleHTML(t,true);visionEl.classList.toggle('long',plain(t).length>38);fitText(visionEl);
+    outroEl.innerHTML=titleHTML(t,false);fitText(outroEl);
+    document.title=plain(t)+' — Beispiel · Slide Studio';
+    tsw.textContent=`Titel ${cfg.active+1}/${cfg.titles.length} · Klick oder T = nächster · K = Konfiguration`;
+    const prev=$('#tprev');if(prev)prev.innerHTML=titleHTML(t,true);
+    $$('#tlist input[type=radio]').forEach((r,i)=>{r.checked=i===cfg.active;});
+    if(flash){tsw.classList.add('flash');clearTimeout(tsw._t);tsw._t=setTimeout(()=>tsw.classList.remove('flash'),1600);}
+  }
+  function cycleTitle(){if(cfg.titles.length<2)return;cfg.active=(cfg.active+1)%cfg.titles.length;save();applyTitle(true);}
+  heroEl.addEventListener('click',cycleTitle);visionEl.addEventListener('click',cycleTitle);
+  window.addEventListener('resize',()=>{fitText(heroEl);fitText(visionEl);fitText(outroEl);});
+
+  /* ---------- Deck-Navigation ---------- */
+  slides.forEach(s=>{const b=document.createElement('button');b.type='button';b.title=s.dataset.title||'';b.setAttribute('aria-label','Zu: '+b.title);b.addEventListener('click',()=>s.scrollIntoView({behavior:'smooth'}));dotsWrap.appendChild(b);});
+  const chipIdx=chips.map(c=>slides.indexOf(bySlide(c.dataset.goto)));
+  function currentIdx(){const mid=deck.scrollTop+deck.clientHeight/2;let idx=0;slides.forEach((s,i)=>{if(s.offsetTop<=mid)idx=i;});return idx;}
+  function update(){
+    const idx=currentIdx();
+    counter.textContent=String(idx+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
+    const max=deck.scrollHeight-deck.clientHeight;progress.style.width=(max>0?deck.scrollTop/max*100:0)+'%';
+    [...dotsWrap.children].forEach((d,i)=>d.classList.toggle('active',i===idx));
+    nav.classList.toggle('on-dark',slides[idx].classList.contains('slide--dark'));
+    let ac=-1;chipIdx.forEach((ci,k)=>{if(ci<=idx)ac=k;});
+    chips.forEach((c,k)=>c.classList.toggle('active',k===ac));
+    prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=slides.length-1;
+  }
+  deck.addEventListener('scroll',()=>requestAnimationFrame(update),{passive:true});
+  function go(dir){const t=slides[clamp(currentIdx()+dir,0,slides.length-1)];t.scrollIntoView({behavior:'smooth'});}
+  document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(!g)return;e.preventDefault();const s=bySlide(g.dataset.goto);if(s)s.scrollIntoView({behavior:'smooth'});});
+  $('#brand').addEventListener('click',()=>slides[0].scrollIntoView({behavior:'smooth'}));
+  prevBtn.addEventListener('click',()=>go(-1));nextBtn.addEventListener('click',()=>go(1));
+  $('#ctaBtn').addEventListener('click',e=>e.preventDefault());
+
+  const presentBtn=$('#present');
+  function togglePresent(){
+    const on=document.body.classList.toggle('present');presentBtn.classList.toggle('on',on);
+    if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+    else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  }
+  presentBtn.addEventListener('click',togglePresent);
+  $('#pdf').addEventListener('click',()=>window.print());
+  window.addEventListener('keydown',e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey)return;
+    if(e.target.closest('[role="slider"],input,textarea,select'))return;
+    if((e.key===' '||e.key==='Enter')&&e.target.closest('button,a'))return;
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();go(1);}
+    else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(-1);}
+    else if(e.key==='Home'){e.preventDefault();slides[0].scrollIntoView({behavior:'smooth'});}
+    else if(e.key==='End'){e.preventDefault();bySlide('Nächster Schritt').scrollIntoView({behavior:'smooth'});}
+    else if(e.key.toLowerCase()==='f'){e.preventDefault();togglePresent();}
+    else if(e.key.toLowerCase()==='p'){e.preventDefault();window.print();}
+    else if(e.key.toLowerCase()==='t'){e.preventDefault();cycleTitle();}
+    else if(e.key.toLowerCase()==='k'){e.preventDefault();bySlide('Konfiguration').scrollIntoView({behavior:'smooth'});}
+  });
+
+  /* ---------- Reveal + Sichtbarkeit je Folie ---------- */
+  const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}}),{root:deck,threshold:.12});
+  $$('.reveal').forEach(el=>io.observe(el));
+  const vio=new IntersectionObserver(es=>es.forEach(en=>{en.target._vis=en.isIntersecting;if(en.isIntersecting&&en.target._onShow)en.target._onShow();}),{root:deck,threshold:.3});
+  slides.forEach(s=>vio.observe(s));
+
+  /* ---------- Zahl weich animieren ---------- */
+  function tween(el,to,f,dur){
+    const from=(el._v===undefined)?to:el._v;el._v=to;cancelAnimationFrame(el._raf);
+    if(REDUCED||from===to){el.textContent=f(to);return;}
+    const t0=performance.now(),D=dur||650;
+    const step=now=>{const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3);el.textContent=f(from+(to-from)*e);if(k<1)el._raf=requestAnimationFrame(step);};
+    el._raf=requestAnimationFrame(step);
+  }
+
+  /* ---------- Stufenloser Regler (Pointer auf Track + Handle, Tastatur) ---------- */
+  function makeSlider(el,{value=0,onInput,text}){
+    const track=$('.rg__track',el),fill=$('.rg__fill',el),handle=$('.rg__handle',el);let v=value;
+    el.setAttribute('role','slider');el.tabIndex=0;el.setAttribute('aria-valuemin','0');el.setAttribute('aria-valuemax','100');
+    function set(nv,fire){v=clamp(nv,0,1);fill.style.width=(v*100)+'%';handle.style.left=(v*100)+'%';el.setAttribute('aria-valuenow',String(Math.round(v*100)));if(text)el.setAttribute('aria-valuetext',text(v));if(fire!==false&&onInput)onInput(v);}
+    const pos=e=>{const r=track.getBoundingClientRect();return (e.clientX-r.left)/r.width;};
+    el.addEventListener('pointerdown',e=>{
+      e.preventDefault();el.focus({preventScroll:true});el.classList.remove('hint');el.setPointerCapture(e.pointerId);set(pos(e));
+      const mv=ev=>set(pos(ev));const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);};
+      el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    });
+    el.addEventListener('keydown',e=>{
+      const k=e.key;let nv=null;
+      if(k==='ArrowRight'||k==='ArrowUp')nv=v+.05;else if(k==='ArrowLeft'||k==='ArrowDown')nv=v-.05;
+      else if(k==='PageUp')nv=v+.2;else if(k==='PageDown')nv=v-.2;else if(k==='Home')nv=0;else if(k==='End')nv=1;
+      if(nv!==null){e.preventDefault();e.stopPropagation();el.classList.remove('hint');set(nv);}
+    });
+    set(v,false);
+    return {set,get:()=>v};
+  }
+
+  /* ---------- 00 Cover: Live-Band ---------- */
+  const MQ=[['','Retoure · Gartenstuhl · beschädigt','erstattet in 3 Min.'],['','Wareneingang · 12 Paletten','gebucht in 41 Sek.'],['','Lagerplatz · Umlagerung · 3 Artikel','umgesetzt'],['','Sperrgut · Sofa','Spedition beauftragt'],['','Anfrage · Lieferstatus','beantwortet in 12 Sek.'],['hu','Reklamation · Grenzfall','an Fachexpertin übergeben'],['','Lieferant · Rechnung','geprüft &amp; bezahlt'],['','Stornierung · Bestellung','Alternative angeboten'],['','Lieferschein · Foto','gelesen &amp; zugeordnet'],['','Rücksendung · Kleidung','erstattet in 2 Min.'],['','Versandpauschale · Sperrgut','nachjustiert, live in allen Kanälen'],['hu','Großkunde · Sonderfall','persönliches Gespräch terminiert'],['','Lieferadresse · Änderung','umgesetzt in 9 Sek.']];
+  const mqHtml=MQ.map(([c,a,b])=>`<span class="${c}"><b>${a}</b> ${b}</span>`).join('');
+  $('#marquee').innerHTML=mqHtml+mqHtml;
+
+  /* ---------- 01 Nacht: Live-Zähler ---------- */
+  const night=$('#s-night');
+  const N={schaden:1284,reg:1197,antrag:862,vertrag:2416,anfragen:3951,zahlung:1032,human:23};
+  const R={schaden:1.2,reg:1.15,antrag:.8,vertrag:2.2,anfragen:3.4,zahlung:.95,human:.04};
+  const nEls={};$$('[data-n]',night).forEach(el=>{nEls[el.dataset.n]=el;});
+  let nightSec=0;
+  function renderNight(){
+    Object.keys(nEls).forEach(k=>{nEls[k].textContent=fmt(Math.floor(N[k]));});
+    const t=3*3600+14*60+Math.floor(nightSec);
+    const p=n=>String(n).padStart(2,'0');
+    $('#nightClock').textContent='So · '+p(Math.floor(t/3600)%24)+':'+p(Math.floor(t/60)%60)+':'+p(t%60);
+  }
+  setInterval(()=>{if(!night._vis)return;nightSec+=.5;Object.keys(R).forEach(k=>{N[k]+=R[k]*.5*(.3+Math.random()*1.4);});N.reg=Math.min(N.reg,N.schaden-60);renderNight();},500);
+  renderNight();
+
+  /* ---------- 02 Versprechen: 100 Felder, das angebrochene Prozent als Füllstand ---------- */
+  const pgrid=$('#pgrid');
+  for(let i=0;i<100;i++)pgrid.appendChild(document.createElement('i'));
+  const cells=[...pgrid.children];
+  // feste, gestreute Reihenfolge: zuerst Menschen-Felder, danach das anteilige Feld
+  const PERM=(()=>{const head=[17,43,58,76,92,64],rest=[];for(let i=0;i<100;i++)if(!head.includes(i))rest.push(i);let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=rest.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]];}return head.concat(rest);})();
+  function gridPlan(p){
+    const full=Math.floor(p+1e-9),frac=Math.round((p-full)*10)/10,part=frac>0?1:0,human=100-full-part;
+    const kind=new Array(100).fill('a');PERM.slice(0,human).forEach(i=>{kind[i]='h';});if(part)kind[PERM[human]]='p';
+    return {kind,frac,full,part,human};
+  }
+  function paintCells(cs,p){
+    const g=gridPlan(p);
+    cs.forEach((c,i)=>{c.classList.remove('a','h','p');c.classList.add(g.kind[i]);c.style.setProperty('--fill',g.kind[i]==='p'?(g.frac*100)+'%':'0%');});
+    return g;
+  }
+  function playCells(cs,p,step){
+    const g=gridPlan(p);
+    cs.forEach(c=>{c.classList.remove('a','h','p');c.style.setProperty('--fill','0%');});
+    const order=cs.map((c,i)=>i).filter(i=>g.kind[i]==='a').sort(()=>Math.random()-.5);
+    order.forEach((i,k)=>setTimeout(()=>cs[i].classList.add('a'),350+k*step));
+    setTimeout(()=>{cs.forEach((c,i)=>{if(g.kind[i]==='h')c.classList.add('h');if(g.kind[i]==='p'){c.classList.add('p');void c.offsetWidth;c.style.setProperty('--fill',(g.frac*100)+'%');}});},350+order.length*step+300);
+  }
+  const paintGrid=p=>paintCells(cells,p);
+  const promise=$('#s-promise');let promisePlayed=false;
+  promise._onShow=()=>{if(promisePlayed||REDUCED)return;promisePlayed=true;playCells(cells,cfg.pct,15);};
+  // Emblem auf der Vision-Folie: dasselbe Raster in klein
+  const pgridMini=$('#pgridMini');
+  for(let i=0;i<100;i++)pgridMini.appendChild(document.createElement('i'));
+  const miniCells=[...pgridMini.children];
+  const vision=$('#s-vision');let visionPlayed=false;
+  vision._onShow=()=>{if(visionPlayed||REDUCED)return;visionPlayed=true;playCells(miniCells,cfg.pct,8);};
+
+  /* ---------- 04 Was bleibt: Regler ---------- */
+  const tiles=$$('#steps12 .st');
+  const STAGES=[[0,'Heute','Menschen tragen den Prozess. Systeme speichern, was Menschen eingeben.'],[.25,'Assistiert','Maschinen lesen, prüfen und schlagen vor — Menschen bestätigen fast jeden Schritt.'],[.5,'Automatisiert','Der Standardfall läuft dunkel. Menschen sehen nur noch Auffälligkeiten.'],[.8,'Revolutioniert','Maschinen erledigen die Arbeit. Menschen urteilen, wenden sich zu und verantworten.']];
+  const days=d=>d>=1.5?fmt(d,1)+' Tage':Math.max(1,Math.round(d*24))+' Std.';
+  function setRemain(s){
+    tiles.forEach(el=>{
+      const th=el.dataset.th,keep=th==='keep',auto=!keep&&s>=parseFloat(th),hold=keep&&s>=.8;
+      el.classList.toggle('auto',auto);el.classList.toggle('keep',hold);
+      $('.who span',el).textContent=auto?'Automatisch':(hold?'Mensch entscheidet':'Mensch');
+    });
+    let st=STAGES[0];STAGES.forEach(x=>{if(s>=x[0])st=x;});
+    $('#stageK').textContent=st[1];$('#stageT').textContent=st[2];
+    $('#mxTouch').textContent=fmt(Math.round((9800*Math.pow(1-s,1.7)+240*s)/10)*10);
+    $('#mxDark').textContent=fmt(8+(cfg.pct-8)*Math.pow(s,1.15),1)+' %';
+    $('#mxTime').textContent=days(.5+13.5*Math.pow(1-s,2));
+  }
+  const remainSlider=makeSlider($('#rgRemain'),{value:0,onInput:setRemain,text:s=>Math.round(s*100)+' Prozent Richtung Zielbild'});
+  setRemain(0);
+
+  /* ---------- 05 Leitstand ---------- */
+  const DOMS={neu:{vol:4800,base:.42,days:3.5},bestand:{vol:9600,base:.55,days:4},schaden:{vol:6200,base:.22,days:12},inkasso:{vol:7400,base:.70,days:2},service:{vol:8500,base:.18,days:1.5}};
+  const TOTAL=Object.values(DOMS).reduce((a,d)=>a+d.vol,0);
+  const on={};let pLimit=Math.log(10)/Math.log(50),pRisk=.5,pKul=.4;
+  const limitEur=v=>{const raw=500*Math.pow(50,v),stp=raw<2000?100:raw<10000?500:1000;return Math.round(raw/stp)*stp;};
+  function rawAuto(id){switch(id){
+    case 'neu':return .92+.06*pRisk;
+    case 'bestand':return .97;
+    case 'schaden':return clamp(.82+.12*pLimit+.03*(pKul-.4),0,.96);
+    case 'inkasso':return .99;
+    case 'service':return .90+.07*pKul;}}
+  // Modell auf das Versprechen kalibriert: „Alles auf Autopilot“ mit Standardregeln ergibt genau den eingestellten Wert
+  const BASE_ALLON=Object.keys(DOMS).reduce((a,id)=>a+DOMS[id].vol*rawAuto(id),0)/TOTAL;
+  let pDelta=cfg.pct/100-BASE_ALLON;
+  const autoRate=id=>clamp(rawAuto(id)+pDelta,0,.999);
+  const rateOf=id=>on[id]?autoRate(id):DOMS[id].base;
+  const domRows=$$('#console .dom');
+  const dur=d=>d>=1.5?fmt(d,1)+' Tage':d>=1/24?Math.round(d*24)+' Std.':Math.max(1,Math.round(d*1440))+' Min.';
+  function renderConsole(){
+    let dark=0,hum=0,dl=0;
+    domRows.forEach(row=>{
+      const id=row.dataset.id,d=DOMS[id],r=rateOf(id);
+      dark+=d.vol*r;hum+=d.vol*(1-r);dl+=d.vol*(r*.004+(1-r)*d.days);
+      row.classList.toggle('on',!!on[id]);$('.sw',row).setAttribute('aria-checked',on[id]?'true':'false');
+      $('.bar i',row).style.width=(r*100).toFixed(1)+'%';
+      tween($('.pct',row),r*100,v=>Math.round(v)+' %');
+    });
+    tween($('#kDark'),dark/TOTAL*100,v=>fmt(v,1)+' %');
+    tween($('#kHuman'),hum,v=>fmt(Math.round(v/10)*10));
+    tween($('#kHours'),hum*.4,v=>fmt(Math.round(v/10)*10)+' Std.');
+    tween($('#kTime'),dl/TOTAL,dur);
+    const allOn=domRows.every(r=>on[r.dataset.id]);
+    const m=$('#cMaster');m.textContent=allOn?'Zurück auf heute':'Alles auf Autopilot';m.classList.toggle('is-on',allOn);
+  }
+  domRows.forEach(row=>$('.sw',row).addEventListener('click',()=>{on[row.dataset.id]=!on[row.dataset.id];renderConsole();}));
+  $('#cMaster').addEventListener('click',()=>{const allOn=domRows.every(r=>on[r.dataset.id]);domRows.forEach(r=>{on[r.dataset.id]=!allOn;});renderConsole();});
+  const lvl=(v,a)=>v<.34?a[0]:v<.67?a[1]:a[2];
+  makeSlider($('#rgLimit'),{value:pLimit,text:v=>'bis '+fmt(limitEur(v))+' Euro',onInput:v=>{pLimit=v;$('#vLimit').textContent='bis '+fmt(limitEur(v))+' €';renderConsole();}});
+  makeSlider($('#rgRisk'),{value:pRisk,text:v=>lvl(v,['vorsichtig','ausgewogen','offensiv']),onInput:v=>{pRisk=v;$('#vRisk').textContent=lvl(v,['vorsichtig','ausgewogen','offensiv']);renderConsole();}});
+  makeSlider($('#rgKulanz'),{value:pKul,text:v=>lvl(v,['eng','moderat','großzügig']),onInput:v=>{pKul=v;$('#vKulanz').textContent=lvl(v,['eng','moderat','großzügig']);renderConsole();}});
+  renderConsole();
+  const consoleSlide=$('#s-console');let today=Math.round(TOTAL*.58);
+  const todayEl=$('#cToday');todayEl.textContent=fmt(today);
+  setInterval(()=>{if(!consoleSlide._vis)return;today+=4+Math.floor(Math.random()*9);todayEl.textContent=fmt(today);},400);
+
+  /* ---------- Daten, die handeln: Fall Sperrgut ---------- */
+  const dsvg=$('#dchart');
+  const ACT=[52,54,53,55,57,56,59,63,67,72],NOPE=[72,77,82,86,90],FIX=[72,68,64,61,59];
+  const DX0=34,DX1=548,DY0=166,DY1=14,VMIN=40,VMAX=95,TH=70;
+  const dx=i=>DX0+(DX1-DX0)*i/13, dy=v=>DY0-(DY0-DY1)*(v-VMIN)/(VMAX-VMIN);
+  const pl=(arr,o)=>arr.map((v,i)=>dx(i+o).toFixed(1)+','+dy(v).toFixed(1)).join(' L');
+  let dg='<defs><linearGradient id="gfix" x1="0" x2="1"><stop offset="0" stop-color="#48536C"/><stop offset="1" stop-color="#414550"/></linearGradient></defs>';
+  dg+=`<line class="thr" x1="${DX0}" x2="${DX1}" y1="${dy(TH)}" y2="${dy(TH)}"/><text class="thr-l" x="${DX0+2}" y="${dy(TH)-7}">Rentabilitätsgrenze</text>`;
+  dg+=`<line x1="${DX0}" x2="${DX1}" y1="${DY0}" y2="${DY0}" stroke="rgba(0,0,0,.2)"/>`;
+  [[0,'KW 32','start'],[9,'KW 41 · heute','middle'],[13,'KW 45','end']].forEach(([i,t,a])=>{dg+=`<text x="${dx(i)}" y="${DY0+20}" text-anchor="${a}">${t}</text>`;});
+  dg+=`<path class="act" id="dAct" d="M${pl(ACT,0)}"/>`;
+  dg+=`<g id="gNope"><path class="nope" d="M${pl(NOPE,9)}"/><text x="${dx(13)}" y="${dy(90)-8}" text-anchor="end">ohne Anpassung</text></g>`;
+  dg+=`<g id="gFix"><path class="fix" d="M${pl(FIX,9)}"/><text class="t-fix" x="${dx(13)}" y="${dy(59)+20}" text-anchor="end">mit Autopilot</text></g>`;
+  dg+=`<g id="gTrig"><circle class="trig-r" cx="${dx(9)}" cy="${dy(72)}" r="12"/><circle class="trig" cx="${dx(9)}" cy="${dy(72)}" r="6"/><text class="t-trig" x="${dx(9)-14}" y="${dy(72)-14}" text-anchor="end">Ausgelöst · Mo 06:12</text></g>`;
+  dsvg.innerHTML=dg;
+  const dAct=$('#dAct'),gNope=$('#gNope'),gFix=$('#gFix'),gTrig=$('#gTrig'),csItems=$$('#cs li');
+  let caseTimers=[];
+  function playCase(){
+    caseTimers.forEach(clearTimeout);caseTimers=[];
+    csItems.forEach(li=>li.classList.remove('done','now'));
+    [gNope,gFix,gTrig].forEach(g=>{g.style.opacity='0';});
+    const L=dAct.getTotalLength();dAct.style.transition='none';dAct.style.strokeDasharray=L;dAct.style.strokeDashoffset=L;dAct.getBoundingClientRect();
+    dAct.style.transition='stroke-dashoffset 1.4s cubic-bezier(.22,.61,.36,1)';dAct.style.strokeDashoffset='0';
+    caseTimers.push(setTimeout(()=>{gTrig.style.opacity='1';gNope.style.opacity='1';},1400));
+    csItems.forEach((li,i)=>caseTimers.push(setTimeout(()=>{if(i>0){csItems[i-1].classList.remove('now');csItems[i-1].classList.add('done');}li.classList.add('now');},1700+i*850)));
+    caseTimers.push(setTimeout(()=>{csItems.forEach(li=>{li.classList.remove('now');li.classList.add('done');});gFix.style.opacity='1';},1700+csItems.length*850));
+  }
+  const dataSlide=$('#s-data');let casePlayed=false;
+  dataSlide._onShow=()=>{if(casePlayed||REDUCED)return;casePlayed=true;playCase();};
+  $('#replay').addEventListener('click',playCase);
+
+  /* ---------- Landkarte: fertige Bausteine einblenden ---------- */
+  const mapSlide=$('#s-map'),ptoggle=$('#ptoggle'),mods=$$('#s-map .mod');
+  const covered=mods.filter(m=>m.classList.contains('has')).length;
+  $('#capsum').innerHTML=`<b>${covered} von ${mods.length}</b> Bausteinen mit fertigem Modul belegt · <b>${mods.length-covered}</b> noch offen`;
+  ptoggle.addEventListener('click',()=>{
+    const on=ptoggle.getAttribute('aria-pressed')!=='true';
+    ptoggle.setAttribute('aria-pressed',String(on));mapSlide.classList.toggle('show',on);
+    $('span',ptoggle).textContent=on?'Fertige Bausteine ausblenden':'Fertige Bausteine einblenden';
+  });
+
+  /* ---------- 06 Wissen: Zinseszins-Kurve ---------- */
+  const svg=$('#chart');
+  const X0=44,X1=586,Y0=168,Y1=10,YM=6;
+  const cx=t=>X0+(X1-X0)*t/36, cy=p=>Y0-(Y0-Y1)*p/YM;
+  const mShare=t=>t<3?.70:t<5?.70-.125*(t-3):.45*Math.pow(.96,t-5);
+  const kP=t=>.70/mShare(t), tP=t=>t<3?1:t<5?1+.2*(t-3):1.4;
+  const path=f=>{const a=[];for(let t=0;t<=36.001;t+=.25)a.push(cx(t).toFixed(1)+','+cy(f(t)).toFixed(1));return a;};
+  const pk=path(kP),pt=path(tP);
+  let g='<defs><linearGradient id="gk" x1="0" x2="1"><stop offset="0" stop-color="#48536C"/><stop offset="1" stop-color="#414550"/></linearGradient><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#48536C" stop-opacity=".2"/><stop offset="1" stop-color="#414550" stop-opacity="0"/></linearGradient></defs>';
+  for(let p=1;p<=YM;p++)g+=`<line class="gy" x1="${X0}" x2="${X1}" y1="${cy(p)}" y2="${cy(p)}"/><text x="${X0-8}" y="${cy(p)+4}" text-anchor="end">×${p}</text>`;
+  g+=`<line class="ax" x1="${X0}" x2="${X1}" y1="${Y0}" y2="${Y0}"/>`;
+  [0,6,12,18,24,30,36].forEach(t=>{g+=`<text x="${cx(t)}" y="${Y0+20}" text-anchor="${t===36?'end':'middle'}">${t===36?'36 Monate':t}</text>`;});
+  g+=`<path class="area" d="M${cx(0)},${Y0} L${pk.join(' L')} L${cx(36)},${Y0} Z"/>`;
+  g+=`<path class="lt" d="M${pt.join(' L')}"/><path class="lk" id="lk" d="M${pk.join(' L')}"/>`;
+  g+=`<text class="endk" x="${cx(36)-10}" y="${cy(kP(36))+5}" text-anchor="end">×${fmt(kP(36),1)}</text><text class="endt" x="${cx(36)-10}" y="${cy(tP(36))-10}" text-anchor="end">×1,4</text>`;
+  g+=`<line class="cur" id="cur" y1="${Y1}" y2="${Y0}"/><circle class="dt" id="dT" r="5"/><circle class="dk" id="dK" r="6.5"/>`;
+  svg.innerHTML=g;
+  const cur=$('#cur'),dT=$('#dT'),dK=$('#dK');
+  let timeSlider;
+  function setMonth(t,fromSlider){
+    t=clamp(t,0,36);const x=cx(t);
+    cur.setAttribute('x1',x);cur.setAttribute('x2',x);
+    dT.setAttribute('cx',x);dT.setAttribute('cy',cy(tP(t)));dK.setAttribute('cx',x);dK.setAttribute('cy',cy(kP(t)));
+    $('#roM').textContent='Monat '+Math.round(t);$('#roT').textContent='×'+fmt(tP(t),1);$('#roK').textContent='×'+fmt(kP(t),1);
+    $('#roH').textContent=Math.round(mShare(t)*100)+' %';
+    if(!fromSlider&&timeSlider)timeSlider.set(t/36,false);
+  }
+  timeSlider=makeSlider($('#rgTime'),{value:1,text:v=>'Monat '+Math.round(v*36),onInput:v=>setMonth(v*36,true)});
+  const svgMonth=e=>{const r=svg.getBoundingClientRect();const x=(e.clientX-r.left)*600/r.width;return (x-X0)/(X1-X0)*36;};
+  svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);knowPlayed=true;setMonth(svgMonth(e));});
+  svg.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')setMonth(svgMonth(e));});
+  setMonth(36);
+  const lk=$('#lk');let knowPlayed=false;
+  const know=$('#s-know');
+  know._onShow=()=>{
+    if(knowPlayed)return;knowPlayed=true;
+    if(REDUCED)return;
+    const L=lk.getTotalLength();lk.style.strokeDasharray=L;lk.style.strokeDashoffset=L;lk.getBoundingClientRect();
+    lk.style.transition='stroke-dashoffset 2.2s cubic-bezier(.22,.61,.36,1)';lk.style.strokeDashoffset='0';
+    const t0=performance.now();
+    const run=now=>{const k=Math.min(1,(now-t0)/2200),e=1-Math.pow(1-k,3);setMonth(36*e);if(k<1)requestAnimationFrame(run);};
+    requestAnimationFrame(run);
+  };
+  const loopItems=$$('#loop li');let li=0;loopItems[0].classList.add('on');
+  setInterval(()=>{if(!know._vis||REDUCED)return;loopItems[li].classList.remove('on');li=(li+1)%loopItems.length;loopItems[li].classList.add('on');},2200);
+
+  /* ---------- Konfig-Seite: Titel erfassen, Versprechen ändern, Datei speichern ---------- */
+  const tlist=$('#tlist'),pInput=$('#pInput');
+  function applyPct(){
+    const p=cfg.pct,rest=Math.round((100-p)*10)/10;
+    $$('[data-p="pct"]').forEach(e=>{e.textContent=pctText(p);});
+    $$('[data-p="rest"]').forEach(e=>{e.textContent=pctText(rest);});
+    pgrid.setAttribute('aria-label',`${pctText(p)} Prozent der heutigen Handgriffe laufen agentisch, ${pctText(rest)} Prozent bleiben beim Menschen`);
+    const g=paintGrid(p);
+    $('#pInfo').textContent=`${g.full} Felder voll`+(g.part?` · 1 Feld zu ${Math.round(g.frac*100)} % gefüllt`:'')+` · ${g.human} Felder beim Menschen`;
+    paintCells(miniCells,p);
+    pDelta=p/100-BASE_ALLON;renderConsole();setRemain(remainSlider.get());
+    applyTitle(false);
+  }
+  function renderTitleList(){
+    tlist.innerHTML='';
+    cfg.titles.forEach((t,i)=>{
+      const row=document.createElement('div');row.className='trow';
+      row.innerHTML=`<input type="radio" name="tact" aria-label="Titel ${i+1} verwenden"><input type="text" class="tin" aria-label="Titel ${i+1}"><button class="tdel" type="button" aria-label="Titel ${i+1} löschen">×</button>`;
+      const [rad,tin,del]=row.children;
+      rad.checked=i===cfg.active;tin.value=t;del.disabled=cfg.titles.length<2;
+      rad.addEventListener('change',()=>{cfg.active=i;save();applyTitle(true);});
+      tin.addEventListener('focus',()=>{if(cfg.active!==i){cfg.active=i;save();applyTitle(false);}});
+      tin.addEventListener('input',()=>{cfg.titles[i]=tin.value;save();applyTitle(false);});
+      del.addEventListener('click',()=>{if(cfg.titles.length<2)return;cfg.titles.splice(i,1);if(cfg.active>i||cfg.active>=cfg.titles.length)cfg.active=Math.max(0,cfg.active-1);save();renderTitleList();applyTitle(false);});
+      tlist.appendChild(row);
+    });
+  }
+  $('#tAdd').addEventListener('click',()=>{cfg.titles.push('Neuer Titel | *hier.*');cfg.active=cfg.titles.length-1;save();renderTitleList();applyTitle(false);const ins=$$('.tin',tlist);ins[ins.length-1].focus();ins[ins.length-1].select();});
+  function setPct(v){cfg.pct=clamp(Math.round(v*10)/10,1,100);save();pInput.value=pctText(cfg.pct);pInput.classList.remove('bad');applyPct();}
+  pInput.addEventListener('input',()=>{const v=parseFloat(pInput.value.replace(',','.'));if(isNaN(v)||v<1||v>100){pInput.classList.add('bad');return;}pInput.classList.remove('bad');cfg.pct=Math.round(v*10)/10;save();applyPct();});
+  pInput.addEventListener('blur',()=>{pInput.value=pctText(cfg.pct);pInput.classList.remove('bad');});
+  $('#pMinus').addEventListener('click',()=>setPct(cfg.pct-.1));
+  $('#pPlus').addEventListener('click',()=>setPct(cfg.pct+.1));
+  $('#cfgReset').addEventListener('click',()=>{cfg=JSON.parse(JSON.stringify(DEFAULTS));save();renderTitleList();applyTitle(true);setPct(cfg.pct);});
+  $('#cfgSave').addEventListener('click',()=>{
+    const json=JSON.stringify({titles:cfg.titles,active:cfg.active,pct:cfg.pct}).replace(/</g,'\\u003c');
+    const html=PRISTINE.replace(/(<script type="application\/json" id="cfgDefaults">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+    const d=new Date(),p2=n=>String(n).padStart(2,'0');
+    const name=`beispiel-deck-workshop__${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.html`;
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+  });
+  renderTitleList();applyTitle(false);pInput.value=pctText(cfg.pct);applyPct();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{fitText(heroEl);fitText(visionEl);fitText(outroEl);});
+
+  update();
+  window.addEventListener('resize',update);
+})();
+</script>
+</body>
+</html>

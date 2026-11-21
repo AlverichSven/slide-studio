@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<!-- SLIDE-STUDIO-BEISPIEL
+     Format: Einzelfolie 16:9
+     Design: msg/m3
+     Zeigt: Das m3-Corporate-Design mit eingebetteter Hausschrift Carnac: Kopfband im Petrol-Cover-Verlauf mit weißer Knockout-Typografie und weißem Logo oben rechts, darunter heller, flacher Inhaltsbereich mit datengeführten Karten (3px-Farbkante als m3-Kategoriecode, Tabellenziffern) und ruhigen Fade-and-Rise-Einblendungen.
+     Techniken: Carnac (Regular, Bold, Black) + Logo per scripts/inline_assets.py als data:-URI eingebettet, Container-Query-Skalierung (cqw), vollbreites Cover-Band per negativer Rahmen-Margin, Karten-Raster repeat(3,1fr) + height:100%, Clip-Reveal auf dem Akzent, Animation mit sichtbarem Endzustand (fill-mode backwards), prefers-reduced-motion
+-->
+<!-- DESIGN: msg/m3 (Light, Cover-Band aus --cover-grad) · Schrift: Carnac eingebettet (Regular 400, Bold 700, Black 900), Ersatz ohne Dateien: Outfit · Logo: assets/m3-lab-logo-white.svg · Absender: offizielles LOGO-MSG-POSITIV im Footer -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Von der PowerPoint zur Premium-Folie — ohne Design-Know-how · Showcase m3 · Slide Studio</title>
+<style>
+  :root{
+    /* m3-Palette (designs/msg/m3/colors_and_type.css) */
+    --m3-petrol:#68a2b9; --m3-petrol-700:#457e94; --m3-petrol-900:#2e5463; --m3-petrol-200:#c3dae3; --m3-petrol-050:#f0f6f9;
+    --m3-blue-dark:#356191; --m3-blue-mid:#5b8cc3; --m3-yellow:#ffb81c; --m3-green:#54a61c;
+    --m3-grey-050:#f4f5f6; --m3-grey-200:#d6dadd; --m3-grey-400:#acacac; --m3-grey-600:#6f6f6f; --m3-anthracite:#2b2b2b;
+    /* semantische Tokens, Light */
+    --bg:#ffffff; --bg-2:var(--m3-grey-050); --stage:#e9ebed;
+    --panel:#ffffff; --panel-line:var(--m3-grey-200);
+    --accent:var(--m3-petrol); --accent-bright:var(--m3-petrol-700);
+    --highlight:var(--m3-yellow);
+    --text:var(--m3-anthracite); --text-muted:var(--m3-grey-600); --text-subtle:var(--m3-grey-400);
+    --cover-grad:linear-gradient(135deg,#457e94 0%,#2e5463 62%,#234150 100%);
+    --on-cover:#ffffff; --on-cover-dim:rgba(255,255,255,.78);
+    --shadow-md:0 4px 14px rgba(28,52,74,.08);
+    --ease-out:cubic-bezier(.16,1,.3,1);
+    --font-display:'Outfit','Segoe UI',system-ui,sans-serif;
+    --font-body:'Outfit','Segoe UI',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--stage);font-family:var(--font-body);color:var(--text);display:grid;place-items:center;overflow:hidden;-webkit-font-smoothing:antialiased}
+  .stage{width:100%;height:100vh;display:grid;place-items:center;padding:14px}
+
+  .slide{
+    position:relative;width:min(100%, calc(100vh * 16 / 9 - 28px));aspect-ratio:16/9;
+    container-type:size;border-radius:10px;overflow:hidden;background:var(--bg);
+    box-shadow:0 18px 48px rgba(28,52,74,.16);
+  }
+  .frame{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:0 4.2cqw}
+
+  /* COVER-BAND: Header + Hero auf dem Petrol-Verlauf */
+  .band{position:relative;margin:0 -4.2cqw;padding:3cqw 4.2cqw 3.3cqw;background:var(--cover-grad);color:var(--on-cover);overflow:hidden}
+  /* sehr feine Zwei-Punkt-Lichtwaschung, laut Profil zulässig */
+  .band::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(60% 120% at 92% 0%,rgba(104,162,185,.35),transparent 60%),radial-gradient(50% 90% at 0% 100%,rgba(53,97,145,.35),transparent 60%)}
+  .band>*{position:relative}
+
+  .head{display:flex;align-items:center;justify-content:flex-end;gap:2cqw}
+  .logo{display:block;flex:0 0 auto;height:auto}
+  .logo--msg{width:6cqw}
+  .brandbox{display:flex;align-items:center;gap:1cqw;flex:0 0 auto}
+  .brandbox img{display:block;height:2.4cqw;width:auto;max-width:12cqw}
+  .brandbox .cap{font-size:.82cqw;letter-spacing:.14em;text-transform:uppercase;color:var(--on-cover-dim);white-space:nowrap;border-left:1px solid rgba(255,255,255,.35);padding-left:1cqw}
+
+  .hero{margin-top:2.7cqw;display:grid;grid-template-columns:1fr 21cqw;gap:3cqw;align-items:end}
+  .hero-txt{min-width:0}
+  .kicker{font-size:.98cqw;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--m3-petrol-200);margin-bottom:1.1cqw;white-space:nowrap}
+  h1{font-family:var(--font-display);font-weight:900;font-size:4.05cqw;line-height:1.04;letter-spacing:-.02em;color:var(--on-cover)}
+  h1 .accent{color:var(--highlight);display:inline-block;animation:clip .9s var(--ease-out) .45s backwards}
+  .lead{margin-top:1.3cqw;font-size:1.38cqw;line-height:1.5;color:var(--on-cover-dim);max-width:58cqw}
+  .lead b{color:var(--on-cover);font-weight:700}
+
+  /* Kennzahl rechts im Band */
+  .kpi{border-left:3px solid var(--highlight);padding:.2cqw 0 .2cqw 1.4cqw}
+  .kpi .lbl{font-size:.86cqw;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--m3-petrol-200);white-space:nowrap}
+  .kpi .val{margin-top:.5cqw;display:flex;align-items:baseline;gap:.6cqw;white-space:nowrap}
+  .kpi .val b{font-weight:900;font-size:4.4cqw;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .kpi .val span{font-size:1.15cqw;font-weight:700;color:var(--on-cover-dim)}
+  .kpi .sub{margin-top:.45cqw;font-size:1cqw;line-height:1.4;color:var(--on-cover-dim)}
+
+  /* INHALT */
+  .content{flex:1;display:flex;flex-direction:column;padding-top:2.6cqw}
+  .sec{display:flex;align-items:center;gap:1cqw;font-size:.92cqw;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-bright);margin-bottom:1.2cqw;white-space:nowrap}
+  .sec::after{content:"";flex:1;height:1px;background:var(--panel-line)}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6cqw;align-items:stretch;margin-bottom:1.6cqw}
+  .card{height:100%;background:var(--panel);border:1px solid var(--panel-line);border-left:3px solid var(--c,var(--accent));border-radius:.6cqw;padding:1.45cqw 1.7cqw 1.5cqw;box-shadow:var(--shadow-md);display:flex;flex-direction:column}
+  .card.c1{--c:var(--m3-petrol)} .card.c2{--c:var(--m3-blue-mid)} .card.c3{--c:var(--m3-green)}
+  .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:1cqw;margin-bottom:.6cqw}
+  .card-h .t{font-weight:700;font-size:1.42cqw;line-height:1.15;letter-spacing:-.01em;color:var(--text);flex:1 1 auto;min-width:0}
+  .card-h .k{font-size:.8cqw;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--c);flex:0 0 auto;white-space:nowrap}
+  .card p{font-size:1.1cqw;line-height:1.5;color:var(--text-muted)}
+  .card .fig{margin-top:auto;padding-top:1cqw;display:flex;align-items:baseline;gap:.6cqw;border-top:1px dashed transparent}
+  .card .fig b{font-weight:900;font-size:2.8cqw;line-height:1;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .card .fig span{font-size:.95cqw;color:var(--text-muted);white-space:nowrap}
+  .card .fig .ok{color:var(--m3-green);font-weight:700}
+
+  /* FOOTER */
+  .foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:2cqw;padding:1.05cqw 0 1.5cqw;border-top:1px solid var(--panel-line)}
+  .foot-pills{display:flex;gap:1.6cqw;flex-wrap:wrap;min-width:0}
+  .fp{font-size:.95cqw;color:var(--text-muted);white-space:nowrap}
+  .fp::before{content:"▪";color:var(--accent);margin-right:.5cqw}
+  .closing{font-weight:700;font-size:1.22cqw;color:var(--text);flex:0 0 auto;white-space:nowrap}
+  .closing span{color:var(--accent-bright)}
+  .foot-logo{display:block;flex:0 0 auto;margin-left:1.6cqw;padding-left:1.6cqw;border-left:1px solid var(--panel-line)}
+  .pg{font-size:.85cqw;color:var(--text-subtle);font-variant-numeric:tabular-nums;margin-left:1.6cqw;white-space:nowrap}
+
+  /* Bewegung: Endzustand ist der Grundzustand (fill-mode backwards) */
+  .rise{animation:rise .62s var(--ease-out) backwards}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}}
+  @keyframes clip{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  .d1{animation-delay:.05s}.d2{animation-delay:.15s}.d3{animation-delay:.25s}.d4{animation-delay:.4s}.d5{animation-delay:.5s}.d6{animation-delay:.6s}.d7{animation-delay:.75s}
+  @media (prefers-reduced-motion:reduce){.rise,h1 .accent{animation:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap">
+</head>
+<body>
+<div class="stage">
+  <div class="slide">
+    <div class="frame">
+
+      <!-- COVER-BAND -->
+      <div class="band">
+        <div class="head rise d1">
+          <div class="brandbox">
+            <!-- Offizielles m3-Logo liegt nicht vor: Absender als Text (siehe designs/msg/m3/DESIGN.md) -->
+            <span class="cap" style="font-weight:700;letter-spacing:.04em">m3 management consulting</span>
+          </div>
+        </div>
+        <div class="hero">
+          <div class="hero-txt rise d2">
+            <div class="kicker">01 — Slide Studio · Claude Code</div>
+            <h1>Von der PowerPoint zur <span style="white-space:nowrap">Premium-Folie</span> — <span class="accent">ohne <span style="white-space:nowrap">Design-Know-how.</span></span></h1>
+            <p class="lead"><b>Sie legen Ihr Material ab und nennen das gewünschte Design.</b> Claude baut daraus eine eigenständige HTML-Folie, die auf jedem Bildschirm gestochen scharf skaliert.</p>
+          </div>
+          <div class="kpi rise d3">
+            <div class="lbl">Ergebnis</div>
+            <div class="val"><b>1</b><span>HTML-Datei</span></div>
+            <div class="sub">16:9, ohne Build-Schritt, läuft per Doppelklick.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INHALT -->
+      <div class="content">
+        <div class="sec rise d4">Drei Schritte, ein Ergebnis</div>
+        <div class="grid3">
+          <div class="card c1 rise d4">
+            <div class="card-h"><div class="t">PowerPoint, PDF oder Notizen</div><div class="k">Input</div></div>
+            <p>Bestehende Folien werden nicht abgepaust, sondern auf eine Kernbotschaft verdichtet und neu gebaut.</p>
+            <div class="fig"><b>1</b><span>Ordner als Eingang</span></div>
+          </div>
+          <div class="card c2 rise d5">
+            <div class="card-h"><div class="t">88 Designs + Ihre eigenen</div><div class="k">Design</div></div>
+            <p>Hausdesign, Kundenfarben, Marken als Inspiration und Mischungen wie „Porsche × Apple“.</p>
+            <div class="fig"><b>88</b><span>Profile im Katalog</span></div>
+          </div>
+          <div class="card c3 rise d6">
+            <div class="card-h"><div class="t">Geprüft vor Abgabe</div><div class="k">Qualität</div></div>
+            <p>Nichts abgeschnitten, Karten gleich groß, eine Botschaft pro Folie. Jede Version wird datiert abgelegt.</p>
+            <div class="fig"><b>2</b><span>Bildschirmgrößen geprüft</span></div>
+          </div>
+        </div>
+
+        <div class="foot rise d7">
+          <div class="foot-pills">
+            <span class="fp">Eine Datei · Doppelklick genügt</span>
+            <span class="fp">Skaliert vom Laptop bis zum Beamer</span>
+            <span class="fp">Nur Claude Code</span>
+          </div>
+          <div style="display:flex;align-items:center">
+            <div class="closing">Gute Folien sind kein Zufall. — <span>Sondern ein System.</span></div>
+            <span class="pg">01</span>
+            <span class="foot-logo"><!-- BEGIN:LOGO-ABSENDER (Platzhalter: hier gehört das Absender-Logo aus den Vorgaben hin) --><span class="logo logo--msg logo--platzhalter" role="img" aria-label="Absender-Logo" style="display:inline-flex;align-items:center;font:700 1em/1 system-ui,sans-serif;letter-spacing:.02em;color:#1A1A1A;white-space:nowrap;width:auto;height:auto">Slide&nbsp;Studio</span><!-- END:LOGO-ABSENDER --></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

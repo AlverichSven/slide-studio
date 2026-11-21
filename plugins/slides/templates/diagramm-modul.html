@@ -1,0 +1,285 @@
+<!-- SLIDE-STUDIO-DIAGRAMME:BEGIN · Diagramme aus Daten: Balken, Balken quer, Linie, Donut, Wasserfall – animiert, in den Farben des Designs -->
+<!--
+  Diagramm-Modul von Slide Studio. Spezifikation und Regeln: references/diagramme.md.
+    <figure class="diagramm" data-diagramm="balken" data-no-edit>
+      <script type="application/json">{ "kategorien": ["2023","2024","2025"], "reihen": [{ "name": "Schäden", "werte": [120,140,165] }],
+                                        "einheit": "Tsd.", "nachkomma": 0, "hervorheben": 2, "quelle": "Schadenstatistik 2025" }</script>
+    </figure>
+  Typen: balken (auch "gestapelt": true) · balken-h · linie (auch "flaeche": true) · donut ("mitte": Text oder "summe") · wasserfall
+  (erster Wert = Start, danach Veränderungen, am Ende die Summe, "summeLabel").
+  Farben: --dg-1 … --dg-6, --dg-hervor, --dg-plus, --dg-minus (Rückfall: Tokens des Decks wie --blue, --accent, --highlight, --ok).
+  Das Diagramm füllt seine Box: Höhe und Breite gibt das Folien-Layout vor. Es animiert, sobald die Folie aktiv bzw. die Stelle sichtbar ist.
+-->
+<script id="ss-diagramme">
+(() => {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const style = document.createElement('style');
+  style.className = 'ss-dg-ui';
+  style.textContent = `
+  :where(figure[data-diagramm]){display:flex;flex-direction:column;margin:0;width:100%;height:100%;min-height:8em;min-width:0}
+  :where(figure[data-diagramm]) > svg{flex:1 1 auto;min-height:0;width:100%;display:block;overflow:visible}
+  :where(.dg-quelle){flex:0 0 auto;font-size:.7em;opacity:.6;margin-top:.4em}
+  .dg-achse{fill:currentColor;opacity:.62}
+  .dg-raster{stroke:currentColor;opacity:.13}
+  .dg-null{stroke:currentColor;opacity:.4}
+  .dg-wert{fill:currentColor;font-weight:700}
+  .dg-legende{fill:currentColor;opacity:.85}
+  .dg-mitte{fill:currentColor;font-weight:800}
+  .dg-mitte-k{fill:currentColor;opacity:.6}
+  .dg-los .dg-b{animation:dg-wachsen-y .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+  .dg-los .dg-bh{animation:dg-wachsen-x .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+  .dg-los .dg-l{stroke-dasharray:1;animation:dg-zeichnen 1.3s cubic-bezier(.4,.1,.2,1) both;animation-delay:calc(var(--i,0) * 160ms)}
+  .dg-los .dg-f{animation:dg-blende .9s ease both;animation-delay:.6s}
+  .dg-los .dg-s{animation:dg-segment 1s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--i,0) * 120ms)}
+  .dg-los .dg-t{animation:dg-blende .5s ease both;animation-delay:calc(.55s + var(--i,0) * 70ms)}
+  .dg-b,.dg-bh{transform-box:fill-box}
+  .dg-b{transform-origin:50% 100%}.dg-b.dg-neg{transform-origin:50% 0}
+  .dg-bh{transform-origin:0 50%}
+  @keyframes dg-wachsen-y{from{transform:scaleY(0)}}
+  @keyframes dg-wachsen-x{from{transform:scaleX(0)}}
+  @keyframes dg-zeichnen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes dg-segment{from{stroke-dasharray:0 100}}
+  @keyframes dg-blende{from{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.dg-los *{animation:none!important}}
+  @media print{.dg-los *{animation:none!important}}`;
+  document.head.appendChild(style);
+
+  const figs = [...document.querySelectorAll('figure[data-diagramm]')];
+  if (!figs.length) return;
+
+  // ---------------------------------------------------------------- Hilfen
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function farben(fig) {
+    const cs = getComputedStyle(fig), v = n => cs.getPropertyValue(n).trim();
+    const reihe = [1, 2, 3, 4, 5, 6].map(k => v('--dg-' + k));
+    const ersatz = [v('--blue') || '#769CFF', v('--accent') || '#A01441', v('--highlight') || '#FFBE0F', v('--ok') || '#6DA000', v('--purple') || '#8E6CC9', v('--text-muted') || '#BDB6CB'];
+    return {
+      reihe: reihe.map((c, k) => c || ersatz[k]),
+      hervor: v('--dg-hervor') || v('--accent') || ersatz[1],
+      plus: v('--dg-plus') || v('--ok') || '#46D6A6',
+      minus: v('--dg-minus') || v('--accent') || '#E2123F'
+    };
+  }
+  function ticks(min, max, n) {
+    if (min === max) { max = min + 1; }
+    const roh = (max - min) / (n || 5), mag = Math.pow(10, Math.floor(Math.log10(roh))), q = roh / mag;
+    const step = (q < 1.5 ? 1 : q < 3 ? 2 : q < 7 ? 5 : 10) * mag;
+    const lo = Math.floor(min / step + 1e-9) * step, hi = Math.ceil(max / step - 1e-9) * step, out = [];
+    for (let x = lo; x <= hi + step / 2; x += step) out.push(+x.toFixed(10));
+    return { lo, hi, out };
+  }
+  const textBreite = (s, fs) => String(s).length * fs * 0.56;
+  const kuerzen = (s, max, fs) => { s = String(s); if (textBreite(s, fs) <= max) return s; const n = Math.max(1, Math.floor(max / (fs * 0.56)) - 1); return s.slice(0, n) + '…'; };
+  const t = (x, y, s, cls, anker, fs, extra) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${cls}" text-anchor="${anker || 'middle'}" font-size="${fs.toFixed(1)}" ${extra || ''}>${esc(s)}</text>`;
+
+  function daten(fig) {
+    const node = fig.querySelector('script[type="application/json"]');
+    let d = {};
+    try { d = JSON.parse(node ? node.textContent : '{}') || {}; } catch (e) { d = { fehler: 'Daten fehlerhaft (JSON)' }; }
+    if (!d.reihen && d.werte) d.reihen = [{ name: d.name || '', werte: d.werte }];
+    d.reihen = (d.reihen || []).map(r => ({ name: r.name || '', werte: (r.werte || []).map(x => (x === null || x === '' ? null : +x)), farbe: r.farbe }));
+    d.kategorien = d.kategorien || (d.reihen[0] ? d.reihen[0].werte.map((_, k) => String(k + 1)) : []);
+    const nk = Number.isFinite(d.nachkomma) ? d.nachkomma : 0;
+    const nf = new Intl.NumberFormat('de-DE', { minimumFractionDigits: nk, maximumFractionDigits: nk });
+    const einheit = d.einheit ? (d.einheit === '%' ? ' %' : ' ' + d.einheit) : '';
+    d.fmt = x => (x === null || !Number.isFinite(x) ? '–' : (d.vorzeichen && x > 0 ? '+' : '') + nf.format(x) + einheit);
+    const nf0 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+    d.fmtAchse = x => (Number.isInteger(x) ? nf0 : nf).format(x);   // Achse: ganze Zahlen ohne Nachkommastellen
+    return d;
+  }
+  function legende(d, F, fs, x0, y) {
+    let x = x0, out = '';
+    d.reihen.forEach((r, k) => {
+      const c = r.farbe || F.reihe[k % 6];
+      out += `<rect x="${x}" y="${y - fs * 0.62}" width="${fs * 0.7}" height="${fs * 0.7}" rx="${fs * 0.15}" fill="${c}"/>` + t(x + fs * 0.95, y, r.name, 'dg-legende', 'start', fs * 0.82);
+      x += fs * 1.6 + textBreite(r.name, fs * 0.82);
+    });
+    return out;
+  }
+
+  // ---------------------------------------------------------------- Typen
+  function balken(d, w, h, fs, F, quer) {
+    const m = d.reihen.length, n = d.kategorien.length, gest = !!d.gestapelt && m > 1;
+    const werte = [];
+    for (let k = 0; k < n; k++) {
+      if (gest) { let p = 0, q = 0; d.reihen.forEach(r => { const v = r.werte[k] || 0; if (v >= 0) p += v; else q += v; }); werte.push(p, q); }
+      else d.reihen.forEach(r => { if (r.werte[k] !== null) werte.push(r.werte[k]); });
+    }
+    const T = ticks(Math.min(0, d.achseMin ?? 0, ...werte), Math.max(0, d.achseMax ?? 0, ...werte), quer ? 4 : 5);
+    if (d.achseMax !== undefined) T.hi = d.achseMax;
+    const leg = m > 1 ? fs * 1.8 : 0, fsA = fs * 0.8;
+    const hervor = d.hervorheben !== undefined ? (typeof d.hervorheben === 'number' ? d.hervorheben : d.kategorien.indexOf(d.hervorheben)) : -1;
+    const farbe = (k, j) => (d.reihen[j].farbe || (m === 1 && hervor >= 0 ? (k === hervor ? F.hervor : F.reihe[0]) : F.reihe[j % 6]));
+    const deck = (k, j) => (m === 1 && hervor >= 0 && k !== hervor ? ' opacity=".55"' : '');
+    const zeigeWerte = d.werteAnzeigen !== false && (m <= 3 || gest);
+    let out = m > 1 ? legende(d, F, fs, 0, fs * 0.9) : '';
+    if (!quer) {
+      const L = Math.max(...T.out.map(v => textBreite(d.fmtAchse(v), fsA))) + fs * 0.7, R = fs * 0.3, O = leg + (zeigeWerte ? fs * 1.3 : fs * 0.5), U = fs * 1.9;
+      const pw = Math.max(10, w - L - R), ph = Math.max(10, h - O - U);
+      const y = v => O + ph - (v - T.lo) / (T.hi - T.lo) * ph, band = pw / n, bw = band * (gest || m === 1 ? 0.62 : 0.78) / (gest ? 1 : m);
+      T.out.forEach(v => { out += `<line x1="${L}" x2="${L + pw}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'dg-null' : 'dg-raster'}"/>` + t(L - fs * 0.45, y(v) + fsA * 0.35, d.fmtAchse(v), 'dg-achse', 'end', fsA); });
+      let i = 0;
+      for (let k = 0; k < n; k++) {
+        const bx = L + band * k + (band - bw * (gest ? 1 : m)) / 2;
+        let p = 0, q = 0, summe = 0;
+        d.reihen.forEach((r, j) => {
+          const v = r.werte[k]; if (v === null || v === undefined) return;
+          let a, b;
+          if (gest) { if (v >= 0) { a = p; p += v; b = p; } else { a = q; q += v; b = q; } summe += v; } else { a = 0; b = v; }
+          const x = gest ? bx : bx + j * bw, yt = y(Math.max(a, b)), hh = Math.abs(y(a) - y(b));
+          out += `<rect class="dg-b${b < 0 ? ' dg-neg' : ''}" style="--i:${i++}" x="${x.toFixed(1)}" y="${yt.toFixed(1)}" width="${(bw * 0.94).toFixed(1)}" height="${Math.max(0.5, hh).toFixed(1)}" rx="${Math.min(fs * 0.25, bw * 0.12).toFixed(1)}" fill="${farbe(k, j)}"${deck(k, j)}/>`;
+          if (zeigeWerte && !gest) out += t(x + bw * 0.47, v >= 0 ? yt - fs * 0.4 : yt + hh + fs * 1.05, d.fmt(v), 'dg-wert dg-t', 'middle', fs * (m > 2 ? 0.72 : 0.85), `style="--i:${k}"`);
+        });
+        if (zeigeWerte && gest) out += t(bx + bw * 0.47, y(p) - fs * 0.4, d.fmt(summe), 'dg-wert dg-t', 'middle', fs * 0.85, `style="--i:${k}"`);
+        out += t(L + band * k + band / 2, O + ph + fs * 1.3, kuerzen(d.kategorien[k], band * 0.98, fsA), 'dg-achse', 'middle', fsA);
+      }
+      return out;
+    }
+    // quer: Kategorien links, Balken nach rechts
+    const L = Math.min(w * 0.38, Math.max(...d.kategorien.map(c => textBreite(c, fsA))) + fs * 0.8), R = zeigeWerte ? fs * 4 : fs * 0.5, O = leg + fs * 0.2, U = fs * 1.6;
+    const pw = Math.max(10, w - L - R), ph = Math.max(10, h - O - U);
+    const x = v => L + (v - T.lo) / (T.hi - T.lo) * pw, band = ph / n, bh = band * (m === 1 ? 0.62 : 0.8) / m;
+    T.out.forEach(v => { out += `<line y1="${O}" y2="${O + ph}" x1="${x(v)}" x2="${x(v)}" class="${v === 0 ? 'dg-null' : 'dg-raster'}"/>` + t(x(v), O + ph + fs * 1.15, d.fmtAchse(v), 'dg-achse', 'middle', fsA); });
+    let i = 0;
+    for (let k = 0; k < n; k++) {
+      const by = O + band * k + (band - bh * m) / 2;
+      out += t(L - fs * 0.5, by + bh * m / 2 + fsA * 0.35, kuerzen(d.kategorien[k], L - fs * 0.6, fsA), 'dg-achse', 'end', fsA);
+      d.reihen.forEach((r, j) => {
+        const v = r.werte[k]; if (v === null || v === undefined) return;
+        const x0 = x(Math.min(0, v)), ww = Math.abs(x(v) - x(0)), yy = by + j * bh;
+        out += `<rect class="dg-bh" style="--i:${i++}" x="${x0.toFixed(1)}" y="${yy.toFixed(1)}" width="${Math.max(0.5, ww).toFixed(1)}" height="${(bh * 0.9).toFixed(1)}" rx="${Math.min(fs * 0.25, bh * 0.15).toFixed(1)}" fill="${farbe(k, j)}"${deck(k, j)}/>`;
+        if (zeigeWerte) out += t(x(Math.max(0, v)) + fs * 0.4, yy + bh * 0.45 + fs * 0.3, d.fmt(v), 'dg-wert dg-t', 'start', fs * 0.8, `style="--i:${k}"`);
+      });
+    }
+    return out;
+  }
+
+  function linie(d, w, h, fs, F, id) {
+    const m = d.reihen.length, n = d.kategorien.length, alle = d.reihen.flatMap(r => r.werte.filter(v => v !== null));
+    const lo0 = d.achseMin ?? (d.flaeche ? Math.min(0, ...alle) : Math.min(...alle)), hi0 = d.achseMax ?? Math.max(...alle);
+    const T = ticks(lo0, hi0 === lo0 ? lo0 + 1 : hi0, 5), fsA = fs * 0.8, leg = m > 1 ? fs * 1.8 : 0;
+    const L = Math.max(...T.out.map(v => textBreite(d.fmtAchse(v), fsA))) + fs * 0.7, R = d.werteAnzeigen === false ? fs * 0.6 : fs * 4.2, O = leg + fs * 0.8, U = fs * 1.9;
+    const pw = Math.max(10, w - L - R), ph = Math.max(10, h - O - U);
+    const x = k => L + (n === 1 ? pw / 2 : k / (n - 1) * pw), y = v => O + ph - (v - T.lo) / (T.hi - T.lo) * ph;
+    let out = m > 1 ? legende(d, F, fs, 0, fs * 0.9) : '';
+    T.out.forEach(v => { out += `<line x1="${L}" x2="${L + pw}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'dg-null' : 'dg-raster'}"/>` + t(L - fs * 0.45, y(v) + fsA * 0.35, d.fmtAchse(v), 'dg-achse', 'end', fsA); });
+    const schritt = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(pw / (fs * 4.5)))));
+    d.kategorien.forEach((c, k) => { if (k % schritt === 0 || k === n - 1) out += t(x(k), O + ph + fs * 1.3, kuerzen(c, pw / n * schritt, fsA), 'dg-achse', 'middle', fsA); });
+    d.reihen.forEach((r, j) => {
+      const c = r.farbe || F.reihe[j % 6], pkt = r.werte.map((v, k) => (v === null ? null : [x(k), y(v)])).filter(Boolean);
+      if (!pkt.length) return;
+      const pfad = pkt.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      if (d.flaeche) {
+        out += `<defs><linearGradient id="${id}-g${j}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".38"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>`;
+        out += `<path class="dg-f" d="${pfad} L${pkt[pkt.length - 1][0].toFixed(1)} ${y(Math.max(T.lo, 0)).toFixed(1)} L${pkt[0][0].toFixed(1)} ${y(Math.max(T.lo, 0)).toFixed(1)} Z" fill="url(#${id}-g${j})"/>`;
+      }
+      out += `<path class="dg-l" style="--i:${j}" pathLength="1" d="${pfad}" fill="none" stroke="${c}" stroke-width="${(fs * 0.2).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      pkt.forEach((p, k) => { out += `<circle class="dg-t" style="--i:${k}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(fs * (k === pkt.length - 1 ? 0.3 : 0.17)).toFixed(1)}" fill="${c}"/>`; });
+      if (d.werteAnzeigen !== false) { const l = pkt[pkt.length - 1], v = r.werte.filter(v => v !== null).pop(); out += t(l[0] + fs * 0.6, l[1] + fs * 0.32, d.fmt(v), 'dg-wert dg-t', 'start', fs * 0.85, `style="--i:${n}" fill="${c}"`); }
+    });
+    return out;
+  }
+
+  function donut(d, w, h, fs, F) {
+    const r0 = d.reihen[0] || { werte: [] }, werte = r0.werte.map(v => Math.max(0, v || 0)), sum = werte.reduce((a, b) => a + b, 0) || 1;
+    const seitlich = w > h * 1.35, legH = seitlich ? 0 : Math.min(h * 0.4, d.kategorien.length * fs * 1.35 + fs * 0.4);
+    const legW = seitlich ? Math.min(w * 0.45, Math.max(...d.kategorien.map((c, k) => textBreite(c + '  ' + d.fmt(werte[k]), fs * 0.85))) + fs * 2) : 0;
+    const R = Math.max(10, Math.min((w - legW) / 2, (h - legH) / 2) - fs * 0.3), cx = seitlich ? R + fs * 0.3 : w / 2, cy = seitlich ? h / 2 : R + fs * 0.3;
+    const dicke = R * 0.3, rm = R - dicke / 2;
+    let out = `<circle cx="${cx}" cy="${cy}" r="${rm}" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="${dicke}"/>`, kum = 0;
+    werte.forEach((v, k) => {
+      const anteil = v / sum * 100, c = F.reihe[k % 6];
+      out += `<circle class="dg-s" style="--i:${k}" cx="${cx}" cy="${cy}" r="${rm}" fill="none" stroke="${c}" stroke-width="${dicke}" pathLength="100"
+        stroke-dasharray="${Math.max(0, anteil - 0.6).toFixed(2)} 100" stroke-dashoffset="${(-kum).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+      kum += anteil;
+    });
+    const mitte = d.mitte === 'summe' || d.mitte === undefined ? d.fmt(werte.reduce((a, b) => a + b, 0)) : d.mitte;
+    out += t(cx, cy + fs * 0.25, mitte, 'dg-mitte dg-t', 'middle', Math.min(R * 0.42, fs * 1.8));
+    if (d.mitteText) out += t(cx, cy + fs * 0.25 + Math.min(R * 0.42, fs * 1.8) * 0.75, d.mitteText, 'dg-mitte-k dg-t', 'middle', fs * 0.72);
+    d.kategorien.forEach((c, k) => {
+      const lx = seitlich ? cx + R + fs * 1.4 : w / 2 - legW / 2, ly = seitlich ? cy - (d.kategorien.length - 1) * fs * 0.7 + k * fs * 1.4 : cy + R + fs * 1.6 + k * fs * 1.3;
+      const x0 = seitlich ? lx : Math.max(0, w / 2 - fs * 7);
+      out += `<rect x="${x0}" y="${ly - fs * 0.62}" width="${fs * 0.7}" height="${fs * 0.7}" rx="${fs * 0.15}" fill="${F.reihe[k % 6]}"/>` +
+        t(x0 + fs * 1.0, ly, c + '  ' + Math.round(werte[k] / sum * 100) + ' %', 'dg-legende', 'start', fs * 0.85);
+    });
+    return out;
+  }
+
+  function wasserfall(d, w, h, fs, F) {
+    const roh = (d.reihen[0] || { werte: [] }).werte.map(v => v || 0), kat = d.kategorien.slice(0, roh.length);
+    const schritte = [], fsA = fs * 0.8; let lauf = 0;
+    roh.forEach((v, k) => { if (k === 0) { schritte.push({ a: 0, b: v, typ: 'summe' }); lauf = v; } else { schritte.push({ a: lauf, b: lauf + v, typ: v >= 0 ? 'plus' : 'minus', v }); lauf += v; } });
+    schritte.push({ a: 0, b: lauf, typ: 'summe' }); kat.push(d.summeLabel || 'Ergebnis');
+    const T = ticks(Math.min(0, ...schritte.map(s => Math.min(s.a, s.b))), Math.max(0, ...schritte.map(s => Math.max(s.a, s.b))), 5);
+    const L = Math.max(...T.out.map(v => textBreite(d.fmtAchse(v), fsA))) + fs * 0.7, O = fs * 1.4, U = fs * 1.9, pw = Math.max(10, w - L - fs * 0.3), ph = Math.max(10, h - O - U);
+    const y = v => O + ph - (v - T.lo) / (T.hi - T.lo) * ph, band = pw / schritte.length, bw = band * 0.62;
+    let out = '';
+    T.out.forEach(v => { out += `<line x1="${L}" x2="${L + pw}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'dg-null' : 'dg-raster'}"/>` + t(L - fs * 0.45, y(v) + fsA * 0.35, d.fmtAchse(v), 'dg-achse', 'end', fsA); });
+    schritte.forEach((s, k) => {
+      const x = L + band * k + (band - bw) / 2, yt = y(Math.max(s.a, s.b)), hh = Math.max(0.5, Math.abs(y(s.a) - y(s.b)));
+      const c = s.typ === 'summe' ? F.reihe[0] : s.typ === 'plus' ? F.plus : F.minus;
+      out += `<rect class="dg-b" style="--i:${k}" x="${x.toFixed(1)}" y="${yt.toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" rx="${Math.min(fs * 0.2, bw * 0.1).toFixed(1)}" fill="${c}"/>`;
+      if (k < schritte.length - 1) out += `<line class="dg-t" style="--i:${k}" x1="${(x + bw).toFixed(1)}" x2="${(x + band).toFixed(1)}" y1="${y(s.b).toFixed(1)}" y2="${y(s.b).toFixed(1)}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
+      out += t(x + bw / 2, yt - fs * 0.4, s.typ === 'summe' ? d.fmt(s.b) : (s.v > 0 ? '+' : '') + d.fmt(s.v).replace(/^\+/, ''), 'dg-wert dg-t', 'middle', fs * 0.82, `style="--i:${k}"`);
+      out += t(x + bw / 2, O + ph + fs * 1.3, kuerzen(kat[k], band * 0.98, fsA), 'dg-achse', 'middle', fsA);
+    });
+    return out;
+  }
+
+  // ---------------------------------------------------------------- Zeichnen und Animation
+  let zaehler = 0;
+  function zeichne(fig) {
+    const d = daten(fig), typ = fig.dataset.diagramm || 'balken';
+    let svg = fig.querySelector(':scope > svg.dg');
+    if (!svg) { svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'dg'); svg.setAttribute('role', 'img'); fig.insertBefore(svg, fig.firstChild); }
+    if (d.quelle && !fig.querySelector('.dg-quelle')) { const c = document.createElement('figcaption'); c.className = 'dg-quelle'; c.textContent = 'Quelle: ' + d.quelle; fig.appendChild(c); }
+    const r = svg.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height);
+    if (w < 20 || h < 20) return false;
+    const fs = parseFloat(getComputedStyle(fig).fontSize) || 16, F = farben(fig), id = fig.dataset.dgId || (fig.dataset.dgId = 'dg' + (++zaehler));
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.setAttribute('aria-label', (d.titel || fig.getAttribute('aria-label') || 'Diagramm') + ': ' + d.kategorien.map((c, k) => c + ' ' + d.reihen.map(rr => d.fmt(rr.werte[k])).join('/')).join(', '));
+    let inhalt = '';
+    if (d.fehler || !d.reihen.length) inhalt = t(w / 2, h / 2, d.fehler || 'Keine Daten', 'dg-achse', 'middle', fs);
+    else if (typ === 'balken-h') inhalt = balken(d, w, h, fs, F, true);
+    else if (typ === 'linie') inhalt = linie(d, w, h, fs, F, id);
+    else if (typ === 'donut') inhalt = donut(d, w, h, fs, F);
+    else if (typ === 'wasserfall') inhalt = wasserfall(d, w, h, fs, F);
+    else inhalt = balken(d, w, h, fs, F, false);
+    svg.innerHTML = inhalt;
+    fig.dataset.dgGroesse = w + 'x' + h;
+    return true;
+  }
+  // Sichtbar = aktive Folie (Decks) bzw. im Blickfeld (Onepager, Seiten)
+  const deckModus = () => !!document.querySelector('.slide.is-active');
+  const imBlick = new WeakMap();
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => imBlick.set(e.target, e.isIntersecting && e.intersectionRatio > 0.25)), { threshold: [0, 0.25, 0.5] }) : null;
+  const sichtbar = fig => {
+    const z = fig.closest('[data-zeige]'); if (z && !z.classList.contains('ist-sichtbar')) return false;   // Scrollytelling: erst mit seinem Schritt
+    const s = fig.closest('.slide'); if (s && deckModus()) return s.classList.contains('is-active');
+    return io ? !!imBlick.get(fig) : true;
+  };
+  const war = new WeakMap();
+  function pruefe() {
+    figs.forEach(fig => {
+      const r = fig.querySelector(':scope > svg.dg'), g = r ? Math.round(r.getBoundingClientRect().width) + 'x' + Math.round(r.getBoundingClientRect().height) : '';
+      if (!r || (g !== fig.dataset.dgGroesse && !g.startsWith('0x'))) zeichne(fig);
+      const jetzt = sichtbar(fig);
+      if (jetzt && !war.get(fig)) { fig.classList.remove('dg-los'); void fig.offsetWidth; fig.classList.add('dg-los'); }
+      war.set(fig, jetzt);
+    });
+  }
+  function start() {
+    figs.forEach(fig => { if (io) io.observe(fig); zeichne(fig); });
+    pruefe();
+    addEventListener('slidestudio:folie', () => requestAnimationFrame(pruefe));
+    addEventListener('slidestudio:schritt', () => requestAnimationFrame(pruefe));
+    addEventListener('resize', () => requestAnimationFrame(pruefe));
+    setInterval(pruefe, 300);
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => figs.forEach(zeichne));
+  }
+  window.SlideStudioDiagramme = { neu: () => figs.forEach(zeichne) };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- SLIDE-STUDIO-DIAGRAMME:END -->
