@@ -25,7 +25,7 @@ ZIEL = ROOT / "dist" / "public"
 OVERLAY = ROOT / "edition" / "public"
 
 AUSSCHLUSS = [
-    r"^dist/", r"^edition/", r"^tools/release\.sh$", r"^releases\.json$", r"^RELEASES\.md$",
+    r"^dist/", r"^edition/", r"^tools/release\.sh$", r"^tools/build-firmenpaket\.py$", r"^releases\.json$", r"^RELEASES\.md$",
     r"^assets/screenshot-",                                  # zeigen das msg-Logo
     r"^plugins/slides/designs/kunden/",
     r"^plugins/slides/examples/showcase-uniqa\.html$", r"^plugins/slides/examples/vorschau/showcase-uniqa\.jpg$",

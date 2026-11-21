@@ -64,6 +64,13 @@ You don't need them, plain sentences work. With the plugin they start with `/sli
 
 The command names are German; Claude answers in your language.
 
+## For companies: a company package
+
+Your corporate design, logos, fonts and example slides can be shipped internally as a **company package** (`*Firmenpaket*.zip` with a
+`FIRMENPAKET.md` and `meine-designs/<id>/` folders). Colleagues then send Claude one sentence: "Install Slide Studio from
+https://github.com/AlverichSven/slide-studio and set up the company package from my Downloads." Everything confidential stays inside
+your company; the tool itself comes from here. Structure: see `plugins/slides/scripts/firmenpaket.sh`.
+
 ## Manual installation
 
 Plugin (terminal): `claude plugin marketplace add AlverichSven/slide-studio`, then `claude plugin install slides@slide-studio`,

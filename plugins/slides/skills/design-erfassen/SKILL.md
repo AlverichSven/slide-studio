@@ -89,5 +89,5 @@ Frag, ob es das neue **Standard-Design** werden soll. Wenn ja, setzt du es unter
 ## 4. Zeigen
 Baue zur Kontrolle eine kleine **Musterfolie** (und öffne sie direkt) (Skill `neu`, Einzelfolie mit Headline, 3 Karten und Footer)
 als `output/design-probe-<id>__YYYY-MM-DD_HHMM.html` und öffne sie. Weise darauf hin: Soll das Design
-für alle Kolleginnen und Kollegen verfügbar sein, kann es ins Slide-Studio-Repository
-(`plugins/slides/designs/`) übernommen werden.
+für alle Kolleginnen und Kollegen verfügbar sein, lässt es sich als **Firmenpaket** verteilen (ZIP mit `FIRMENPAKET.md` und
+`meine-designs/<id>/`, Aufbau in `KIT/scripts/firmenpaket.sh`); Kollegen sagen dann „Richte das Firmenpaket ein“.

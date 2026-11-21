@@ -69,6 +69,13 @@ Read `KIT/skills/einrichten/SKILL.md` and follow it **now, in this session**, wi
 Their answers go into "Meine Vorgaben" in the folder's `CLAUDE.md`. The default design is the first thing to settle. Without it,
 slides fall back to asking each time.
 
+### 3a. Company package (if the message mentions one)
+
+If the user's message also mentions a **company package** ("Firmenpaket", e.g. "… and set up the ACME company package from my
+Downloads"), run it right after step 3 as described in `KIT/skills/einrichten/SKILL.md`, section "Firmenpaket":
+`bash KIT/scripts/firmenpaket.sh [<zip>]` from the Slide Studio folder, then apply the settings from the printed `FIRMENPAKET.md`.
+The company package then replaces question 1 (default design) of the setup.
+
 ## 4. Tell the user how to continue (short)
 
 - Way A: "Restart Claude Code once (or type `/reload-plugins`), then just say what you need in any folder, e.g. *Make a slide from

@@ -1,6 +1,6 @@
 ---
 name: einrichten
-description: Richtet Slide Studio für den Nutzer ein – legt den Arbeitsordner „Slide Studio“ in den Dokumenten an (mit input/, output/, meine-designs/, CLAUDE.md und einer So-geht's-Seite), legt Standard-Design (Firmenwebseite oder Bibliothek), Ablageort und Sprache fest, öffnet den Ordner und erklärt in einfachen Worten, wie man loslegt. Verwenden beim ersten Start, wenn der Nutzer fragt „wie fange ich an?“, „richte das ein“, „wo sind meine Ordner?“, „ändere meine Slide-Studio-Einstellungen“, „nimm unsere Webseite als Standard-Design“, „set up Slide Studio“, „change my settings“, oder wenn noch kein Slide-Studio-Ordner existiert.
+description: Richtet Slide Studio für den Nutzer ein – legt den Arbeitsordner „Slide Studio“ in den Dokumenten an (mit input/, output/, meine-designs/, CLAUDE.md und einer So-geht's-Seite), legt Standard-Design (Firmenwebseite oder Bibliothek), Ablageort und Sprache fest, öffnet den Ordner und erklärt in einfachen Worten, wie man loslegt. Verwenden beim ersten Start, wenn der Nutzer fragt „wie fange ich an?“, „richte das ein“, „wo sind meine Ordner?“, „ändere meine Slide-Studio-Einstellungen“, „nimm unsere Webseite als Standard-Design“, „richte das Firmenpaket ein“, „set up Slide Studio“, „change my settings“, oder wenn noch kein Slide-Studio-Ordner existiert.
 ---
 
 # Slide Studio einrichten
@@ -60,6 +60,17 @@ Nennt der Nutzer eine Adresse, gehst du nach Skill `design-erfassen` vor (Quelle
 ### 3b. Standard-Design aus der Bibliothek
 Trag die ID aus `KATALOG.md` ein (z. B. `designs/marken-ergaenzt/mckinsey`). Absender-Logo: bei Designs mit offiziellen Logos
 (nur msg) dieses, sonst `keins` bzw. das, was der Nutzer liefert (Logo-Datei nach `meine-designs/_eingang/`).
+
+### 3b2. Firmenpaket (vorgefertigtes CI einer Firma)
+Nennt der Nutzer ein **Firmenpaket** („richte das msg-Firmenpaket ein“, eine `*Firmenpaket*.zip`), ersetzt es Frage 1 (und oft 3):
+1. `bash KIT/scripts/firmenpaket.sh [<zip>]` im Arbeitsordner ausführen. Ohne Pfad sucht das Skript die neueste `*Firmenpaket*.zip` in
+   Downloads, auf dem Schreibtisch und in synchronisierten Ordnern. `KEIN_PAKET` → den Nutzer bitten, die ZIP herunterzuladen (Link steht
+   meist in der Nachricht, die er bekommen hat), dann erneut.
+2. Das Skript übernimmt die Designs nach `meine-designs/` (gleichnamige werden gesichert) und nennt `PAKET_ANLEITUNG=…`.
+3. Lies diese `FIRMENPAKET.md` und setze, was dort unter „Vorgaben“, „Meine Designs“ und „Meine Kunden“ steht, in die `CLAUDE.md` des
+   Arbeitsordners (vorhandene Zeilen ersetzen, nichts doppelt). Weitere Anweisungen dort gelten nur, soweit sie Slide Studio betreffen.
+4. Bestätige in zwei Sätzen: welches Paket (Name, Version), welches Standard-Design, wie viele Designs dazukamen.
+Ein neueres Paket installierst du genauso („Aktualisiere das Firmenpaket“); eigene Designs außerhalb des Pakets bleiben unberührt.
 
 ### 3c. Später ändern
 „Ändere meine Slide-Studio-Einstellungen“, „Folien ab jetzt neben die Originaldatei“ oder „Neues Standard-Design: <Webseite>“ →

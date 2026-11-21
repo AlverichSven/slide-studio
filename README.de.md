@@ -63,6 +63,13 @@ Sie brauchen sie nicht, normale Sätze genügen. Im Plugin beginnen sie mit `/sl
 | `/slides:einrichten` | Einrichten und Einstellungen |
 | `/slides:aktualisieren` | Aktualisieren |
 
+## Für Firmen: ein Firmenpaket
+
+Ihr Corporate Design mit Logos, Schriften und Beispielfolien lässt sich intern als **Firmenpaket** verteilen (`*Firmenpaket*.zip` mit
+`FIRMENPAKET.md` und Ordnern `meine-designs/<id>/`). Kolleginnen und Kollegen schreiben dann: „Installiere mir Slide Studio von
+https://github.com/AlverichSven/slide-studio und richte danach das Firmenpaket aus meinen Downloads ein.“ Alles Vertrauliche bleibt
+in Ihrer Firma, das Werkzeug kommt von hier. Aufbau: siehe `plugins/slides/scripts/firmenpaket.sh`.
+
 ## Von Hand installieren
 
 Plugin (Terminal): `claude plugin marketplace add AlverichSven/slide-studio`, dann `claude plugin install slides@slide-studio`,
