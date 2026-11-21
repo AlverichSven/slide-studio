@@ -31,8 +31,9 @@ Both commands only touch the user's Claude Code settings. If one fails (network,
 The new `/slides:…` commands load only after a restart, so **do not wait**: locate the installed kit and continue with step 3 in this session.
 
 ```bash
-KIT="$(dirname "$(dirname "$(find "$HOME/.claude/plugins" -path '*slide-studio*' -path '*skills/einrichten/SKILL.md' 2>/dev/null | sort | tail -n 1)")")"
-echo "$KIT"   # folder containing designs/, templates/, skills/ …
+KIT="$(find "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins" -path '*slide-studio*' -path '*/skills/einrichten/SKILL.md' 2>/dev/null | sort | tail -n 1)"
+KIT="${KIT%/skills/einrichten/SKILL.md}"
+echo "$KIT"; ls "$KIT"   # must contain designs/, templates/, skills/, workspace/ …
 ```
 
 ## 2B. Folder (ZIP)

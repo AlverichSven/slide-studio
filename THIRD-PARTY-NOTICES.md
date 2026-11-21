@@ -1,5 +1,8 @@
 # Drittanbieter-Hinweise / Third-party notices
 
+Slide Studio selbst steht unter der MIT-Lizenz (`LICENSE`). Marken, Logos und Schriften der in den Design-Profilen beschriebenen
+Marken sind davon nicht erfasst. / Slide Studio is MIT-licensed; trademarks, logos and fonts of the described brands are not covered.
+
 ## Marken-Designs / brand designs
 `plugins/slides/designs/marken/*/DESIGN.md` stammen aus https://github.com/VoltAgent/awesome-design-md
 (Copyright © 2026 VoltAgent, MIT-Lizenz, siehe `plugins/slides/designs/marken/LICENSE-awesome-design-md.txt`).
