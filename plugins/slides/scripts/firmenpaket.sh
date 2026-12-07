@@ -8,6 +8,8 @@
 # Aufbau des Pakets (ein Ordner auf oberster Ebene):
 #   FIRMENPAKET.md        Name, Version und Anweisungen an Claude (Vorgaben, Meine Designs, Meine Kunden)
 #   meine-designs/<id>/   Design-Ordner wie bei eigenen Designs (DESIGN.md, tokens.css, assets/, beispiele/ …)
+#   skills/<name>/        optional: zusätzliche Befehle (SKILL.md) → .claude/skills/<name>/ im Arbeitsordner, mit Marke .firmenpaket,
+#                         damit ein Update des Kits sie nicht entfernt
 # Vorhandene Ordner gleichen Namens in meine-designs/ werden nach meine-designs/_alt/<id>-<zeit>/ gesichert und ersetzt,
 # alle anderen eigenen Designs bleiben unberührt. Am Ende steht PAKET_ANLEITUNG=<pfad zu FIRMENPAKET.md>.
 set -euo pipefail
@@ -49,6 +51,16 @@ for d in "$paket"/meine-designs/*/; do
     mkdir -p "$ziel/_alt"; mv "$ziel/$id" "$ziel/_alt/$id-$stempel"; echo "Gesichert: meine-designs/_alt/$id-$stempel"
   fi
   cp -R "$d" "$ziel/$id"; echo "Übernommen: meine-designs/$id"
+done
+for d in "$paket"/skills/*/; do
+  [ -f "$d/SKILL.md" ] || continue
+  id="$(basename "$d")"
+  if [ $pruefen -eq 1 ]; then echo "WÜRDE: Befehl /$id"; continue; fi
+  mkdir -p "$ordner/.claude/skills"
+  rm -rf "$ordner/.claude/skills/$id"
+  cp -R "$d" "$ordner/.claude/skills/$id"
+  echo "Firmenpaket" > "$ordner/.claude/skills/$id/.firmenpaket"
+  echo "Befehl: /$id (nach Neustart von Claude Code verfügbar)"
 done
 [ $pruefen -eq 1 ] && exit 0
 

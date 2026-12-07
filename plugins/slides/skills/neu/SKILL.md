@@ -17,6 +17,7 @@ Auftrag des Nutzers: $ARGUMENTS
 
 ### 1. Lesen (immer)
 1. `KIT/references/regeln.md`: verbindliche Regeln und Pre-Flight-Checkliste.
+   Dazu `KIT/references/gestaltung.md`: allgemeine Gestaltungsgrundsätze (Eckenradien usw.).
 2. Die `CLAUDE.md` des Arbeitsordners, Abschnitt **„Meine Vorgaben“** und **„Meine Designs“**.
    Diese persönlichen Vorgaben gehen den Standards des Kits vor.
 3. Das Material: alles, was der Nutzer nennt (bei `Ablage: neben Original` an seinem Ort), sonst den Inhalt von `input/`. Lies PDFs, Markdown,

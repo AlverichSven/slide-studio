@@ -7,7 +7,7 @@
 # Im Arbeitsordner ausführen (dort, wo START-HIER.html liegt).
 # Ersetzt: slide-studio/, .claude/skills/slides-*/, START-HIER.html, SO-GEHTS.html, UEBERBLICK.md, INSTALLATION.md, NOTICE.md,
 #          THIRD-PARTY-NOTICES.md, ANLEITUNG-FUER-CLAUDE.md; in der CLAUDE.md nur die Zeilen mit Version und Befehlsliste.
-# Behält:  Ihre Vorgaben in der CLAUDE.md, input/, output/, meine-designs/ und alles andere von Ihnen. Die alte Kit-Version wird gesichert.
+# Behält:  Ihre Vorgaben in der CLAUDE.md, input/, output/, meine-designs/, Befehle aus dem Firmenpaket und alles andere von Ihnen. Die alte Kit-Version wird gesichert.
 set -euo pipefail
 [ $# -eq 1 ] || { sed -n '2,11p' "$0"; exit 1; }
 source "$(cd "$(dirname "$0")" && pwd)/_gemeinsam.sh"
@@ -25,7 +25,9 @@ for f in START-HIER.html SO-GEHTS.html UEBERBLICK.md INSTALLATION.md NOTICE.md T
   [ -f "$neu/$f" ] && cp "$neu/$f" "./$f"
 done
 mkdir -p .claude/skills
-rm -rf .claude/skills/slides-*
+for d in .claude/skills/slides-*/; do            # Befehle aus einem Firmenpaket (Marke .firmenpaket) bleiben
+  [ -d "$d" ] && [ ! -f "$d/.firmenpaket" ] && rm -rf "$d"
+done
 cp -R "$neu/.claude/skills/"slides-* .claude/skills/
 ergaenzt=0
 for f in input/LIESMICH.md output/LIESMICH.md meine-designs/LIESMICH.md meine-designs/_eingang/LIESMICH.md; do

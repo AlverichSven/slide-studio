@@ -13,6 +13,7 @@ Ablauf
   4. Katalog neu bauen, Vorschaubilder einbetten.
   5. Prüfen: Keine internen Begriffe (VERBOTEN) und keine Logo-/Schriftdateien. Bei Funden Abbruch mit Liste.
 """
+import hashlib
 import json
 import re
 import shutil
@@ -38,10 +39,16 @@ AUSSCHLUSS = [
 VERBOTEN = [
     r"sharepoint", r"ssh://git@bitbucket", r"bitbucket\.nexinsure", r"nexinsure\.org", r"msggroup", r"msg\.group", r"msg-systems", r"40_Mac",
     r"prj-Tribe", r"pcbest", r"pddp2", r"frieds4", r"uniqa", r"\bR\+V\b", r"kunden/ruv", r"\bgenerali\b", r"signal iduna",
-    r"wüstenrot", r"\bW&W\b", r"concordia", r"gothaer", r"confluence\.", r"jira\.",
+    r"wüstenrot", r"\bW&W\b", r"concordia", r"gothaer", r"confluence\.[a-z]", r"jira\.[a-z]",   # Hostnamen, nicht „… Jira.“ am Satzende
     r"msg\.Insurance-Suite-Brandbook", r"Tribe PM",
 ]
 # Dateien, in denen ein Treffer erlaubt ist (Begründung im Kommentar)
+# Interne Namen, die nur im Firmenpaket vorkommen (Befehl, Schlüsselvariable). Nur als SHA-256 der kleingeschriebenen
+# Wörter, damit die Namen selbst nicht in der öffentlichen Fassung stehen. Geprüft werden ganze Wörter und Präfixe bis „_“.
+VERBOTEN_HASH = {
+    "53f840d69a9aca6589a07e9c6d289a0b215c62eb44b63c4d7edb1204787db0db",
+    "f11d3232981f01460e4d7f3e7448a6e8ad63ec063e6414fb22734150580baf39",
+}
 VERBOTEN_ERLAUBT = {
     "tools/build-public.py",                                 # enthält die Liste selbst
     "plugins/slides/examples/beispiel-deck-workshop.html",   # Quellenangabe msg.group (öffentliche Website), Freigabe Sven 2026-11-21
@@ -197,7 +204,7 @@ def umformen():
     pj = ZIEL / "plugins/slides/.claude-plugin/plugin.json"
     d = json.loads(pj.read_text(encoding="utf-8"))
     d["description"] = ("Slide Studio (private project by Sven Friederichs, not an official msg product): self-contained HTML slides (16:9), "
-                        "decks and one-pagers from PowerPoint, Excel or any input, in your corporate design or ~90 brand-inspired designs. "
+                        "decks and one-pagers from PowerPoint, Excel or any input, in your corporate design or ~150 brand-inspired designs. "
                         "Presenter mode, morph transitions, charts, scrollytelling, edit and workshop mode.")
     d["homepage"] = d["repository"] = "https://github.com/AlverichSven/slide-studio"
     d["keywords"] = sorted(set(d.get("keywords", []) + ["presentation", "powerpoint", "corporate-design"]))
@@ -206,7 +213,7 @@ def umformen():
     d = json.loads(mj.read_text(encoding="utf-8"))
     d["metadata"]["description"] = "Slide Studio: HTML slides, decks and one-pagers with Claude Code, in your corporate design."
     d["plugins"][0]["description"] = ("PowerPoint → HTML and new HTML presentations from any input, in your own corporate design "
-                                      "(e.g. taken from your website) or one of ~90 brand-inspired designs.")
+                                      "(e.g. taken from your website) or one of ~150 brand-inspired designs.")
     mj.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return zaehler
 
@@ -254,6 +261,12 @@ def pruefen():
             continue
         s = p.read_text(encoding="utf-8", errors="replace")
         s = re.sub(r"base64,[A-Za-z0-9+/=]+", "base64,", s)
+        for m in re.finditer(r"[A-Za-z][A-Za-z0-9_-]{3,}", s):
+            wort = m.group(0).lower()
+            teile = {wort} | ({wort[:wort.index("_") + 1]} if "_" in wort else set())
+            if any(hashlib.sha256(t.encode()).hexdigest() in VERBOTEN_HASH for t in teile):
+                z = s.count("\n", 0, m.start()) + 1
+                funde.append(f"{rel}:{z}: interner Name (Firmenpaket)")
         for m in muster.finditer(s):
             z = s.count("\n", 0, m.start()) + 1
             ctx = s[max(0, m.start() - 50):m.end() + 50].replace("\n", " ")

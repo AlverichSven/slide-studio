@@ -113,6 +113,7 @@ Ausnahmen: Einzelfolien, Designs, in denen der Nutzer schon gebaut hat, reine Te
 - [ ] Eigene Farbe und Kundenfarbe korrekt zugeordnet. Highlight-Farbe sparsam.
 - [ ] Genau eine Kernbotschaft pro Folie erkennbar.
 - [ ] Design-Profil sichtbar umgesetzt (Farben, Schrift-Charakter, Radien, Tonalität).
+- [ ] Gestaltungsgrundsätze aus `references/gestaltung.md` eingehalten (z. B. verschachtelte Ecken konzentrisch).
 - [ ] Datei ist eigenständig lauffähig (Doppelklick), keine Konsolenfehler.
 - [ ] Keine fremden Logos und keine erfundenen Zahlen.
 - [ ] Neue, datierte Datei am Ablageort, nichts überschrieben.

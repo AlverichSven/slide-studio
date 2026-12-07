@@ -128,12 +128,28 @@
   "pfad": "designs/marken/airtable/DESIGN.md"
  },
  {
+  "id": "marken/algolia",
+  "kategorie": "marken",
+  "name": "Algolia",
+  "standard": false,
+  "beschreibung": "An analysis of Algolia's design language — a midnight-navy enterprise SaaS system that alternates deep #000033 bands with pale grey content sections, sets every …",
+  "pfad": "designs/marken/algolia/DESIGN.md"
+ },
+ {
   "id": "marken/aljazeera",
   "kategorie": "marken",
   "name": "Al Jazeera",
   "standard": false,
   "beschreibung": "An analysis of Al Jazeera's design language — a hard-news editorial system built on flat white paper and dense Roboto headline stacks, signed by one saturated orange …",
   "pfad": "designs/marken/aljazeera/DESIGN.md"
+ },
+ {
+  "id": "marken/anthropic",
+  "kategorie": "marken",
+  "name": "Anthropic",
+  "standard": false,
+  "beschreibung": "An analysis of Anthropic's design language — a quiet, editorial research-lab site on warm ivory paper, where a sans-bold lead phrase runs straight into a serif …",
+  "pfad": "designs/marken/anthropic/DESIGN.md"
  },
  {
   "id": "marken/apple",
@@ -144,12 +160,36 @@
   "pfad": "designs/marken/apple/DESIGN.md"
  },
  {
+  "id": "marken/arc",
+  "kategorie": "marken",
+  "name": "Arc",
+  "standard": false,
+  "beschreibung": "An analysis of Arc's design language — a single-page farewell letter that opens on a near-black band of handwritten signatures, tears along a scalloped edge into a …",
+  "pfad": "designs/marken/arc/DESIGN.md"
+ },
+ {
+  "id": "marken/basecamp",
+  "kategorie": "marken",
+  "name": "Basecamp",
+  "standard": false,
+  "beschreibung": "An analysis of Basecamp's design language — a plain-spoken, document-like marketing system built on a rotating pastel canvas, a single blue action colour, and a yellow …",
+  "pfad": "designs/marken/basecamp/DESIGN.md"
+ },
+ {
   "id": "marken/binance",
   "kategorie": "marken",
   "name": "Binance",
   "standard": false,
   "beschreibung": "A confident financial-platform interface anchored on a deep near-black canvas, where Binance's iconic yellow (#FCD535) carries every primary CTA, brand accent, and …",
   "pfad": "designs/marken/binance/DESIGN.md"
+ },
+ {
+  "id": "marken/bitbucket",
+  "kategorie": "marken",
+  "name": "Bitbucket",
+  "standard": false,
+  "beschreibung": "An analysis of Bitbucket's design language — Atlassian's code-hosting product told on a bright white canvas in one saturated blue, with soft-geometric Charlie Display …",
+  "pfad": "designs/marken/bitbucket/DESIGN.md"
  },
  {
   "id": "marken/bmw",
@@ -182,6 +222,30 @@
   "standard": false,
   "beschreibung": "A clean, calendar-software-first interface anchored on white canvas with black primary CTAs and custom Cal Sans display typography. The system reads as friendly modern …",
   "pfad": "designs/marken/cal/DESIGN.md"
+ },
+ {
+  "id": "marken/character",
+  "kategorie": "marken",
+  "name": "Character",
+  "standard": false,
+  "beschreibung": "An analysis of Character.AI's design language — a quiet zinc-grey product shell where a single near-black pill carries every call to action, a rounded white sign-up …",
+  "pfad": "designs/marken/character/DESIGN.md"
+ },
+ {
+  "id": "marken/chase",
+  "kategorie": "marken",
+  "name": "Chase",
+  "standard": false,
+  "beschreibung": "An inspired interpretation of Chase's design language — a high-trust consumer-banking system built on a single saturated Chase Blue, a deliberately separate \"open an …",
+  "pfad": "designs/marken/chase/DESIGN.md"
+ },
+ {
+  "id": "marken/circleci",
+  "kategorie": "marken",
+  "name": "Circleci",
+  "standard": false,
+  "beschreibung": "An analysis of CircleCI's design language — a cool-grey developer-platform system that alternates pale #f4f6f9 bands with deep navy panels, sets light-weight Inter …",
+  "pfad": "designs/marken/circleci/DESIGN.md"
  },
  {
   "id": "marken/claude",
@@ -240,6 +304,22 @@
   "pfad": "designs/marken/cursor/DESIGN.md"
  },
  {
+  "id": "marken/databricks",
+  "kategorie": "marken",
+  "name": "Databricks",
+  "standard": false,
+  "beschreibung": "An analysis of Databricks's design language — an enterprise data platform site that alternates white and warm-stone bands with deep navy-teal sections, sets everything …",
+  "pfad": "designs/marken/databricks/DESIGN.md"
+ },
+ {
+  "id": "marken/deepseek",
+  "kategorie": "marken",
+  "name": "Deepseek",
+  "standard": false,
+  "beschreibung": "An analysis of DeepSeek's design language — a quiet research-lab front door built around one glass prompt box floating in a pale blue sky, thin geometric Montserrat …",
+  "pfad": "designs/marken/deepseek/DESIGN.md"
+ },
+ {
   "id": "marken/dell-1996",
   "kategorie": "marken",
   "name": "Dell (1996)",
@@ -254,6 +334,22 @@
   "standard": false,
   "beschreibung": "An analysis of DJI's design language — a product-photography showroom for drones and cameras, where full-bleed studio renders sit in square, gutter-separated tiles on a …",
   "pfad": "designs/marken/dji/DESIGN.md"
+ },
+ {
+  "id": "marken/docker",
+  "kategorie": "marken",
+  "name": "Docker",
+  "standard": false,
+  "beschreibung": "An analysis of Docker's design language — a warm off-white developer site that alternates near-black and electric-blue bands with rounded 48px tops, sets everything in …",
+  "pfad": "designs/marken/docker/DESIGN.md"
+ },
+ {
+  "id": "marken/dribbble",
+  "kategorie": "marken",
+  "name": "Dribbble",
+  "standard": false,
+  "beschreibung": "An analysis of Dribbble's design language — a white, gallery-first marketplace set in Mona Sans, where near-black ink pills carry every action, a single pink marks …",
+  "pfad": "designs/marken/dribbble/DESIGN.md"
  },
  {
   "id": "marken/elevenlabs",
@@ -296,6 +392,54 @@
   "pfad": "designs/marken/framer/DESIGN.md"
  },
  {
+  "id": "marken/gamma",
+  "kategorie": "marken",
+  "name": "Gamma",
+  "standard": false,
+  "beschreibung": "An analysis of Gamma's design language — a dreamlike presentation-tool brand that travels from a starry navy night through bright sky gradients to a dusk footer, set in …",
+  "pfad": "designs/marken/gamma/DESIGN.md"
+ },
+ {
+  "id": "marken/gemini",
+  "kategorie": "marken",
+  "name": "Gemini",
+  "standard": false,
+  "beschreibung": "An analysis of Gemini's design language — a signed-out AI chat shell on warm off-white, where a white left rail, one floating white prompt pill and a soft sky-blue glow …",
+  "pfad": "designs/marken/gemini/DESIGN.md"
+ },
+ {
+  "id": "marken/ghost",
+  "kategorie": "marken",
+  "name": "Ghost",
+  "standard": false,
+  "beschreibung": "An analysis of Ghost's design language — a confident open-source publishing brand set in bold Inter, moving through white, slate, navy and near-black bands, with small …",
+  "pfad": "designs/marken/ghost/DESIGN.md"
+ },
+ {
+  "id": "marken/gitbook",
+  "kategorie": "marken",
+  "name": "Gitbook",
+  "standard": false,
+  "beschreibung": "An analysis of GitBook's design language — a bright, paper-white documentation brand where warm near-black pill buttons do the work, a single hot orange marks the key …",
+  "pfad": "designs/marken/gitbook/DESIGN.md"
+ },
+ {
+  "id": "marken/github",
+  "kategorie": "marken",
+  "name": "Github",
+  "standard": false,
+  "beschreibung": "An analysis of GitHub's design language — a graph-paper marketing site that frames every page in hairline grid columns, switches between a white light theme (home, …",
+  "pfad": "designs/marken/github/DESIGN.md"
+ },
+ {
+  "id": "marken/gitlab",
+  "kategorie": "marken",
+  "name": "Gitlab",
+  "standard": false,
+  "beschreibung": "An analysis of GitLab's design language — a square-cornered, near-black and off-white enterprise system that alternates graphite bands with paper-white pricing grids, …",
+  "pfad": "designs/marken/gitlab/DESIGN.md"
+ },
+ {
   "id": "marken/hashicorp",
   "kategorie": "marken",
   "name": "HashiCorp",
@@ -312,6 +456,14 @@
   "pfad": "designs/marken/hp/DESIGN.md"
  },
  {
+  "id": "marken/huggingface",
+  "kategorie": "marken",
+  "name": "Huggingface",
+  "standard": false,
+  "beschreibung": "An analysis of Hugging Face's design language — a white, developer-dense hub built from Tailwind grays, where black pill and rounded-rectangle buttons carry every …",
+  "pfad": "designs/marken/huggingface/DESIGN.md"
+ },
+ {
   "id": "marken/ibm",
   "kategorie": "marken",
   "name": "IBM",
@@ -326,6 +478,14 @@
   "standard": false,
   "beschreibung": "An editorial customer-service marketing canvas built around a soft cream-white ground, charcoal type set in Saans (Intercom's proprietary geometric sans), and a single …",
   "pfad": "designs/marken/intercom/DESIGN.md"
+ },
+ {
+  "id": "marken/jenkins",
+  "kategorie": "marken",
+  "name": "Jenkins",
+  "standard": false,
+  "beschreibung": "An analysis of Jenkins's design language — a plain, document-first open-source site on white, framed by a charcoal top bar and a saturated cerulean footer, where a …",
+  "pfad": "designs/marken/jenkins/DESIGN.md"
  },
  {
   "id": "marken/jobright",
@@ -352,12 +512,28 @@
   "pfad": "designs/marken/lamborghini/DESIGN.md"
  },
  {
+  "id": "marken/langchain",
+  "kategorie": "marken",
+  "name": "Langchain",
+  "standard": false,
+  "beschreibung": "An analysis of LangChain's design language — a near-black engineering site lit in pale ice blue, where ultra-light TWK Lausanne headlines meet a monospaced Aeonik Mono …",
+  "pfad": "designs/marken/langchain/DESIGN.md"
+ },
+ {
   "id": "marken/linear.app",
   "kategorie": "marken",
   "name": "Linear",
   "standard": false,
   "beschreibung": "A near-black product-focused marketing canvas built around #010102 (the deepest dark surface of any tool in this collection), light gray text (#f7f8f8), and the …",
   "pfad": "designs/marken/linear.app/DESIGN.md"
+ },
+ {
+  "id": "marken/loom",
+  "kategorie": "marken",
+  "name": "Loom",
+  "standard": false,
+  "beschreibung": "An analysis of Loom's design language — a friendly, video-first SaaS system built on crisp white paper, a single confident cobalt blue, and oversized pillowy rounded …",
+  "pfad": "designs/marken/loom/DESIGN.md"
  },
  {
   "id": "marken/lovable",
@@ -392,6 +568,14 @@
   "pfad": "designs/marken/meta/DESIGN.md"
  },
  {
+  "id": "marken/midjourney",
+  "kategorie": "marken",
+  "name": "Midjourney",
+  "standard": false,
+  "beschreibung": "An analysis of Midjourney's design language — a two-faced system: a midnight-indigo landing page set in JetBrains Mono under a warped ASCII-art wordmark, with …",
+  "pfad": "designs/marken/midjourney/DESIGN.md"
+ },
+ {
   "id": "marken/minimax",
   "kategorie": "marken",
   "name": "Minimax",
@@ -424,6 +608,22 @@
   "pfad": "designs/marken/mistral.ai/DESIGN.md"
  },
  {
+  "id": "marken/mixpanel",
+  "kategorie": "marken",
+  "name": "Mixpanel",
+  "standard": false,
+  "beschreibung": "An analysis of Mixpanel's design language — a pale, hairline-ruled analytics brand set in Garnett, with graphite and soft-grey pill buttons, prismatic violet-to-coral …",
+  "pfad": "designs/marken/mixpanel/DESIGN.md"
+ },
+ {
+  "id": "marken/monday",
+  "kategorie": "marken",
+  "name": "Monday",
+  "standard": false,
+  "beschreibung": "An inspired interpretation of monday.com's design language — a bright, status-driven Work OS aesthetic that pairs heavy Poppins display type and tight negative tracking …",
+  "pfad": "designs/marken/monday/DESIGN.md"
+ },
+ {
   "id": "marken/mongodb",
   "kategorie": "marken",
   "name": "MongoDB",
@@ -446,6 +646,14 @@
   "standard": false,
   "beschreibung": "An analysis of NerdWallet's design language — a personal-finance comparison platform built almost entirely from one deep green and a ladder of mints beneath it. …",
   "pfad": "designs/marken/nerdwallet/DESIGN.md"
+ },
+ {
+  "id": "marken/netlify",
+  "kategorie": "marken",
+  "name": "Netlify",
+  "standard": false,
+  "beschreibung": "An analysis of Netlify's design language — a warm off-white canvas of large rounded white stages, near-black Systemia headlines set tight, one electric-cyan pill for …",
+  "pfad": "designs/marken/netlify/DESIGN.md"
  },
  {
   "id": "marken/nike",
@@ -472,6 +680,14 @@
   "pfad": "designs/marken/notion/DESIGN.md"
  },
  {
+  "id": "marken/nuxt",
+  "kategorie": "marken",
+  "name": "Nuxt",
+  "standard": false,
+  "beschreibung": "An analysis of Nuxt's design language — a dark-native developer site on near-black neutrals, where Outfit display headlines, a single mint-green accent and …",
+  "pfad": "designs/marken/nuxt/DESIGN.md"
+ },
+ {
   "id": "marken/nvidia",
   "kategorie": "marken",
   "name": "Nvidia",
@@ -486,6 +702,14 @@
   "standard": false,
   "beschreibung": "/",
   "pfad": "designs/marken/ollama/DESIGN.md"
+ },
+ {
+  "id": "marken/openai",
+  "kategorie": "marken",
+  "name": "Openai",
+  "standard": false,
+  "beschreibung": "An editorial, library-like marketing system anchored on a near-monochrome stage — black ink, paper white, and a single soft-gray utility surface — that lets full-bleed …",
+  "pfad": "designs/marken/openai/DESIGN.md"
  },
  {
   "id": "marken/opencode.ai",
@@ -512,12 +736,44 @@
   "pfad": "designs/marken/oura/DESIGN.md"
  },
  {
+  "id": "marken/palantir",
+  "kategorie": "marken",
+  "name": "Palantir",
+  "standard": false,
+  "beschreibung": "Palantir is enterprise software for governments, defense organizations, and industrial operators that ship software with consequence. The visual system is …",
+  "pfad": "designs/marken/palantir/DESIGN.md"
+ },
+ {
+  "id": "marken/paypal",
+  "kategorie": "marken",
+  "name": "Paypal",
+  "standard": false,
+  "beschreibung": "An analysis of PayPal's design language — a monochrome-first marketing system where black ink and white canvas carry colossal PayPal Pro headlines at weight 900, and …",
+  "pfad": "designs/marken/paypal/DESIGN.md"
+ },
+ {
+  "id": "marken/perplexity",
+  "kategorie": "marken",
+  "name": "Perplexity",
+  "standard": false,
+  "beschreibung": "An analysis of Perplexity's design language — a near-white answer engine run from a quiet left rail, where a deep teal-navy ink replaces black, translucent ink tints …",
+  "pfad": "designs/marken/perplexity/DESIGN.md"
+ },
+ {
   "id": "marken/pinterest",
   "kategorie": "marken",
   "name": "Pinterest",
   "standard": false,
   "beschreibung": "/",
   "pfad": "designs/marken/pinterest/DESIGN.md"
+ },
+ {
+  "id": "marken/planetscale",
+  "kategorie": "marken",
+  "name": "Planetscale",
+  "standard": false,
+  "beschreibung": "An analysis of PlanetScale's design language — a database site typeset like a plain-text manual, with one 16px monospace size on off-white, one-pixel boxes, ASCII …",
+  "pfad": "designs/marken/planetscale/DESIGN.md"
  },
  {
   "id": "marken/playstation",
@@ -534,6 +790,22 @@
   "standard": false,
   "beschreibung": "/",
   "pfad": "designs/marken/posthog/DESIGN.md"
+ },
+ {
+  "id": "marken/prisma",
+  "kategorie": "marken",
+  "name": "Prisma",
+  "standard": false,
+  "beschreibung": "An analysis of Prisma's design language — a bright white developer-platform site built from soft-cornered white cards on a paper-grain canvas, near-black pill CTAs, …",
+  "pfad": "designs/marken/prisma/DESIGN.md"
+ },
+ {
+  "id": "marken/ramp",
+  "kategorie": "marken",
+  "name": "Ramp",
+  "standard": false,
+  "beschreibung": "An analysis of Ramp's design language — a quiet, near-monochrome finance system on white and warm stone surfaces, set entirely in one regular-weight grotesque, where a …",
+  "pfad": "designs/marken/ramp/DESIGN.md"
  },
  {
   "id": "marken/raycast",
@@ -560,12 +832,28 @@
   "pfad": "designs/marken/replicate/DESIGN.md"
  },
  {
+  "id": "marken/replit",
+  "kategorie": "marken",
+  "name": "Replit",
+  "standard": false,
+  "beschreibung": "An analysis of Replit's design language — a warm creation-tool brand set in tightly tracked Replit Diatype on cream, with a glowing prompt box, orange 8px actions, …",
+  "pfad": "designs/marken/replit/DESIGN.md"
+ },
+ {
   "id": "marken/resend",
   "kategorie": "marken",
   "name": "Resend",
   "standard": false,
   "beschreibung": "/",
   "pfad": "designs/marken/resend/DESIGN.md"
+ },
+ {
+  "id": "marken/retool",
+  "kategorie": "marken",
+  "name": "Retool",
+  "standard": false,
+  "beschreibung": "An analysis of Retool's design language — a warm charcoal-and-bone site with light Saans headlines, Px Grotesk labels, bone pill buttons, hairline grids, a bone prompt …",
+  "pfad": "designs/marken/retool/DESIGN.md"
  },
  {
   "id": "marken/revolut",
@@ -616,12 +904,28 @@
   "pfad": "designs/marken/shopify/DESIGN.md"
  },
  {
+  "id": "marken/sketch",
+  "kategorie": "marken",
+  "name": "Sketch",
+  "standard": false,
+  "beschreibung": "An analysis of Sketch's design language — a calm, designer-first Mac brand that sets Reckless serif headlines over Inter on soft grey canvases, uses glossy black pills …",
+  "pfad": "designs/marken/sketch/DESIGN.md"
+ },
+ {
   "id": "marken/slack",
   "kategorie": "marken",
   "name": "Slack",
   "standard": false,
   "beschreibung": "An inspired interpretation of Slacc's design language — a workplace messaging brand built on a deep aubergine primary, with cream-lavender hero gradients, blue inline …",
   "pfad": "designs/marken/slack/DESIGN.md"
+ },
+ {
+  "id": "marken/snowflake",
+  "kategorie": "marken",
+  "name": "Snowflake",
+  "standard": false,
+  "beschreibung": "An analysis of Snowflake's design language — a bright enterprise site on white and cool-grey bands, where one sky blue carries every primary action, highlighted …",
+  "pfad": "designs/marken/snowflake/DESIGN.md"
  },
  {
   "id": "marken/spacex",
@@ -640,6 +944,14 @@
   "pfad": "designs/marken/spotify/DESIGN.md"
  },
  {
+  "id": "marken/squareup",
+  "kategorie": "marken",
+  "name": "Squareup",
+  "standard": false,
+  "beschreibung": "An inspired interpretation of Square's design language — a humanistic commerce platform that pairs a custom high-contrast display serif with confident geometric sans …",
+  "pfad": "designs/marken/squareup/DESIGN.md"
+ },
+ {
   "id": "marken/starbucks",
   "kategorie": "marken",
   "name": "Starbucks",
@@ -648,12 +960,28 @@
   "pfad": "designs/marken/starbucks/DESIGN.md"
  },
  {
+  "id": "marken/storybook",
+  "kategorie": "marken",
+  "name": "Storybook",
+  "standard": false,
+  "beschreibung": "An analysis of Storybook's design language — a developer-tool site that opens on a midnight-navy home page lit by pink, orange and blue glows, then switches to bright …",
+  "pfad": "designs/marken/storybook/DESIGN.md"
+ },
+ {
   "id": "marken/stripe",
   "kategorie": "marken",
   "name": "Stripe",
   "standard": false,
   "beschreibung": "An inspired interpretation of Stripi's design language — a financial-infrastructure brand built on a deep navy ink, an electric indigo primary, and a recurring …",
   "pfad": "designs/marken/stripe/DESIGN.md"
+ },
+ {
+  "id": "marken/suno",
+  "kategorie": "marken",
+  "name": "Suno",
+  "standard": false,
+  "beschreibung": "An analysis of Suno's design language — a dark, listening-room interface where ivory pill buttons and a light Editorial New serif sit on near-black, cover art supplies …",
+  "pfad": "designs/marken/suno/DESIGN.md"
  },
  {
   "id": "marken/supabase",
@@ -672,6 +1000,22 @@
   "pfad": "designs/marken/superhuman/DESIGN.md"
  },
  {
+  "id": "marken/svelte",
+  "kategorie": "marken",
+  "name": "Svelte",
+  "standard": false,
+  "beschreibung": "An analysis of Svelte's design language — a quiet, editorial framework site on near-white paper, where DM Serif Display headlines and Georgia prose read like a printed …",
+  "pfad": "designs/marken/svelte/DESIGN.md"
+ },
+ {
+  "id": "marken/tailwindcss",
+  "kategorie": "marken",
+  "name": "Tailwindcss",
+  "standard": false,
+  "beschreibung": "An analysis of Tailwind CSS's design language — a white drafting sheet ruled with almost invisible lines, huge tightly tracked Inter headlines, ghosted utility classes …",
+  "pfad": "designs/marken/tailwindcss/DESIGN.md"
+ },
+ {
   "id": "marken/tesla",
   "kategorie": "marken",
   "name": "Tesla",
@@ -686,6 +1030,22 @@
   "standard": false,
   "beschreibung": "The Verge's 2024 redesign feels like somebody wired a Condé Nast magazine to a chiptune soundboard. The canvas is almost-black (`#131313`), the headlines are built from …",
   "pfad": "designs/marken/theverge/DESIGN.md"
+ },
+ {
+  "id": "marken/threads",
+  "kategorie": "marken",
+  "name": "Threads",
+  "standard": false,
+  "beschreibung": "An analysis of Threads's design language — a monochrome, content-first social shell set in the platform system face on white, where a black pill-cornered Log in button, …",
+  "pfad": "designs/marken/threads/DESIGN.md"
+ },
+ {
+  "id": "marken/todoist",
+  "kategorie": "marken",
+  "name": "Todoist",
+  "standard": false,
+  "beschreibung": "An analysis of Todoist's design language — a calm, warm productivity brand on an off-white page, with Graphik semibold headlines, Inter copy, a single tactile red …",
+  "pfad": "designs/marken/todoist/DESIGN.md"
  },
  {
   "id": "marken/together.ai",
@@ -704,12 +1064,28 @@
   "pfad": "designs/marken/uber/DESIGN.md"
  },
  {
+  "id": "marken/v0",
+  "kategorie": "marken",
+  "name": "V0",
+  "standard": false,
+  "beschreibung": "An analysis of v0's design language — a near-monochrome product site on an off-white canvas, where a single prompt box carries the home page, Geist headlines run with …",
+  "pfad": "designs/marken/v0/DESIGN.md"
+ },
+ {
   "id": "marken/vercel",
   "kategorie": "marken",
   "name": "Vercel",
   "standard": false,
   "beschreibung": "An inspired interpretation of Vercel's design language — a developer-platform brand whose surface is a stark black-and-ink duet on near-white canvas, broken at hero …",
   "pfad": "designs/marken/vercel/DESIGN.md"
+ },
+ {
+  "id": "marken/vite",
+  "kategorie": "marken",
+  "name": "Vite",
+  "standard": false,
+  "beschreibung": "An analysis of Vite's design language — a dark, ruled marketing page where a near-black canvas is sliced into hairline-framed cells, a grainy electric-violet texture …",
+  "pfad": "designs/marken/vite/DESIGN.md"
  },
  {
   "id": "marken/vodafone",
@@ -766,6 +1142,14 @@
   "standard": false,
   "beschreibung": "An inspired interpretation of xAI's design language — Elon Musk's frontier-AI company whose web surface is a strict near-black canvas broken only by white pill …",
   "pfad": "designs/marken/x.ai/DESIGN.md"
+ },
+ {
+  "id": "marken/ysl",
+  "kategorie": "marken",
+  "name": "Ysl",
+  "standard": false,
+  "beschreibung": "An analysis of Saint Laurent's design language — a severe black-on-white luxury storefront where the interface all but disappears behind photography, set entirely in …",
+  "pfad": "designs/marken/ysl/DESIGN.md"
  },
  {
   "id": "marken/zapier",

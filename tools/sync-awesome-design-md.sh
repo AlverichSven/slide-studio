@@ -26,6 +26,10 @@ anzahl=0
 for dir in "$QUELLE"/design-md/*/; do
   name="$(basename "$dir")"
   [[ -f "$dir/DESIGN.md" ]] || continue
+  # Im Kit selbst ausgearbeitete Profile (designs/marken-ergaenzt/) haben Vorrang, keine Doppelung.
+  if [[ -d "$ROOT/plugins/slides/designs/marken-ergaenzt/$name" ]]; then
+    echo "übersprungen: $name (eigenes Profil in marken-ergaenzt)"; continue
+  fi
   mkdir -p "$ZIEL/$name"
   cp "$dir/DESIGN.md" "$ZIEL/$name/DESIGN.md"
   anzahl=$((anzahl + 1))
