@@ -1,5 +1,13 @@
 # Releases
 
+## 1.9.0 · scroll stages, default check / Scroll-Bühnen, Default-Check
+
+- Default check: Claude names the obvious solution first and departs from it for a reason from your case; list of typical AI patterns in text / Default-Check: erst die übliche Lösung benennen, dann begründet abweichen; Liste typischer KI-Muster im Text
+- Scroll stages for one-pagers: a stage driven by scroll progress, a path that draws itself step by step, a sideways card reel, a wordmark fitted to the exact width / Scroll-Bühnen für Onepager: Bühne mit Scroll-Fortschritt, Pfad, der sich Etappe für Etappe zeichnet, seitliches Band, Wortmarke auf genaue Breite
+- Own smooth scrolling without a library, off on touch devices and with reduced motion / Eigenes sanftes Scrollen ohne Bibliothek, aus bei Touch und „Bewegung reduzieren“
+- One scroll moment per page, checked at scroll stations with scripts/scrolly-check.js / Ein Scroll-Moment je Seite, geprüft an Scroll-Stationen mit scripts/scrolly-check.js
+- Company packages: setup takes a company's defaults from FIRMA.md / Firmenpakete: Einrichten übernimmt die Vorgaben einer Firma aus FIRMA.md
+
 ## 1.7.0 · 147 designs / 147 Designs
 
 - 48 new brand profiles from awesome-design-md, now 132 brands and 147 designs in total (e.g. Anthropic, OpenAI, Gemini, GitHub, Docker, Snowflake, PayPal, YSL) / 48 neue Markenprofile, jetzt 132 Marken und 147 Designs

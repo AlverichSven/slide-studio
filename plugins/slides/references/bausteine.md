@@ -41,7 +41,7 @@ dann die Innenabstände der Karten, zuletzt die Schriftgrößen.
 | Workshop-Begleiter | Zeitplan mit Jetzt-Markierung, Leitfragen-Felder, Go/No-Go, „Festgehalten“-Folien, Workshop-Modus | `examples/beispiel-workshop-begleiter.html` |
 | Design-Showcases | Dieselbe Botschaft in verschiedenen Designs | `examples/showcase-*.html` |
 | Excel → Diagramme | Excel mit drei Blättern als Deck: Linie, Balken, Donut, Wasserfall, hochzählende Kennzahlen, Morph, Präsentieren | `examples/beispiel-excel-nachher.html` (Daten `beispiel-excel-vorher.xlsx`) |
-| Scrollytelling-Onepager | Leave-behind zum Nachschicken: einblenden, hochzählen, stehende Grafik mit Schritten, Lesefortschritt | `examples/beispiel-scrolly-onepager.html` |
+| Scrollytelling-Onepager | Leave-behind zum Nachschicken: einblenden, hochzählen, stehende Grafik mit Schritten, Lesefortschritt, Scroll-Bühnen (Pfad, Band) | `examples/beispiel-scrolly-onepager.html` |
 | PowerPoint → HTML | Textlastige PPTX (`beispiel-pptx-vorher.pptx`), übersetzt in ein Deck: Titel als Aussagen, Pipeline, neu gezeichnetes Diagramm | `examples/beispiel-pptx-nachher.html` |
 
 ## Bearbeiten-Modus (Editor)
@@ -75,7 +75,7 @@ Reihenfolge und Erhalt vorhandener Module regelt das Skript (Bearbeiten, Worksho
 | `bearbeiten` | ✎ Texte und Schriftgrößen im Browser, Änderungsprotokoll (Taste E) | auf Wunsch, siehe „Bearbeiten-Modus“ |
 | `workshop` | Mitschrift im Termin (Taste W), `references/workshop-modus.md` | bei Workshop-Signalen vorschlagen |
 | `praesentation` | Referentenansicht (P), Laser (L), Spotlight (S, +/−), Zeichnen (Z, C löscht), Schwarzbild (B), Handout drucken (H), Hilfe (?) | **bei jedem Deck** |
-| `scrolly` | einblenden, hochzählen, stehende Grafik mit Schritten, Lesefortschritt | Onepager/Leave-behind; `data-zaehlen` auch in Decks |
+| `scrolly` | einblenden, hochzählen, stehende Grafik mit Schritten, Lesefortschritt, Scroll-Bühnen, Wortmarke, sanftes Scrollen | Onepager/Leave-behind; `data-zaehlen` auch in Decks |
 | `diagramme` | Diagramme aus Daten, `references/diagramme.md` | sobald ein Diagramm vorkommt |
 
 ## Präsentieren
@@ -106,13 +106,78 @@ Reihenfolge und Erhalt vorhandener Module regelt das Skript (Bearbeiten, Worksho
 </section>
 ```
 - Inhalt steht immer im HTML; ohne Bewegung (Druck, „Bewegung reduzieren“) ist alles sofort sichtbar.
-- Sparsam: höchstens ein Scrolly-Block je Seite, Einblenden für Abschnitte, nicht für jeden Absatz.
+- Sparsam: Einblenden für Abschnitte, nicht für jeden Absatz.
+
+**Ein Scroll-Moment je Seite.** Eine Seite hat genau eine Sache, die passiert, weil man scrollt. Benenne sie vor dem Bauen in einem
+Satz, etwa „Beim Scrollen zeichnet sich der Weg einer Schadenmeldung vom Kunden bis zur Zahlung.“ Gelingt der Satz nicht, hat die Seite
+noch keinen. Alles andere bleibt so ruhig, dass dieser Moment wirkt: Einblenden für die übrigen Abschnitte und höchstens ein zusätzlicher
+Typo-Effekt. Der Hauptmoment ist entweder ein `data-scrolly` oder eine Bühne; eine zweite Bühne darf nur als ruhiger Nebenmoment weiter
+unten stehen, mit normalen Abschnitten dazwischen. Mehr als einen aufwendigen Effekt je Bildschirmhöhe gibt es nicht.
+
+### Scroll-Bühnen (`data-buehne`)
+
+```html
+<section data-buehne="400">                       <!-- Länge in svh, Standard 300 -->
+  <div class="buehne-bild">                        <!-- erstes Kind: steht, solange die Bühne durchläuft -->
+    <h2 data-fenster="0.05-0.35">…</h2>             <!-- --t läuft von 0 bis 1, während --p von 0,05 bis 0,35 geht -->
+    <div data-fenster="0.3-0.7" data-kurve="weich">…</div>
+    <p data-ab="0.6">…</p>                          <!-- .ist-da ab --p 0,6 -->
+    <div class="buehne-auslauf" style="--auslauf: var(--bg-2)"></div>
+  </div>
+</section>
+```
+- Die Sektion bekommt `--p` (0, wenn ihre Oberkante oben ankommt, 1, wenn das stehende Bild weiterläuft). Kurven: `aus` (Standard), `weich`, `linear`.
+- Gestaltung schreibst du in CSS und **immer mit Rückfall 1**, damit ohne JavaScript, im Druck und unter „Bewegung reduzieren“ der Endzustand
+  steht: `opacity: var(--t, 1); transform: translateY(calc((1 - var(--t, 1)) * 3rem))`. Auf diese Eigenschaften gehört keine `transition`.
+- Bei jedem Schwellenwechsel kommt das Ereignis `slidestudio:buehne` mit `{ buehne, p }`.
+- **Ohne Naht:** Die letzte Ebene einer Bühne endet in der Hintergrundfarbe des folgenden Abschnitts. `.buehne-auslauf` blendet unten in
+  `--auslauf` aus (Standard `var(--bg)`).
+- **Stolperfallen:** `position: sticky` versagt, wenn ein Vorfahre `overflow: hidden|auto|scroll` oder ein `transform` hat. Gegen waagrechtes
+  Scrollen deshalb `overflow-x: clip` auf `html, body`, nie `hidden` (das Modul setzt es selbst, sobald es eine Bühne gibt). Ein fester Kopf
+  liegt über dem stehenden Bild, also oben Platz lassen.
+
+**Pfad, der sich zeichnet** (Prozess, Roadmap, Antragsstrecke, Zeitstrahl), steht in einer Bühne:
+```html
+<svg data-pfad viewBox="0 0 1200 360" role="img" aria-label="…">
+  <path class="pfad-spur" d="…"/>                  <!-- blasse Gesamtlinie, optional -->
+  <path data-etappe d="…"/><path data-etappe d="…"/> <!-- Etappen in Reihenfolge, nur d schreiben -->
+  <g data-reiter><circle r="6"/></g>              <!-- Markierung am vorderen Ende, optional -->
+</svg>
+<span data-pfad-zaehler>14,8</span> Tage           <!-- zählt mit der gezeichneten Länge bis zum Endwert -->
+<div data-etappen-text="1">…</div><div data-etappen-text="2">…</div>   <!-- aktive Etappe .ist-aktiv -->
+<div data-pfad-anzeige></div>                     <!-- kurze Balken je Etappe -->
+```
+Gezeichnet wird zwischen 6 % und 92 % des Fortschritts, gleichmäßig auf die Etappen verteilt. Ohne Bewegung und im Druck ist der Pfad vollständig.
+
+**Seitliches Band** für drei bis sechs Karten nacheinander, Bühnenlänge etwa 85 svh je Karte:
+```html
+<section data-buehne="280">
+  <div class="buehne-bild band">
+    <div class="band-kopf"><h2>…</h2><p data-band-zaehler="balken"></p></div>   <!-- „02 / 03“, mit "balken" auch ein Fortschrittsbalken -->
+    <ol data-band><li>…</li><li>…</li><li>…</li></ol>
+  </div>
+</section>
+```
+Die Reihe fährt waagrecht durch; die Karte an der Fokuslinie (60 % der Breite) ist `.ist-aktiv`, die übrigen werden blasser und etwas kleiner.
+Bilder in einer `<figure>` der Karte wandern leicht mit. Unter 768 px sind die Karten etwa 72 vw breit. Ohne JavaScript und im Druck ist es eine
+normale, umbrechende Liste.
+
+**Wortmarke auf genaue Breite:** `<span data-passend>Muster AG</span>` füllt die Innenbreite des Elternelements einzeilig und genau, auch bei
+gesperrter Schrift. Gut für eine große Schlusszeile oder den Kundennamen am Ende, ohne dass etwas überläuft.
+
+**Sanftes Scrollen:** `<html data-sanft>` glättet Mausrad und Trackpad, damit Bühnen weich laufen. Bei Touch, in Decks, im Druck und unter
+„Bewegung reduzieren“ ist es aus. Ankerlinks laufen dann weich und halten Abstand zu einem festen Kopf. Bereiche, die selbst scrollen, behalten
+ihr Scrollen; ein Element mit `data-eigenes-scrollen` nimmt der Glätter nie.
+
+**Prüfen:** `scripts/scrolly-check.js` im Browser-Werkzeug bei 1280×800 und 390×844 ausführen (`regeln.md` §6). Keine Seite darf waagrecht
+scrollen, auch nicht bei 768 und 1920 px Breite.
 
 ## Animation
 
 - Entrance: `.rv` + `.d1`…`.d7`. Im Deck startet sie bei jedem Folienwechsel neu (`.slide.is-active .rv`).
 - Flows und Schienen: `background` mit Verlauf + `@keyframes` auf `transform` oder `background-position`.
 - Respektiere `prefers-reduced-motion`.
+- Effekte, die nur mit der Maus funktionieren (Kippen beim Überfahren, Lichtkegel), stehen in `@media (hover: hover)` und bleiben auf Touch-Geräten aus.
 - Der Endzustand muss **ohne** Animation lesbar sein. Das gilt auch für Druck und PDF.
 
 ## Interaktion – Muster stufenloser Regler (Kern)

@@ -18,6 +18,7 @@ Auftrag des Nutzers: $ARGUMENTS
 ### 1. Lesen (immer)
 1. `KIT/references/regeln.md`: verbindliche Regeln und Pre-Flight-Checkliste.
    Dazu `KIT/references/gestaltung.md`: allgemeine Gestaltungsgrundsätze (Eckenradien usw.).
+   Dazu `KIT/references/default-check.md`: erst das Übliche benennen, dann begründet abweichen.
 2. Die `CLAUDE.md` des Arbeitsordners, Abschnitt **„Meine Vorgaben“** und **„Meine Designs“**.
    Diese persönlichen Vorgaben gehen den Standards des Kits vor.
 3. Das Material: alles, was der Nutzer nennt (bei `Ablage: neben Original` an seinem Ort), sonst den Inhalt von `input/`. Lies PDFs, Markdown,
@@ -64,6 +65,10 @@ Retro, Agenda mit Uhrzeiten, Leitfragen, Go/No-Go …). Dann schlägst du ihn in
 Fehlende Zahlen markierst du als `[ZAHL]`, statt sie zu erfinden.
 
 ### 4. Bauen
+**Default-Check (immer):** Bevor du baust, benennst du für Kernbotschaften, Titelfolie und Form der Beweisblöcke jeweils die
+übliche Lösung und weichst dort, wo Design und Vorgaben es offen lassen, mit einem Grund aus diesem Fall ab
+(`KIT/references/default-check.md`).
+
 **Neuer Look?** Dann erst eine Musterfolie zeigen und das Okay abwarten (`regeln.md` §5a), danach das ganze Deck.
 
 1. Wähle den Startpunkt laut `KIT/references/bausteine.md`:
@@ -95,8 +100,10 @@ Fehlende Zahlen markierst du als `[ZAHL]`, statt sie zu erfinden.
    Wo es die Geschichte trägt, ein bis zwei **Morph-Paare** (`data-morph`, siehe `KIT/references/bausteine.md`).
 10. **Diagramme** (sobald Zahlen gezeigt werden): Markup und Typwahl nach `KIT/references/diagramme.md`, dann
    `bash KIT/scripts/modul_einbauen.sh output/<datei>.html diagramme`. Große Kennzahlen mit `data-zaehlen` brauchen zusätzlich `scrolly`.
-11. **Onepager:** Scrollytelling nach `KIT/references/bausteine.md` (einblenden, hochzählen, Lesefortschritt, höchstens ein Scrolly-Block),
-   dann `bash KIT/scripts/modul_einbauen.sh output/<datei>.html scrolly`. Vorlage: `KIT/examples/beispiel-scrolly-onepager.html`.
+11. **Onepager:** Scrollytelling nach `KIT/references/bausteine.md` (einblenden, hochzählen, Lesefortschritt), dann
+   `bash KIT/scripts/modul_einbauen.sh output/<datei>.html scrolly`. Vorlage: `KIT/examples/beispiel-scrolly-onepager.html`.
+   Benenne vor dem Bauen den **einen Scroll-Moment** der Seite in einem Satz (eine stehende Grafik mit Schritten oder eine Scroll-Bühne);
+   gelingt der Satz nicht, bleibt es beim Einblenden. Der Rest der Seite bleibt ruhig.
 
 ### 5. Prüfen (Pre-Flight)
 - Hast du ein Browser-Werkzeug:
@@ -107,14 +114,15 @@ Fehlende Zahlen markierst du als `[ZAHL]`, statt sie zu erfinden.
      Hintergrund-Tabs pausieren Animationen. Vor dem Screenshot deshalb
      `document.getAnimations().forEach(a => a.finish())` ausführen.
   3. Führe `KIT/scripts/overflow-check.js` im Seitenkontext aus. Prüfe zwei Fenstergrößen (z. B. 1280×720 und 1920×1080).
-     Bei Decks prüfst du jede Folie (Pfeil rechts, dann erneut prüfen).
+     Bei Decks prüfst du jede Folie (Pfeil rechts, dann erneut prüfen). Bei Onepagern führst du zusätzlich `KIT/scripts/scrolly-check.js`
+     bei 1280×800 und 390×844 aus und siehst dir an den gemeldeten Stationen Screenshots an (`regeln.md` §6).
   4. Behebe jedes gemeldete Problem und prüfe erneut. Danach setzt du die Fenstergröße zurück und schließt den Tab.
 - Hast du kein Browser-Werkzeug, prüfe die Checkliste aus `regeln.md` §6 im Code (feste Labels `nowrap`,
   Titel `min-width:0`, Karten `repeat(n,1fr)` + `height:100%`).
 
 ### 6. Abgeben
 Nenne den Dateipfad und schreib die Abgabe-Notiz (`regeln.md` §7): Botschaft, Design und Mischung,
-Schrift-Ersetzungen, Annahmen und offene Platzhalter.
+Schrift-Ersetzungen, Annahmen und offene Platzhalter, dazu die wichtigste Abweichung vom Üblichen und ihren Grund.
 Mit Bearbeiten-Modus erklärst du in zwei Zeilen: rechts **✎ Bearbeiten** (oder Taste **E**) öffnet das Menü, **HTML speichern** sichert
 die Fassung (am besten am Ablageort), danach in Claude Code **„/slides:final“** für die finale Version ohne Menü.
 Bei Decks eine Zeile zum Präsentieren: **P** Referentenansicht, **L** Laser, **S** Spotlight, **Z** Zeichnen, **H** Handout drucken, **?** alle Tasten.

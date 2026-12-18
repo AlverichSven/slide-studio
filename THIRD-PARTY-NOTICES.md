@@ -15,5 +15,14 @@ msg nexinsure und m3: Deren Logos, Key Visuals und lizenzierte Hausschriften sin
 All profiles describe the publicly visible look of brands and are **inspiration only**. Trademarks, logos and fonts belong to their
 owners and are not included.
 
+## antialgorithm (MIT)
+`plugins/slides/references/default-check.md` ist eine deutsche, auf Folien angepasste Fassung der Regeln aus
+https://github.com/mankidev/antialgorithm (MIT-Lizenz, siehe `plugins/slides/references/LICENSE-antialgorithm.txt`).
+
+## Scroll-Bühnen
+Bühnen, Pfad, Band und Prüfung an Scroll-Stationen im Scrollytelling-Modul sind eigene Umsetzungen nach einer intern
+geschriebenen Spezifikation (Clean Room). Anregungen zu den Mechaniken stammen aus öffentlich zugänglichen Agent-Skills;
+Code, Texte und Vorlagen von dort sind nicht enthalten.
+
 ## Google Fonts
 Folien laden Schriften von Google Fonts (SIL Open Font License / Apache 2.0).

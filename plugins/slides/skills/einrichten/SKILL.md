@@ -26,6 +26,10 @@ Vorhandenes änderst du nicht.
 **Python** prüfst du still (`KIT/references/werkzeuge.md`) und trägst das Ergebnis ein. Erwähne es nur, wenn der Nutzer fragt.
 
 ## 3. Vorgaben festlegen (eine Nachricht, alles mit Standard)
+**Vorgaben einer Firma:** Gibt es `KIT/FIRMA.md` (Fassung einer Firma), lies sie zuerst und setze, was dort unter „Vorgaben“,
+„Meine Designs“ und „Meine Kunden“ steht, ohne Rückfrage in die `CLAUDE.md`. Frag danach nur noch, was dort nicht festgelegt ist
+(meist Ablage und Sprache), und nenn in der Bestätigung das Standard-Design aus `FIRMA.md`.
+
 Lies „Meine Vorgaben“ in der `CLAUDE.md`. Was dort schon steht, ist der Standard (Enter bzw. „passt“ übernimmt ihn).
 Frag in **einer** Nachricht, nummeriert und kurz:
 

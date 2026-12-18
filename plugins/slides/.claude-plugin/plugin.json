@@ -1,6 +1,6 @@
 {
   "name": "slides",
-  "version": "1.7.0",
+  "version": "1.9.0",
   "description": "Slide Studio (private project by Sven Friederichs, not an official msg product): self-contained HTML slides (16:9), decks and one-pagers from PowerPoint, Excel or any input, in your corporate design or ~150 brand-inspired designs. Presenter mode, morph transitions, charts, scrollytelling, edit and workshop mode.",
   "author": {
     "name": "Sven Friederichs"

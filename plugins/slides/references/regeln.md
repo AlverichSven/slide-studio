@@ -8,8 +8,8 @@ einer Regel widerspricht, gewinnt die Regel. Ausnahme: Der Nutzer will es ausdr�
 
 ## 1. Goldene Regeln
 
-1. **Eine Datei, fertig lauffähig.** Jede Ausgabe ist **eine** `.html` ohne Build-Schritt.
-   Externe Abhängigkeiten sind nur Google Fonts. Bilder und Logos kommen inline als SVG oder `data:`-URI.
+1. **Eine Datei, fertig lauffähig.** Jede Ausgabe ist eine `.html`. Beim Erstellen baut Slide Studio Bausteine per Skript ein;
+   die fertige Datei läuft ohne Server, ohne Build und ohne fremde Bibliotheken. Externe Abhängigkeiten sind nur Google Fonts. Bilder und Logos kommen inline als SVG oder `data:`-URI.
    Ein Doppelklick muss reichen, auch offline (dann eben mit Fallback-Schrift).
 2. **16:9 und skalierbar über Container Queries.** `.slide` hat `container-type:size` und
    `aspect-ratio:16/9`. Alle Layout-Maße stehen in `cqw` oder `%`, nicht in `px`/`vw`.
@@ -94,7 +94,7 @@ So gehst du vor:
 1. Wähle die aussagekräftigste Folie (meist Titel oder die Folie mit den meisten Bausteinen) und baue nur sie, als eigene Datei
    `<thema>-muster__YYYY-MM-DD_HHMM.html` am Ablageort. Öffne sie und zeig sie (Screenshot, wenn du ein Browser-Werkzeug hast).
 2. Frag knapp: „Passt der Look? Dann baue ich die übrigen [n] Folien so.“ Nenne zwei, drei mögliche Richtungen für Korrekturen
-   (z. B. dunkler, weniger Farbe, andere Schrift).
+   (z. B. dunkler, weniger Farbe, andere Schrift). Sie unterscheiden sich in der Art, nicht nur im Detail (`references/default-check.md`).
 3. Korrekturen setzt du wieder an der Musterfolie um. Erst nach einem Ja baust du das ganze Deck.
 
 Ausnahmen: Einzelfolien, Designs, in denen der Nutzer schon gebaut hat, reine Textänderungen und wenn der Nutzer ausdrücklich
@@ -114,6 +114,11 @@ Ausnahmen: Einzelfolien, Designs, in denen der Nutzer schon gebaut hat, reine Te
 - [ ] Genau eine Kernbotschaft pro Folie erkennbar.
 - [ ] Design-Profil sichtbar umgesetzt (Farben, Schrift-Charakter, Radien, Tonalität).
 - [ ] Gestaltungsgrundsätze aus `references/gestaltung.md` eingehalten (z. B. verschachtelte Ecken konzentrisch).
+- [ ] Default-Check bestanden (`references/default-check.md`): Keine Folie könnte unverändert zu einem anderen Kunden gehören,
+      keine typischen KI-Muster im Text (Dreierreihen, Floskeln, gespiegelte Slogans, Schlussfolie mit Ausrufezeichen).
+- [ ] **Onepager und scrollbare Seiten:** `scripts/scrolly-check.js` bei 1280×800 und bei 390×844 ausführen (Fenstergröße per
+      Browser-Werkzeug), an den gemeldeten Stationen Screenshots ansehen, alles beheben und erneut prüfen. Keine Seite scrollt waagrecht.
+      Ohne Browser-Werkzeug sagst du offen, dass nicht visuell geprüft wurde, und prüfst den Code gegen die Liste im Skript.
 - [ ] Datei ist eigenständig lauffähig (Doppelklick), keine Konsolenfehler.
 - [ ] Keine fremden Logos und keine erfundenen Zahlen.
 - [ ] Neue, datierte Datei am Ablageort, nichts überschrieben.
@@ -121,4 +126,5 @@ Ausnahmen: Einzelfolien, Designs, in denen der Nutzer schon gebaut hat, reine Te
 ## 7. Abgabe-Notiz
 
 In 3–5 Sätzen: welche Botschaft wo sitzt, welches Design (und welche Mischung) verwendet wurde,
-welche Annahmen und Platzhalter offen sind und welcher Dateipfad entstanden ist.
+welche Annahmen und Platzhalter offen sind und welcher Dateipfad entstanden ist. Gibt es eine bewusste Abweichung vom
+Üblichen (`references/default-check.md`), nennst du sie in einem Satz mit ihrem Grund.

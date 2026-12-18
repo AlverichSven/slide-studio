@@ -29,13 +29,17 @@ Wie in Skill `bearbeiten` Schritt 1: genannte Datei, sonst das neueste Deck in `
    Kennzahlen (`data-zaehlen`), Diagramme mit denselben Daten (`KIT/references/diagramme.md`), am Ende **nächste Schritte** und
    Ansprechperson (nur aus dem Material, nichts erfinden). Sprechernotizen liefern oft die Begründungen, die auf den Folien fehlen.
 3. **Scrollytelling** nach `KIT/references/bausteine.md` (Abschnitt Scrollytelling): Abschnitte blenden beim Scrollen ein
-   (`data-einblenden`), Lesefortschritt oben, Navigation mit den Abschnitten (`data-scrolly-nav`). Für eine Entwicklung über mehrere
-   Schritte (z. B. Ausgangslage → Lösung → Wirkung) eine stehende Grafik mit Schritten (`data-scrolly`). Sparsam: höchstens ein
-   Scrolly-Block, alles bleibt ohne Animation lesbar und druckbar.
+   (`data-einblenden`), Lesefortschritt oben, Navigation mit den Abschnitten (`data-scrolly-nav`). Benenne vorher den **einen
+   Scroll-Moment** in einem Satz: für eine Entwicklung über mehrere Schritte (z. B. Ausgangslage → Lösung → Wirkung) eine stehende Grafik
+   mit Schritten (`data-scrolly`), für einen Ablauf oder Weg eine Bühne mit Pfad (`data-buehne`, `data-pfad`). Eine zweite, ruhige Bühne
+   (etwa ein Band mit Karten) nur weiter unten. Neue Onepager bekommen sanftes Scrollen (`<html data-sanft>`). Alles bleibt ohne Animation
+   lesbar und druckbar.
 4. **Design wie das Deck.** Struktur aus `KIT/examples/beispiel-scrolly-onepager.html` (scrollbare Seite, nicht 16:9), Druck als A4 hoch.
 5. Speichere als neue Datei `output/<thema>-leave-behind__YYYY-MM-DD_HHMM.html`. Dann Module einbauen:
    `bash KIT/scripts/modul_einbauen.sh <datei> scrolly`, bei Diagrammen zusätzlich `… diagramme`, auf Wunsch `… bearbeiten`.
-6. Prüfe wie in Skill `neu` Schritt 5, zusätzlich einmal mit gedruckter Ansicht (alles sichtbar, nichts abgeschnitten).
+6. Prüfe wie in Skill `neu` Schritt 5, also auch mit `KIT/scripts/scrolly-check.js` bei 1280×800 und 390×844 (Screenshots an den gemeldeten
+   Stationen ansehen, beheben, erneut prüfen), zusätzlich einmal mit gedruckter Ansicht (alles sichtbar, nichts abgeschnitten). Ohne
+   Browser-Werkzeug sagst du offen, dass nicht visuell geprüft wurde.
 
 ## 4. Abgeben
 Öffne die Datei im Browser. Nenne Ort und in 2–3 Sätzen, was verdichtet wurde und was bewusst fehlt. Hinweis: Die Datei funktioniert per

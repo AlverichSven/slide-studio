@@ -12,10 +12,12 @@ Auftrag des Nutzers: $ARGUMENTS
 
 ## 1. Welche Installation?
 - **ZIP-Variante** (es gibt `KIT/scripts/aktualisieren.sh` und der Arbeitsordner hat einen Ordner `slide-studio/`): weiter mit Schritt 2.
-- **Plugin-Variante** (Befehle heißen `/slides:…`, kein Ordner `slide-studio/`): Update im Terminal ausführen und Ergebnis melden.
+- **Plugin-Variante** (Befehle heißen `/slides:…`, kein Ordner `slide-studio/`): Aus welchem Marktplatz Slide Studio kommt, zeigt
+  `claude plugin list` (`slides@<marktplatz>`). Steht für diesen Marktplatz `autoUpdate` an (Einstellungen, `extraKnownMarketplaces`),
+  kommen neue Versionen ohnehin von selbst, wirksam nach einem Neustart. Sofort aktualisieren:
   Liegt der Marktplatz in einem lokalen Ordner (`~/slide-studio-kit`), zuerst `git -C ~/slide-studio-kit pull`. Dann:
   ```bash
-  claude plugin marketplace update slide-studio && claude plugin update slides@slide-studio
+  claude plugin marketplace update <marktplatz> && claude plugin update slides@<marktplatz>
   ```
   Danach Claude Code neu starten bzw. `/reload-plugins`.
 
